@@ -422,6 +422,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>bass vel</span><span id="bsv">0.50</span></div>
       <input type="range" id="bassVel" data-param="bassVel" min="0" max="1" step="0.01" value="0.5">
     </div>
+    <div class="row">
+      <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
+      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
+    </div>
     <div style="text-align:right;margin-bottom:4px"><span class="sec-rand inline" data-sec="expression" title="randomize expression">⚄ expression</span></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="swing-v">0.00</span></div><input type="range" id="swing" data-param="swing" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>rest cluster</span><span id="restCluster-v">0.00</span></div><input type="range" id="restCluster" data-param="restCluster" min="0" max="1" step="0.01" value="0"></div>
@@ -1077,6 +1081,64 @@ let v1Gain=null,v2Gain=null,v3Gain=null;
 let audioMuted = false;
 let voiceMuted = [false, false, false]; // V1, V2, V3
 
+// ── DRONE LAYER ─────────────────────────────────────────────
+// Sustained tonic + the two most harmonic scale intervals (by absHarm).
+let drone = null; // { out, voices: [{ a, b, lfo }] }
+
+function droneFreqs() {
+  const def = SCALES[P.scale] || SCALES.major;
+  const ratios = def.aroha || def;
+  let root = (TONICMAP[P.tonic] || 440) * Math.pow(2, P.octave - 5)
+           * Math.pow(2, (P.tonicShift || 0) / 12);
+  while (root < 40) root *= 2;
+  const best = ratios.filter(([p, q]) => p !== q)
+    .sort((x, y) => absHarm(y[0], y[1]) - absHarm(x[0], x[1])).slice(0, 2);
+  return [root, ...best.map(([p, q]) => root * 2 * p / q)];
+}
+
+function startDrone() {
+  if (!AC || drone) return;
+  const out = AC.createGain(); out.gain.value = 0;
+  const lp = AC.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
+  lp.connect(out); out.connect(master);
+  const voices = droneFreqs().map((f, i) => {
+    const g = AC.createGain(); g.gain.value = i === 0 ? 0.5 : 0.28;
+    const a = AC.createOscillator(); a.type = 'sine'; a.frequency.value = f;
+    const b = AC.createOscillator(); b.type = 'triangle'; b.frequency.value = f;
+    b.detune.value = 6 + i * 3;
+    // slow, mutually non-synchronous swells so the chord breathes
+    const lfo = AC.createOscillator(); lfo.frequency.value = 0.05 + i * 0.031;
+    const lg = AC.createGain(); lg.gain.value = g.gain.value * 0.45;
+    lfo.connect(lg); lg.connect(g.gain);
+    a.connect(g); b.connect(g); g.connect(lp);
+    a.start(); b.start(); lfo.start();
+    return { a, b, lfo };
+  });
+  drone = { out, voices };
+  updateDrone();
+}
+
+function updateDrone() {
+  if (!drone || !AC) return;
+  const t = AC.currentTime;
+  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * 0.16, t, 0.4);
+  const fs = droneFreqs();
+  drone.voices.forEach((v, i) => {
+    if (!fs[i]) return;
+    v.a.frequency.setTargetAtTime(fs[i], t, 0.25);
+    v.b.frequency.setTargetAtTime(fs[i], t, 0.25);
+  });
+}
+
+function stopDrone() {
+  if (!drone || !AC) return;
+  const d = drone; drone = null;
+  const t = AC.currentTime;
+  d.out.gain.setTargetAtTime(0, t, 0.15);
+  d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
+}
+
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
@@ -1465,9 +1527,11 @@ function startEngine() {
   scheduler();
   schedTick = setInterval(scheduler, 48);
   playing = true;
+  if ((P.droneLevel || 0) > 0) startDrone();
 }
 function stopEngine() {
   clearInterval(schedTick); schedTick = null; playing = false;
+  stopDrone();
   if (midiOut) {
     for (let c = 1; c <= 16; c++) {
       midiOut.send([0xB0 | (c-1), 123, 0]);
@@ -1492,6 +1556,7 @@ const P = {
   synnefism: 0,
   jitter: 0,
   bassVel: 0.5,
+  droneLevel: 0,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
@@ -1627,6 +1692,8 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  const dlEl = document.getElementById('droneLevel');
+  if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
   if (ts) { ts.value = P.tonicShift||0; const tsv=document.getElementById('tsv'); if(tsv) tsv.textContent=(P.tonicShift||0).toFixed(1); }
   const sy = document.getElementById('synnefism');
@@ -1709,7 +1776,7 @@ function applyMorph(t) {
   const b = presets[morphBIdx] && presets[morphBIdx].data;
   if (!a || !b) return;
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','droneLevel','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
   const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
@@ -2052,6 +2119,8 @@ function rebuildState() {
   state.tonicMult = 1;  // shift is baked into note pool via buildNotes(…, tonicShift)
   state.midiChan = P.midiChan;
   if (master && !audioMuted) master.gain.value = P.volume;
+  if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
+  updateDrone();
   updateStatus();
 }
 rebuildState();
@@ -2724,6 +2793,12 @@ document.getElementById('bassVel').addEventListener('input', e => {
   P.bassVel = +e.target.value;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
 });
+document.getElementById('droneLevel').addEventListener('input', e => {
+  P.droneLevel = +e.target.value;
+  document.getElementById('droneLevel-v').textContent = P.droneLevel.toFixed(2);
+  if (playing && !drone && P.droneLevel > 0) startDrone();
+  updateDrone();
+});
 
 document.getElementById('midi-dev').addEventListener('change', e => {
   midiOut = midiAccess ? midiAccess.outputs.get(e.target.value) || null : null;
@@ -2782,6 +2857,7 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.tonicShift = +e.target.value;
     state.notes = buildNotes(P.scale, P.tonic, P.octave, P.ambitus, P.tonicShift);
     state.tonicMult = 1;
+    updateDrone();
     document.getElementById('tsv').textContent = (+e.target.value).toFixed(1);
   });
   const roEl = document.getElementById('rotation');

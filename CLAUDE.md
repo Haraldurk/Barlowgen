@@ -27,6 +27,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
+- Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
+  two most harmonic scale intervals; startDrone/updateDrone/stopDrone, updateDrone() is
+  called from rebuildState()
 - Piano keyboard overlay: kbActive[] {midi,voice,startAC,endAC}, kbNoteOn() called
   from firePulse, drawKeyboard() redraws each frame. initKeyboard() creates canvas
   #kb-cv (fixed bottom:30px, height:36px, z-index:15), wires kb-toggle button.

@@ -51,6 +51,12 @@ skipped under that frequency. Clamp or skip at the edges of any derived pitch.
 
 ## State and voices
 
+**A `let` used by `rebuildState()` must be declared above the first call.**
+`rebuildState()` runs once at load, in the middle of the script. Module-level
+`let`/`const` it touches (for example `drone`) must sit earlier in the file,
+or the page dies with a temporal-dead-zone error. Function declarations hoist;
+`let` does not.
+
 **Inside `firePulse`, read per-voice values from `S`, never from `P`.**
 `P` is voice 1 only. Using `P.midiChan` sent all three voices to one MIDI
 channel (fixed in `6239102`).

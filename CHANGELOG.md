@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Drone layer: `drone` slider in TIMBRE (`P.droneLevel`, 0 = off). Sustained
+  tonic one octave below the register plus the two scale intervals with the
+  highest harmonicity (`droneFreqs()`), each a detuned sine+triangle pair with
+  its own slow swell. `startDrone` / `updateDrone` / `stopDrone`; follows
+  scale, tonic, octave and tonic shift; saved in presets and sessions, morphs.
 - Repo housekeeping: `.gitignore`, `CHANGELOG.md`, `ROADMAP.md`, smoke test
   (`test/smoke.js`); `GEMINI.md` and `.DS_Store` removed.
 - Keyboard overlay moved to `bottom:0`, range widened to MIDI 12–120 (C0–C9).
