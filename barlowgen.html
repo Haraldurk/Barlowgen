@@ -292,6 +292,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tempo</span><span id="bv">72 bpm</span></div>
       <input type="range" id="bpm" data-param="bpm" min="30" max="220" step="1" value="72">
     </div>
+    <div class="row">
+      <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
+      <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
+    </div>
   </div>
 
   <!-- HARMONY -->
@@ -390,6 +394,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
+        <option value="steinharpa">steinharpa (stone harp)</option>
+        <option value="gender">gendèr (gamelan)</option>
+        <option value="jaltarang">jal tarang</option>
+        <option value="glass">glass harmonica</option>
+        <option value="waterphone">waterphone</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-primary" style="display:none">
@@ -421,6 +432,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>bass vel</span><span id="bsv">0.50</span></div>
       <input type="range" id="bassVel" data-param="bassVel" min="0" max="1" step="0.01" value="0.5">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
+      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
     </div>
     <div style="text-align:right;margin-bottom:4px"><span class="sec-rand inline" data-sec="expression" title="randomize expression">⚄ expression</span></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="swing-v">0.00</span></div><input type="range" id="swing" data-param="swing" min="0" max="1" step="0.01" value="0"></div>
@@ -530,6 +545,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
+        <option value="steinharpa">steinharpa (stone harp)</option>
+        <option value="gender">gendèr (gamelan)</option>
+        <option value="jaltarang">jal tarang</option>
+        <option value="glass">glass harmonica</option>
+        <option value="waterphone">waterphone</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-v2" style="display:none">
@@ -660,6 +682,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
+        <option value="steinharpa">steinharpa (stone harp)</option>
+        <option value="gender">gendèr (gamelan)</option>
+        <option value="jaltarang">jal tarang</option>
+        <option value="glass">glass harmonica</option>
+        <option value="waterphone">waterphone</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-v3" style="display:none">
@@ -1077,6 +1106,64 @@ let v1Gain=null,v2Gain=null,v3Gain=null;
 let audioMuted = false;
 let voiceMuted = [false, false, false]; // V1, V2, V3
 
+// ── DRONE LAYER ─────────────────────────────────────────────
+// Sustained tonic + the two most harmonic scale intervals (by absHarm).
+let drone = null; // { out, voices: [{ a, b, lfo }] }
+
+function droneFreqs() {
+  const def = SCALES[P.scale] || SCALES.major;
+  const ratios = def.aroha || def;
+  let root = (TONICMAP[P.tonic] || 440) * Math.pow(2, P.octave - 5)
+           * Math.pow(2, (P.tonicShift || 0) / 12);
+  while (root < 40) root *= 2;
+  const best = ratios.filter(([p, q]) => p !== q)
+    .sort((x, y) => absHarm(y[0], y[1]) - absHarm(x[0], x[1])).slice(0, 2);
+  return [root, ...best.map(([p, q]) => root * 2 * p / q)];
+}
+
+function startDrone() {
+  if (!AC || drone) return;
+  const out = AC.createGain(); out.gain.value = 0;
+  const lp = AC.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
+  lp.connect(out); out.connect(master);
+  const voices = droneFreqs().map((f, i) => {
+    const g = AC.createGain(); g.gain.value = i === 0 ? 0.5 : 0.28;
+    const a = AC.createOscillator(); a.type = 'sine'; a.frequency.value = f;
+    const b = AC.createOscillator(); b.type = 'triangle'; b.frequency.value = f;
+    b.detune.value = 6 + i * 3;
+    // slow, mutually non-synchronous swells so the chord breathes
+    const lfo = AC.createOscillator(); lfo.frequency.value = 0.05 + i * 0.031;
+    const lg = AC.createGain(); lg.gain.value = g.gain.value * 0.45;
+    lfo.connect(lg); lg.connect(g.gain);
+    a.connect(g); b.connect(g); g.connect(lp);
+    a.start(); b.start(); lfo.start();
+    return { a, b, lfo };
+  });
+  drone = { out, voices };
+  updateDrone();
+}
+
+function updateDrone() {
+  if (!drone || !AC) return;
+  const t = AC.currentTime;
+  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * 0.16, t, 0.4);
+  const fs = droneFreqs();
+  drone.voices.forEach((v, i) => {
+    if (!fs[i]) return;
+    v.a.frequency.setTargetAtTime(fs[i], t, 0.25);
+    v.b.frequency.setTargetAtTime(fs[i], t, 0.25);
+  });
+}
+
+function stopDrone() {
+  if (!drone || !AC) return;
+  const d = drone; drone = null;
+  const t = AC.currentTime;
+  d.out.gain.setTargetAtTime(0, t, 0.15);
+  d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
+}
+
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
@@ -1209,6 +1296,133 @@ function playKarplus(freq, velocity, duration, startTime, voiceGainNode,
   velGain.gain.setTargetAtTime(0, fadeStart, 0.05);
 }
 
+// Built-in instruments, synthesized from sine partials (no samples).
+// Each entry: partials(v) -> [frequency ratio, amplitude, decay factor], plus either
+//   struck:    ring(f, dur) seconds, optional damp (stops ringing when the note ends)
+//   sustained: sustain:true with att / rel seconds, optional bend (pitch drift per partial)
+// lp(f, v) = lowpass cutoff, noise = [bandpass Hz, level, seconds], send = echo send.
+const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const MODAL = {
+  // steel tone field tuned fundamental : octave : compound fifth
+  handpan: {
+    partials: () => [[1, 1.0, 1.0], [1.003, 0.22, 0.9], [2, 0.55, 0.7], [3, 0.32, 0.5], [4.02, 0.06, 0.25]],
+    ring: (f, d) => clampN(d * 2.5, 2.4, 4.5), lp: (f, v) => Math.min(9000, f * 8 + 1500 * v),
+    level: 0.34, att: 0.004, noise: [2600, 0.10, 0.03], send: 0.5 },
+  // stiff strings: slightly stretched harmonics, brighter when struck harder
+  piano: {
+    partials: v => [1, 2, 3, 4, 5, 6, 7].map(n =>
+      [n * Math.sqrt(1 + 0.0004 * n * n), Math.pow(n, -(1.9 - 0.9 * v)), 1 / (1 + 0.35 * (n - 1))]),
+    ring: f => clampN(3.2 * Math.sqrt(220 / f), 0.8, 5), lp: (f, v) => Math.min(12000, f * (5 + 9 * v)),
+    level: 0.30, att: 0.003, noise: [1800, 0.05, 0.02], send: 0.25, damp: true, twoStage: true },
+  // Icelandic stone harp (lithophone): free stone bar, dry mallet click
+  steinharpa: {
+    partials: () => [[1, 1.0, 1.0], [2.76, 0.45, 0.35], [5.40, 0.22, 0.2], [8.93, 0.08, 0.1]],
+    ring: (f, d) => clampN(d * 1.5, 1.2, 2.0), lp: (f, v) => Math.min(13000, f * 12 + 2000 * v),
+    level: 0.36, att: 0.002, noise: [3500, 0.14, 0.015], send: 0.45 },
+  // Javanese gender: bronze keys in detuned pairs, giving the slow gamelan beat (ombak)
+  gender: {
+    partials: () => [[1, 1.0, 1.0], [1.006, 0.6, 0.95], [2, 0.12, 0.6], [2.76, 0.28, 0.4], [5.40, 0.10, 0.2]],
+    ring: (f, d) => clampN(d * 3, 3, 5.5), lp: (f, v) => Math.min(10000, f * 10 + 1500 * v),
+    level: 0.30, att: 0.003, noise: [2000, 0.05, 0.02], send: 0.55 },
+  // jal tarang: water-tuned porcelain bowls struck with sticks
+  jaltarang: {
+    partials: () => [[1, 1.0, 1.0], [1.004, 0.3, 0.8], [2.71, 0.4, 0.45], [5.15, 0.15, 0.25], [8.1, 0.05, 0.12]],
+    ring: (f, d) => clampN(d * 2, 1.6, 2.8), lp: (f, v) => Math.min(14000, f * 14 + 2000 * v),
+    level: 0.30, att: 0.002, noise: [4200, 0.10, 0.012], send: 0.5 },
+  // glass harmonica: rubbed glass, almost a pure tone with a faint friction hiss
+  glass: {
+    sustain: true, att: 0.09, rel: 0.5,
+    partials: () => [[1, 1.0, 1], [1.002, 0.35, 1], [2, 0.04, 1], [2.71, 0.07, 1]],
+    lp: (f, v) => Math.min(8000, f * 6 + 1000 * v),
+    level: 0.22, noise: [3000, 0.012, 0], send: 0.6 },
+  // waterphone: bowed bronze rods over a water-filled resonator; every rod drifts in pitch
+  waterphone: {
+    sustain: true, att: 0.12, rel: 0.9, bend: 0.018,
+    partials: () => [[1, 1.0, 1], [1.47, 0.6, 1], [2.09, 0.45, 1], [2.56, 0.3, 1], [3.4, 0.15, 1]],
+    lp: (f, v) => Math.min(9000, f * 7 + 1500 * v),
+    level: 0.20, noise: [2400, 0.02, 0], send: 0.7 }
+};
+
+let modalNoise = null; // shared 2 s white-noise buffer, rebuilt if the AudioContext changes
+function modalNoiseBuf() {
+  if (!modalNoise || modalNoise.sampleRate !== AC.sampleRate) {
+    modalNoise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = modalNoise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return modalNoise;
+}
+
+function playModal(kind, freq, velocity, duration, t, dest) {
+  const M = MODAL[kind] || MODAL.piano;
+  const v = Math.max(0.05, velocity / 127);
+  const partials = M.partials(v);
+  const norm = partials.reduce((sum, p) => sum + p[1], 0);
+  const peak = M.level * v / norm;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3;
+  lp.frequency.value = M.lp(freq, v);
+  const out = AC.createGain(); out.gain.value = 1;
+  const [nHz, nAmt, nSec] = M.noise;
+  const ns = AC.createBufferSource(); ns.buffer = modalNoiseBuf(); ns.loop = true;
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = nHz; bp.Q.value = 0.8;
+  const ng = AC.createGain();
+  ns.connect(bp); bp.connect(ng); ng.connect(out);
+
+  if (M.sustain) {
+    // bowed / rubbed: swell in, hold for the note, release
+    const hold = t + Math.max(duration, M.att + 0.05);
+    const stopAt = hold + M.rel * 2;
+    for (const [r, a] of partials) {
+      const f = freq * r;
+      if (f > 16000) continue;
+      const o = AC.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(f, t);
+      if (M.bend) o.frequency.linearRampToValueAtTime(f * (1 + (Math.random() * 2 - 1) * M.bend), hold);
+      const g = AC.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * a, t + M.att);
+      g.gain.setTargetAtTime(0, hold, M.rel / 3);
+      o.connect(g); g.connect(lp);
+      o.start(t); o.stop(stopAt);
+    }
+    ng.gain.setValueAtTime(0, t);
+    ng.gain.linearRampToValueAtTime(nAmt * v, t + M.att);
+    ng.gain.setTargetAtTime(0, hold, M.rel / 3);
+    ns.start(t, Math.random()); ns.stop(stopAt);
+  } else {
+    // struck: instant attack, each partial decays at its own rate
+    const ring = M.ring(freq, duration);
+    const damped = M.damp && duration + 0.1 < ring;
+    const cut = t + duration + 0.6; // oscillators can stop once the damper has closed
+    for (const [r, a, df] of partials) {
+      const f = freq * r;
+      if (f > 16000) continue;
+      const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = AC.createGain();
+      const A = peak * a, tau = ring * df;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(A, t + M.att);
+      if (M.twoStage) g.gain.exponentialRampToValueAtTime(A * 0.45, t + M.att + tau * 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + M.att + tau);
+      o.connect(g); g.connect(lp);
+      o.start(t);
+      o.stop((damped ? Math.min(t + tau, cut) : t + tau) + 0.05);
+    }
+    // strike noise: hand, hammer, mallet or stick
+    ng.gain.setValueAtTime(nAmt * v, t);
+    ng.gain.linearRampToValueAtTime(0, t + nSec);
+    ns.start(t, Math.random()); ns.stop(t + nSec + 0.01);
+    if (damped) {
+      out.gain.setValueAtTime(1, t + duration);
+      out.gain.setTargetAtTime(0, t + duration, 0.09);
+    }
+  }
+  lp.connect(out);
+  out.connect(dest || master);
+  const send = AC.createGain(); send.gain.value = M.send;
+  out.connect(send); send.connect(reverbIn);
+}
+
 // ═══════════════════════════════════════════════════════════
 // SCHEDULER
 // ═══════════════════════════════════════════════════════════
@@ -1338,6 +1552,16 @@ function firePulse(idx, t, S, voiceIdx) {
           const mn = freqToMidi(playFreq);
           if (mn >= 0 && mn <= 127) { midiNoteOn(mn, kVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
         }
+      } else if (MODAL[S.wave]) {
+        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+        const mVel = Math.max(1, Math.min(127,
+          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+        ));
+        playModal(S.wave, playFreq, mVel, dur, tFire, vDest);
+        if (S.midiChan) {
+          const mn = freqToMidi(playFreq);
+          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, mVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+        }
       } else {
         playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, vDest);
       }
@@ -1375,15 +1599,99 @@ function firePulse(idx, t, S, voiceIdx) {
   }
 }
 
+// ── EVOLVE ───────────────────────────────────────────────────
+// Small mutations applied at each V1 cycle boundary. Continuous params do a
+// random walk that is pulled back toward "home" (where the user left them);
+// occasional structural events change voices, metre, scale or rotation.
+const EVO_WALK = {
+  metricity: [0.1, 0.95], density: [0.3, 1], complexity: [0.35, 1],
+  synnefism: [0, 0.6], gate: [0.25, 1], swing: [0, 0.5],
+  restCluster: [0, 0.5], echoProbability: [0, 0.4], droneLevel: [0, 1]
+};
+let evoHome = null;
+// Moving a walked slider by hand moves its home
+document.addEventListener('input', e => {
+  if (evoHome && e.target && e.target.id in evoHome) evoHome[e.target.id] = +e.target.value;
+});
+
+function evoFlash(msg) {
+  const el = document.getElementById('sb-title');
+  if (!el) return;
+  clearTimeout(el._nameTimer);
+  el.textContent = msg;
+  el._nameTimer = setTimeout(() => { el.textContent = 'barlowgen'; }, 2500);
+}
+
+// A scale sharing the most just ratios with the current one
+function evoNeighborScale() {
+  const flat = n => { const d = SCALES[n] || SCALES.major; return (d.aroha || d).map(r => r.join('/')); };
+  const cur = new Set(flat(P.scale));
+  const ranked = Object.keys(SCALES).filter(n => n !== P.scale)
+    .map(n => { const f = flat(n); return { n, score: f.filter(r => cur.has(r)).length - Math.abs(f.length - cur.size) * 0.5 }; })
+    .sort((a, b) => b.score - a.score).slice(0, 4);
+  return ranked.length ? ranked[Math.floor(Math.random() * ranked.length)].n : P.scale;
+}
+
+function evolveTick() {
+  const e = P.evolve || 0;
+  if (e <= 0) { evoHome = null; return; }
+  if (!evoHome) { evoHome = {}; for (const k in EVO_WALK) evoHome[k] = P[k] ?? 0; }
+  // Scale by cycle length so short cycles do not evolve faster than long ones
+  const f = Math.min(1, state.indis.length * state.pulseDur / 4);
+  const step = (0.02 + 0.10 * e) * Math.sqrt(f);
+  for (const k in EVO_WALK) {
+    const [lo, hi] = EVO_WALK[k];
+    let v = P[k] ?? 0;
+    if (Math.random() < 0.6) v += (Math.random() - 0.5) * 2 * step * (hi - lo);
+    v += (evoHome[k] - v) * 0.08 * (1.2 - e);
+    P[k] = Math.max(Math.min(lo, evoHome[k]), Math.min(Math.max(hi, evoHome[k]), v));
+  }
+  let msg = null;
+  if (Math.random() < e * 0.10 * f) {
+    const r = Math.random();
+    if (r < 0.30) {
+      const vi = Math.random() < 0.5 ? 0 : 1, ve = voiceExts[vi], vp = ve.params;
+      vp.enabled = !vp.enabled;
+      if (vp.enabled) {
+        vp.scale = P.scale; vp.tonic = P.tonic;
+        vp.strat = barlowRandomStrat(12, 3);
+        vp.octave = Math.max(1, Math.min(5, P.octave + [-1, 0, 1][Math.floor(Math.random() * 3)]));
+        vp.density = 0.4 + Math.random() * 0.5;
+        vp.metricity = 0.3 + Math.random() * 0.6;
+        ve.pTime = null; ve.pIdx = 0;
+      }
+      msg = 'voice ' + (vi + 2) + (vp.enabled ? ' enters' : ' leaves');
+    } else if (r < 0.55) {
+      let ns = P.strat.slice().reverse();
+      if (ns.join() === P.strat.join() || Math.random() < 0.4) ns = barlowRandomStrat(12, 3);
+      P.strat = ns;
+      msg = 'metre ' + ns.join('\u00d7');
+    } else if (r < 0.80) {
+      P.scale = evoNeighborScale();
+      voiceExts.forEach(ve => { if (ve.params.enabled) ve.params.scale = P.scale; });
+      msg = 'scale ' + P.scale;
+    } else {
+      P.rotation = Math.random() < 0.5 ? 0 : Math.round(Math.random() * 4) / 4 % 1;
+      msg = 'rotation';
+    }
+  }
+  if (P.metricity < 0.25 && P.tonality < 0.25) P.tonality = 0.25;
+  syncUI(); rebuildState();
+  voiceExts.forEach(rebuildVoiceState); syncVoiceUI();
+  if (msg) evoFlash('evolve \u00b7 ' + msg);
+}
+
 function scheduler() {
   while (pTime < AC.currentTime + 0.15) {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
     pTime += state.pulseDur;
+    if (pIdx === 0) evolveTick();
   }
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
-    if (ve.pTime === null) ve.pTime = AC.currentTime + 0.06;
+    // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
+    if (ve.pTime === null || ve.pTime < AC.currentTime - 0.2) ve.pTime = AC.currentTime + 0.06;
     while (ve.pTime < AC.currentTime + 0.15) {
       firePulse(ve.pIdx, ve.pTime, ve.state, voiceExts.indexOf(ve) + 1);
       ve.pIdx = (ve.pIdx + 1) % (ve.state.indis.length || 1);
@@ -1465,9 +1773,11 @@ function startEngine() {
   scheduler();
   schedTick = setInterval(scheduler, 48);
   playing = true;
+  if ((P.droneLevel || 0) > 0) startDrone();
 }
 function stopEngine() {
   clearInterval(schedTick); schedTick = null; playing = false;
+  stopDrone();
   if (midiOut) {
     for (let c = 1; c <= 16; c++) {
       midiOut.send([0xB0 | (c-1), 123, 0]);
@@ -1492,6 +1802,8 @@ const P = {
   synnefism: 0,
   jitter: 0,
   bassVel: 0.5,
+  droneLevel: 0,
+  evolve: 0,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
@@ -1627,6 +1939,10 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  const evEl = document.getElementById('evolve');
+  if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
+  const dlEl = document.getElementById('droneLevel');
+  if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
   if (ts) { ts.value = P.tonicShift||0; const tsv=document.getElementById('tsv'); if(tsv) tsv.textContent=(P.tonicShift||0).toFixed(1); }
   const sy = document.getElementById('synnefism');
@@ -1709,7 +2025,7 @@ function applyMorph(t) {
   const b = presets[morphBIdx] && presets[morphBIdx].data;
   if (!a || !b) return;
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','droneLevel','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
   const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
@@ -2052,6 +2368,8 @@ function rebuildState() {
   state.tonicMult = 1;  // shift is baked into note pool via buildNotes(…, tonicShift)
   state.midiChan = P.midiChan;
   if (master && !audioMuted) master.gain.value = P.volume;
+  if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
+  updateDrone();
   updateStatus();
 }
 rebuildState();
@@ -2724,6 +3042,17 @@ document.getElementById('bassVel').addEventListener('input', e => {
   P.bassVel = +e.target.value;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
 });
+document.getElementById('evolve').addEventListener('input', e => {
+  P.evolve = +e.target.value;
+  document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
+  if (P.evolve <= 0) evoHome = null;
+});
+document.getElementById('droneLevel').addEventListener('input', e => {
+  P.droneLevel = +e.target.value;
+  document.getElementById('droneLevel-v').textContent = P.droneLevel.toFixed(2);
+  if (playing && !drone && P.droneLevel > 0) startDrone();
+  updateDrone();
+});
 
 document.getElementById('midi-dev').addEventListener('change', e => {
   midiOut = midiAccess ? midiAccess.outputs.get(e.target.value) || null : null;
@@ -2782,6 +3111,7 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.tonicShift = +e.target.value;
     state.notes = buildNotes(P.scale, P.tonic, P.octave, P.ambitus, P.tonicShift);
     state.tonicMult = 1;
+    updateDrone();
     document.getElementById('tsv').textContent = (+e.target.value).toFixed(1);
   });
   const roEl = document.getElementById('rotation');

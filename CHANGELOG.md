@@ -1,0 +1,69 @@
+# Changelog
+
+Feature history of BARLOWGEN. Add new entries at the top of "Unreleased" in the
+same commit as the feature. The implementation notes (function names, ranges)
+are kept on purpose — they are the quickest way back into the code.
+
+## Unreleased (after v1.2-working)
+
+- Rare instruments: `steinharpa` (Icelandic stone harp), `gender` (Javanese
+  gamelan, beating key pairs), `jaltarang` (water-tuned bowls), `glass`
+  (glass harmonica) and `waterphone` in all three `wave` dropdowns.
+  `playModal()` is now driven by the `MODAL` table: struck entries have
+  `ring`, sustained ones (`sustain: true`) have `att` / `rel` and optional
+  per-partial pitch `bend`. Strike and friction noise come from one shared
+  buffer (`modalNoiseBuf()`). Adding an instrument = one `MODAL` entry plus
+  an `<option>` in the three dropdowns.
+- Built-in instruments: `handpan` and `piano` in all three `wave` dropdowns,
+  synthesized from sine partials by `playModal(kind, freq, velocity, duration,
+  t, dest)` (no samples). Handpan: partials 1 : 2 : 3 with a slow beat and a
+  soft strike, rings 2.4–4.5 s regardless of gate. Piano: 7 inharmonic
+  partials, two-stage decay, brightness follows velocity, damped at note end.
+  Velocity uses the same indispensability formula as Karplus; MIDI out as usual.
+- Evolve: `evolve` slider in RHYTHM (`P.evolve`, 0 = off). `evolveTick()` runs
+  at each V1 cycle boundary from `scheduler()`. Params in `EVO_WALK` random-walk
+  and are pulled back to `evoHome` (captured on enable, updated when the user
+  moves a walked slider). Occasional structural events: voice 2/3 enters or
+  leaves, metre regroups (`P.strat` reversed or regenerated), scale moves to a
+  neighbour sharing the most ratios (`evoNeighborScale()`), rotation changes.
+  Events flash in the status-bar title. Inspired by the "evolve" actions of
+  step sequencers such as Five12 Numerology.
+- Fix: a voice enabled while playing fired a burst of catch-up pulses because
+  its `pTime` was stale; `scheduler()` now resyncs it.
+- Drone layer: `drone` slider in TIMBRE (`P.droneLevel`, 0 = off). Sustained
+  tonic one octave below the register plus the two scale intervals with the
+  highest harmonicity (`droneFreqs()`), each a detuned sine+triangle pair with
+  its own slow swell. `startDrone` / `updateDrone` / `stopDrone`; follows
+  scale, tonic, octave and tonic shift; saved in presets and sessions, morphs.
+- Repo housekeeping: `.gitignore`, `CHANGELOG.md`, `ROADMAP.md`, smoke test
+  (`test/smoke.js`); `GEMINI.md` and `.DS_Store` removed.
+- Keyboard overlay moved to `bottom:0`, range widened to MIDI 12–120 (C0–C9).
+  Known bug: see ROADMAP.md.
+- Karplus-Strong synthesis: physical plucked string model per voice. playKarplus(freq, vel, dur, t, gain, kDecay, kBright, kPluck). Noise burst → delay loop → lowpass → feedback. Pitch set by delayTime = 1/freq (JI-exact). wave dropdown: sine | triangle | sawtooth | karplus. Three per-voice params in P/makeVoiceParams (karplusDecay 0.90–0.999, karplusBrightness 0.1–2.0, karplusPluck 0.0–1.0). Sliders hidden unless wave=karplus. Propagated through rebuildState/rebuildVoiceState/syncUI/syncVoiceUI.
+- Piano keyboard overlay: canvas #kb-cv fixed at canvas bottom (above state bar). MIDI 21–84 (A0–C6), 38 white keys, compact 36px height. V1=amber, V2=teal, V3=purple glow with radial gradient bloom. Snap-on at note startAC, 350ms fade-out. Toggle via keyboard SVG icon in status bar; state persists in localStorage key 'barlowgen_kb'.
+
+## v1.2-working (2026-03-25)
+
+- Tooltip system: #tip div, data-tip on all controls, cursor-following
+- Color hierarchy: gold=open header, white-gray=collapsed, near-white=values, muted-gray=labels
+- Section detach: draggable floats, reattach, icon toggle ⤢/⤡, indicator dot
+- Velocity depth: Barlowian reimagining — 0=flat, 1=full indispensability-driven dynamics
+- V2 and V3 full controls: strat, metricity, tonality, scale, tonic, octave, ambitus, density, wave, MIDI ch
+- VOICE 2 / VOICE 3 as separate collapsible sections (split from single VOICES)
+- Timed morph: startTimedMorph(secs), ▶ button, morphPos persistence
+- Preset system: captureState/applyState with {v1,v2,v3}, left-click=load, right-click=set B
+- Directed randomizers: randomizeRhythm/Harmony/Timbre/Expression/Drift/Voice2/Voice3
+- Barlowian strat generator: barlowRandomStrat(), prime weights by 1/ξ(p)
+- ⚄ per-section header icons + inline expression/drift ⚄ in Timbre body
+- Master ⚄ in status bar (R key also triggers)
+- Score automation: 12 params automatable via breakpoint syntax
+- Session save/load: full JSON snapshot (P, V2/V3 params, presets, score inputs). SESSION section at panel bottom.
+- Score timeline: dark bar at canvas bottom, 12-param colored dots (amber→blue hue spread), live playhead when scoreAuto.running
+- Right-click context menu: MIDI learn (range-aware CC→param mapping via onMidiMessage(), wired to all inputs via populateMidiDevices()), LFO assign per slider (sinusoidal, 3–300s period, non-destructive state write). 18 V1 sliders have data-param attributes.
+- Bass shadow voice MIDI output: freqToMidi(bn.freq/2) matched to WebAudio bass, vel = round(bassVel×64) clamped 1–80, guarded by P.bassVel > 0 && voiceIdx === 0 && midiOut. Fires at same tFire and bassDur as WebAudio event.
+- Preset name in status bar: #sb-title shows slot name for 3s on load, reverts to "barlowgen". clearTimeout on element prevents stacking on rapid switches. Fallback to P1…P8 if name is blank.
+- V2/V3 params in timed morph: applyMorph() now interpolates 10 numeric keys (metricity, tonality, density, gate, gateMin, gateMax, octave, ambitus, velocityMin, velocityMax) and snaps discrete keys (scale, tonic, wave, midiChan, enabled) at t>0.5. strat array snapped separately. rebuildVoiceState(ve) + syncVoiceUI() called per morph tick.
+- Tooltip positioning fixed: mouseenter now sets left/top before first mousemove (was rendering at viewport top-left)
+- Session files use .barlo extension (accept=".barlo,.json" for backward compat with old .json saves)
+- Preset buttons show slot number + truncated name (8 chars, gold, ellipsis). .pslot widened to 46px, flex-column layout.
+- Preset export/import: ⬇P/⬆P buttons in state bar. exportPreset() saves presets[activeIdx] as barlowgen-<name>.barlo. importPreset() reads .barlo/.json into activeIdx, calls savePresets() + loadPreset() + renderPresets().

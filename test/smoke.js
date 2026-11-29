@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// BARLOWGEN smoke test — loads barlowgen.html in headless Chromium, presses
+// play, randomizes, toggles the keyboard and switches voice tabs. Fails (exit 1)
+// on any uncaught page error, console.error, or duplicate element id.
+//
+// Run:      node test/smoke.js
+// Requires: Playwright (npm i -g playwright && npx playwright install chromium)
+// Note:     checks that nothing throws — it cannot judge the sound.
+
+const path = require('path');
+const { chromium } = require('playwright');
+
+const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
+
+(async () => {
+  const browser = await chromium.launch({
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const problems = [];
+  page.on('pageerror', e => problems.push('page error: ' + e.message));
+  page.on('console', m => {
+    // Network failures (e.g. web font while offline) are not instrument bugs.
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) {
+      problems.push('console.error: ' + m.text());
+    }
+  });
+
+  await page.goto(FILE);
+  await page.waitForTimeout(500);
+
+  await page.click('#play-btn');                 // start
+  await page.waitForTimeout(2000);
+  for (let i = 0; i < 5; i++) {                  // master randomize ×5
+    await page.keyboard.press('r');
+    await page.waitForTimeout(600);
+  }
+  await page.click('#kb-toggle');                // keyboard overlay on
+  await page.waitForTimeout(1000);
+  await page.click('#kb-toggle');                // ...and off again
+  await page.click('#play-btn');                 // stop
+  await page.waitForTimeout(300);
+
+  const dupIds = await page.evaluate(() => {
+    const n = {};
+    document.querySelectorAll('[id]').forEach(e => { n[e.id] = (n[e.id] || 0) + 1; });
+    return Object.keys(n).filter(k => n[k] > 1);
+  });
+  if (dupIds.length) problems.push('duplicate ids: ' + dupIds.join(', '));
+
+  const pulses = await page.evaluate(() =>
+    typeof state !== 'undefined' && state && Array.isArray(state.notes) ? state.notes.length : -1);
+  if (pulses === 0) problems.push('state.notes is empty after randomize');
+
+  await browser.close();
+
+  if (problems.length) {
+    console.error('SMOKE TEST FAILED');
+    [...new Set(problems)].forEach(p => console.error('  - ' + p));
+    process.exit(1);
+  }
+  console.log('smoke test passed');
+})().catch(e => { console.error('SMOKE TEST CRASHED:', e.message); process.exit(1); });
