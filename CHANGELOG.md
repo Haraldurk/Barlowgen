@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- GitHub Pages: `index.html` redirects to `barlowgen.html`, so the instrument
+  is at `https://haraldurk.github.io/Barlowgen/`. `.nojekyll` makes Pages serve
+  the files as they are.
 - Rare instruments: `steinharpa` (Icelandic stone harp), `gender` (Javanese
   gamelan, beating key pairs), `jaltarang` (water-tuned bowls), `glass`
   (glass harmonica) and `waterphone` in all three `wave` dropdowns.
