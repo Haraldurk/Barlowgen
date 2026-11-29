@@ -18,6 +18,12 @@ move an item to CHANGELOG.md when it lands.
 - `CLAUDE.md` / tooltips describe preset gestures wrongly: the code uses
   right-click = save to slot, shift-click = set morph target B.
 
+- The `tonality` slider (and its randomizer, morph and score lane) has no
+  effect on voice 1 while playing: `firePulse` overwrites `S.tonality` every
+  pulse from the tonality envelope (`toneEnv`, flat 0.7 by default). Evolve
+  therefore does not walk tonality. Decide: envelope scales the slider, or
+  envelope only applies once edited.
+
 ## Features
 
 - Sound layers (requested): echo level/time/feedback control (the delay is

@@ -292,6 +292,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tempo</span><span id="bv">72 bpm</span></div>
       <input type="range" id="bpm" data-param="bpm" min="30" max="220" step="1" value="72">
     </div>
+    <div class="row">
+      <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
+      <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
+    </div>
   </div>
 
   <!-- HARMONY -->
@@ -1437,15 +1441,99 @@ function firePulse(idx, t, S, voiceIdx) {
   }
 }
 
+// ── EVOLVE ───────────────────────────────────────────────────
+// Small mutations applied at each V1 cycle boundary. Continuous params do a
+// random walk that is pulled back toward "home" (where the user left them);
+// occasional structural events change voices, metre, scale or rotation.
+const EVO_WALK = {
+  metricity: [0.1, 0.95], density: [0.3, 1], complexity: [0.35, 1],
+  synnefism: [0, 0.6], gate: [0.25, 1], swing: [0, 0.5],
+  restCluster: [0, 0.5], echoProbability: [0, 0.4], droneLevel: [0, 1]
+};
+let evoHome = null;
+// Moving a walked slider by hand moves its home
+document.addEventListener('input', e => {
+  if (evoHome && e.target && e.target.id in evoHome) evoHome[e.target.id] = +e.target.value;
+});
+
+function evoFlash(msg) {
+  const el = document.getElementById('sb-title');
+  if (!el) return;
+  clearTimeout(el._nameTimer);
+  el.textContent = msg;
+  el._nameTimer = setTimeout(() => { el.textContent = 'barlowgen'; }, 2500);
+}
+
+// A scale sharing the most just ratios with the current one
+function evoNeighborScale() {
+  const flat = n => { const d = SCALES[n] || SCALES.major; return (d.aroha || d).map(r => r.join('/')); };
+  const cur = new Set(flat(P.scale));
+  const ranked = Object.keys(SCALES).filter(n => n !== P.scale)
+    .map(n => { const f = flat(n); return { n, score: f.filter(r => cur.has(r)).length - Math.abs(f.length - cur.size) * 0.5 }; })
+    .sort((a, b) => b.score - a.score).slice(0, 4);
+  return ranked.length ? ranked[Math.floor(Math.random() * ranked.length)].n : P.scale;
+}
+
+function evolveTick() {
+  const e = P.evolve || 0;
+  if (e <= 0) { evoHome = null; return; }
+  if (!evoHome) { evoHome = {}; for (const k in EVO_WALK) evoHome[k] = P[k] ?? 0; }
+  // Scale by cycle length so short cycles do not evolve faster than long ones
+  const f = Math.min(1, state.indis.length * state.pulseDur / 4);
+  const step = (0.02 + 0.10 * e) * Math.sqrt(f);
+  for (const k in EVO_WALK) {
+    const [lo, hi] = EVO_WALK[k];
+    let v = P[k] ?? 0;
+    if (Math.random() < 0.6) v += (Math.random() - 0.5) * 2 * step * (hi - lo);
+    v += (evoHome[k] - v) * 0.08 * (1.2 - e);
+    P[k] = Math.max(Math.min(lo, evoHome[k]), Math.min(Math.max(hi, evoHome[k]), v));
+  }
+  let msg = null;
+  if (Math.random() < e * 0.10 * f) {
+    const r = Math.random();
+    if (r < 0.30) {
+      const vi = Math.random() < 0.5 ? 0 : 1, ve = voiceExts[vi], vp = ve.params;
+      vp.enabled = !vp.enabled;
+      if (vp.enabled) {
+        vp.scale = P.scale; vp.tonic = P.tonic;
+        vp.strat = barlowRandomStrat(12, 3);
+        vp.octave = Math.max(1, Math.min(5, P.octave + [-1, 0, 1][Math.floor(Math.random() * 3)]));
+        vp.density = 0.4 + Math.random() * 0.5;
+        vp.metricity = 0.3 + Math.random() * 0.6;
+        ve.pTime = null; ve.pIdx = 0;
+      }
+      msg = 'voice ' + (vi + 2) + (vp.enabled ? ' enters' : ' leaves');
+    } else if (r < 0.55) {
+      let ns = P.strat.slice().reverse();
+      if (ns.join() === P.strat.join() || Math.random() < 0.4) ns = barlowRandomStrat(12, 3);
+      P.strat = ns;
+      msg = 'metre ' + ns.join('\u00d7');
+    } else if (r < 0.80) {
+      P.scale = evoNeighborScale();
+      voiceExts.forEach(ve => { if (ve.params.enabled) ve.params.scale = P.scale; });
+      msg = 'scale ' + P.scale;
+    } else {
+      P.rotation = Math.random() < 0.5 ? 0 : Math.round(Math.random() * 4) / 4 % 1;
+      msg = 'rotation';
+    }
+  }
+  if (P.metricity < 0.25 && P.tonality < 0.25) P.tonality = 0.25;
+  syncUI(); rebuildState();
+  voiceExts.forEach(rebuildVoiceState); syncVoiceUI();
+  if (msg) evoFlash('evolve \u00b7 ' + msg);
+}
+
 function scheduler() {
   while (pTime < AC.currentTime + 0.15) {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
     pTime += state.pulseDur;
+    if (pIdx === 0) evolveTick();
   }
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
-    if (ve.pTime === null) ve.pTime = AC.currentTime + 0.06;
+    // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
+    if (ve.pTime === null || ve.pTime < AC.currentTime - 0.2) ve.pTime = AC.currentTime + 0.06;
     while (ve.pTime < AC.currentTime + 0.15) {
       firePulse(ve.pIdx, ve.pTime, ve.state, voiceExts.indexOf(ve) + 1);
       ve.pIdx = (ve.pIdx + 1) % (ve.state.indis.length || 1);
@@ -1557,6 +1645,7 @@ const P = {
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0,
+  evolve: 0,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
@@ -1692,6 +1781,8 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  const evEl = document.getElementById('evolve');
+  if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
@@ -2792,6 +2883,11 @@ document.getElementById('jitter').addEventListener('input', e => {
 document.getElementById('bassVel').addEventListener('input', e => {
   P.bassVel = +e.target.value;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+});
+document.getElementById('evolve').addEventListener('input', e => {
+  P.evolve = +e.target.value;
+  document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
+  if (P.evolve <= 0) evoHome = null;
 });
 document.getElementById('droneLevel').addEventListener('input', e => {
   P.droneLevel = +e.target.value;

@@ -51,6 +51,11 @@ skipped under that frequency. Clamp or skip at the edges of any derived pitch.
 
 ## State and voices
 
+**A voice that was skipped by the scheduler has a stale clock.**
+Disabled voices keep their old `pTime`. Enabling one mid-play made the
+`while (pTime < now + lookahead)` loop fire every missed pulse at once.
+Rule: when something rejoins the scheduler, reset its `pTime` to now.
+
 **A `let` used by `rebuildState()` must be declared above the first call.**
 `rebuildState()` runs once at load, in the middle of the script. Module-level
 `let`/`const` it touches (for example `drone`) must sit earlier in the file,

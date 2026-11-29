@@ -6,6 +6,16 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Evolve: `evolve` slider in RHYTHM (`P.evolve`, 0 = off). `evolveTick()` runs
+  at each V1 cycle boundary from `scheduler()`. Params in `EVO_WALK` random-walk
+  and are pulled back to `evoHome` (captured on enable, updated when the user
+  moves a walked slider). Occasional structural events: voice 2/3 enters or
+  leaves, metre regroups (`P.strat` reversed or regenerated), scale moves to a
+  neighbour sharing the most ratios (`evoNeighborScale()`), rotation changes.
+  Events flash in the status-bar title. Inspired by the "evolve" actions of
+  step sequencers such as Five12 Numerology.
+- Fix: a voice enabled while playing fired a burst of catch-up pulses because
+  its `pTime` was stale; `scheduler()` now resyncs it.
 - Drone layer: `drone` slider in TIMBRE (`P.droneLevel`, 0 = off). Sustained
   tonic one octave below the register plus the two scale intervals with the
   highest harmonicity (`droneFreqs()`), each a detuned sine+triangle pair with

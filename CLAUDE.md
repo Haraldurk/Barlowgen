@@ -27,6 +27,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
+- Evolve: P.evolve (0=off), evolveTick() at each V1 cycle start (called in scheduler()),
+  EVO_WALK = walked params + bounds, evoHome = values they are pulled back to
 - Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
   two most harmonic scale intervals; startDrone/updateDrone/stopDrone, updateDrone() is
   called from rebuildState()
