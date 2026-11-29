@@ -394,6 +394,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-primary" style="display:none">
@@ -538,6 +540,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-v2" style="display:none">
@@ -668,6 +672,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="handpan">handpan</option>
+        <option value="piano">piano</option>
       </select>
     </div>
     <div class="karplus-controls" id="kc-v3" style="display:none">
@@ -1275,6 +1281,69 @@ function playKarplus(freq, velocity, duration, startTime, voiceGainNode,
   velGain.gain.setTargetAtTime(0, fadeStart, 0.05);
 }
 
+// Built-in instruments, synthesized from sine partials (no samples).
+// handpan: tone field tuned fundamental : octave : compound fifth, soft "tak", rings out.
+// piano:   7 slightly inharmonic partials, two-stage decay, damped when the note ends.
+function playModal(kind, freq, velocity, duration, t, dest) {
+  const v = Math.max(0.05, velocity / 127);
+  const pan = kind === 'handpan';
+  let partials, ring; // partial = [frequency ratio, amplitude, decay factor]
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3;
+  if (pan) {
+    partials = [[1, 1.0, 1.0], [1.003, 0.22, 0.9], [2, 0.55, 0.7], [3, 0.32, 0.5], [4.02, 0.06, 0.25]];
+    ring = Math.min(4.5, Math.max(2.4, duration * 2.5));
+    lp.frequency.value = Math.min(9000, freq * 8 + 1500 * v);
+  } else {
+    const B = 0.0004; // string stiffness
+    partials = [1, 2, 3, 4, 5, 6, 7].map(n =>
+      [n * Math.sqrt(1 + B * n * n), Math.pow(n, -(1.9 - 0.9 * v)), 1 / (1 + 0.35 * (n - 1))]);
+    ring = Math.min(5, Math.max(0.8, 3.2 * Math.sqrt(220 / freq)));
+    lp.frequency.value = Math.min(12000, freq * (5 + 9 * v));
+  }
+  const norm = partials.reduce((sum, p) => sum + p[1], 0);
+  const peak = (pan ? 0.34 : 0.30) * v / norm;
+  const out = AC.createGain(); out.gain.value = 1;
+  const damped = !pan && duration + 0.1 < ring;
+  const cut = t + duration + 0.6; // piano oscillators can stop once the damper has closed
+  const att = pan ? 0.004 : 0.003;
+
+  for (const [r, a, df] of partials) {
+    const f = freq * r;
+    if (f > 16000) continue;
+    const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = AC.createGain();
+    const A = peak * a, tau = ring * df;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(A, t + att);
+    if (!pan) g.gain.exponentialRampToValueAtTime(A * 0.45, t + att + tau * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + att + tau);
+    o.connect(g); g.connect(lp);
+    o.start(t);
+    o.stop((damped ? Math.min(t + tau, cut) : t + tau) + 0.05);
+  }
+
+  // strike noise: hand on steel / hammer on string
+  const nLen = Math.ceil(AC.sampleRate * (pan ? 0.03 : 0.02));
+  const nBuf = AC.createBuffer(1, nLen, AC.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nLen);
+  const ns = AC.createBufferSource(); ns.buffer = nBuf;
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass';
+  bp.frequency.value = pan ? 2600 : 1800; bp.Q.value = 0.8;
+  const ng = AC.createGain(); ng.gain.value = (pan ? 0.10 : 0.05) * v;
+  ns.connect(bp); bp.connect(ng); ng.connect(out);
+  ns.start(t);
+
+  if (damped) {
+    out.gain.setValueAtTime(1, t + duration);
+    out.gain.setTargetAtTime(0, t + duration, 0.09);
+  }
+  lp.connect(out);
+  out.connect(dest || master);
+  const send = AC.createGain(); send.gain.value = pan ? 0.5 : 0.25;
+  out.connect(send); send.connect(reverbIn);
+}
+
 // ═══════════════════════════════════════════════════════════
 // SCHEDULER
 // ═══════════════════════════════════════════════════════════
@@ -1403,6 +1472,16 @@ function firePulse(idx, t, S, voiceIdx) {
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
           if (mn >= 0 && mn <= 127) { midiNoteOn(mn, kVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+        }
+      } else if (S.wave === 'handpan' || S.wave === 'piano') {
+        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+        const mVel = Math.max(1, Math.min(127,
+          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+        ));
+        playModal(S.wave, playFreq, mVel, dur, tFire, vDest);
+        if (S.midiChan) {
+          const mn = freqToMidi(playFreq);
+          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, mVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
         }
       } else {
         playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, vDest);

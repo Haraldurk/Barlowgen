@@ -24,6 +24,11 @@ move an item to CHANGELOG.md when it lands.
   therefore does not walk tonality. Decide: envelope scales the slider, or
   envelope only applies once edited.
 
+- `randomizeTimbre()` picks wave `'saw'`, which is not a valid value
+  (`'sawtooth'`): the dropdown goes blank and the oscillator stays on its
+  default. It also never picks karplus, handpan or piano, and overwrites
+  whichever of those the user chose.
+
 ## Features
 
 - Sound layers (requested): echo level/time/feedback control (the delay is

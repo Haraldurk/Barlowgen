@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Built-in instruments: `handpan` and `piano` in all three `wave` dropdowns,
+  synthesized from sine partials by `playModal(kind, freq, velocity, duration,
+  t, dest)` (no samples). Handpan: partials 1 : 2 : 3 with a slow beat and a
+  soft strike, rings 2.4–4.5 s regardless of gate. Piano: 7 inharmonic
+  partials, two-stage decay, brightness follows velocity, damped at note end.
+  Velocity uses the same indispensability formula as Karplus; MIDI out as usual.
 - Evolve: `evolve` slider in RHYTHM (`P.evolve`, 0 = off). `evolveTick()` runs
   at each V1 cycle boundary from `scheduler()`. Params in `EVO_WALK` random-walk
   and are pulled back to `evoHome` (captured on enable, updated when the user
