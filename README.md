@@ -135,10 +135,10 @@ Barlowgen was built as a personal homage by Haraldur Karlsson, who studied under
 **Browser:** Chrome or Edge required (WebMIDI API). Firefox and Safari not supported.
 **No mobile support** — designed for desktop use with a keyboard and optionally a MIDI controller.
 
-Open issues and roadmap: see [Issues](../../issues).
+Open work: see [ROADMAP.md](ROADMAP.md). History: see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## License
 
-MIT — use freely, credit kindly.
+MIT — use freely, credit kindly. See [LICENSE](LICENSE).
