@@ -56,6 +56,8 @@ stays in panel with gold dot indicator. Click header to bring float to front.
 ## History and open work
 - Completed features: see CHANGELOG.md (add an entry in the same commit as the feature)
 - Open bugs and planned features: see ROADMAP.md
+- Lessons from past bugs: see Learned.md — read before editing, add an entry with each fix
+- Language rules (Icelandic/English, glossary): see Málfar.md — reply in the language the user writes in
 - Smoke test: `node test/smoke.js` — loads the instrument headless, plays,
   randomizes, toggles the keyboard; fails on any console/page error. Run after every change.
 

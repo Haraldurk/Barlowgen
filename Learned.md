@@ -1,0 +1,81 @@
+# Learned
+
+Lessons from past bugs in BARLOWGEN. Read before editing `barlowgen.html`.
+Each entry: what went wrong, why, and the rule to follow. Add a new entry in
+the same commit as the fix; keep entries short.
+
+## Layout and DOM
+
+**Global CSS rules also hit elements created in JavaScript.**
+The keyboard overlay canvas was given `bottom: 0` in `initKeyboard()`, but the
+global rule `canvas { position: fixed; top: 0 }` still applied, so it rendered
+at the top of the window behind the status bar (commit `2e10b4d`, open in
+ROADMAP.md).
+Rule: when positioning a new canvas, override every property the global rule
+sets (`top: 'auto'`), and confirm the result on screen or with
+`getBoundingClientRect()`.
+
+**Script runs before markup that comes after it.**
+The context-menu `addEventListener` calls ran at parse time, but the menu's
+HTML sits after `</script>`, so the elements were `null` (fixed in `aae6ae7`).
+Rule: wire up late elements inside `DOMContentLoaded`, with a null guard.
+
+**"No console errors" does not mean "works".**
+The keyboard bug throws nothing; the smoke test passes while the keyboard is
+invisible.
+Rule: after a visual change, look at a screenshot. Use the smoke test only to
+catch crashes.
+
+## Pitch and harmony
+
+**One outlier can flatten a normalization.**
+`absHarm(1,1)` is 100 while every other harmonicity is below 0.3. Dividing by
+the maximum left all non-tonic notes at nh ≈ 0.001, so tonality had almost no
+effect (fixed in `2f9148e`).
+Rule: normalize against the largest non-unison value, set unison to 1.0, and
+check the actual number range before normalizing anything.
+
+**Transpose the note pool, not the playback frequency.**
+Tonic shift was first a multiplier applied at playback. Harmonicity was then
+computed relative to the wrong key, and the shift could be applied twice
+(fixed in `6239102`).
+Rule: `buildNotes` takes the shift and rebuilds the pool; `tonicMult` stays 1.
+
+**Ranges should be centred on the control that names the centre.**
+Ambitus only extended upward from the register octave. It now runs from
+−ambitus to +ambitus around it.
+
+**Guard the extremes.**
+The bass shadow voice produced inaudible "ghost" notes below 40 Hz; it is now
+skipped under that frequency. Clamp or skip at the edges of any derived pitch.
+
+## State and voices
+
+**Inside `firePulse`, read per-voice values from `S`, never from `P`.**
+`P` is voice 1 only. Using `P.midiChan` sent all three voices to one MIDI
+channel (fixed in `6239102`).
+
+**A new parameter must travel the whole chain.**
+`P` / `makeVoiceParams` → `rebuildState` / `rebuildVoiceState` → `syncUI` /
+`syncVoiceUI` → the input handlers → `captureState` / `applyState` → morph →
+session save/load. Missing one link gives a control that works until a preset
+is loaded. The Karplus parameters took six commits for this reason.
+
+**One piece of state, however many controls show it.**
+The mute dots and the voice-enable checkbox drifted apart until both were made
+to read and write the same value (`ec4c65c`).
+
+## Debugging and process
+
+**A diagnostic must use the same formula as the code it reports on.**
+`logVoiceSummary` computed note weights differently from `weightedPick` and
+printed misleading probabilities (fixed in `5cb835c`).
+Rule: call the real function, or copy the formula exactly and say so.
+
+**Remove debug logging when the hunt is over.**
+`logVoiceSummary` still prints on every play press (open in ROADMAP.md).
+
+**Update the docs in the commit that changes the behaviour.**
+The keyboard's position and range changed in code while `CLAUDE.md` kept the
+old values, and a second brief (`GEMINI.md`) fell a month behind before it was
+deleted. Keep one brief.
