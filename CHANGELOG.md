@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Rare instruments: `steinharpa` (Icelandic stone harp), `gender` (Javanese
+  gamelan, beating key pairs), `jaltarang` (water-tuned bowls), `glass`
+  (glass harmonica) and `waterphone` in all three `wave` dropdowns.
+  `playModal()` is now driven by the `MODAL` table: struck entries have
+  `ring`, sustained ones (`sustain: true`) have `att` / `rel` and optional
+  per-partial pitch `bend`. Strike and friction noise come from one shared
+  buffer (`modalNoiseBuf()`). Adding an instrument = one `MODAL` entry plus
+  an `<option>` in the three dropdowns.
 - Built-in instruments: `handpan` and `piano` in all three `wave` dropdowns,
   synthesized from sine partials by `playModal(kind, freq, velocity, duration,
   t, dest)` (no samples). Handpan: partials 1 : 2 : 3 with a slow beat and a

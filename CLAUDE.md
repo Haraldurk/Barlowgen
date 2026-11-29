@@ -28,7 +28,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
 - Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus),
-  handpan | piano (playModal — additive sine partials); branch is in firePulse()
+  any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
+  gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =
+  one MODAL entry + an <option> in the three wave dropdowns
 - Evolve: P.evolve (0=off), evolveTick() at each V1 cycle start (called in scheduler()),
   EVO_WALK = walked params + bounds, evoHome = values they are pulled back to
 - Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
