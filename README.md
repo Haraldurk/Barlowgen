@@ -112,6 +112,9 @@ Connect a MIDI interface before opening the page. Select your output device in t
 
 ---
 
+Playing other synth apps and AUv3 instruments on an iPad: see
+[MANUAL.md](MANUAL.md).
+
 ## Sessions and presets
 
 Sessions save to `.barlo` files — a JSON snapshot of all parameters, all three voices, all preset slots, and score inputs. Drag a `.barlo` file onto the page or use the SESSION panel to load.

@@ -29,6 +29,9 @@ move an item to CHANGELOG.md when it lands.
   default. It also never picks karplus, handpan or piano, and overwrites
   whichever of those the user chose.
 
+- The MIDI section tooltip says tonic shift is sent as pitch bend. No pitch
+  bend is sent anywhere in the code.
+
 ## Features
 
 - Sound layers (requested): echo level/time/feedback control (the delay is

@@ -63,6 +63,7 @@ Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicab
 stays in panel with gold dot indicator. Click header to bring float to front.
 
 ## History and open work
+- User manual (MIDI to other apps on iPad, live site address): see MANUAL.md
 - Completed features: see CHANGELOG.md (add an entry in the same commit as the feature)
 - Open bugs and planned features: see ROADMAP.md
 - Lessons from past bugs: see Learned.md — read before editing, add an entry with each fix
