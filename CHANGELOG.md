@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- `MANUAL.md`: how to play other synth apps and AUv3 instruments from
+  Barlowgen on an iPad through MIDIWeb Browser, MIDI channels per voice, and
+  what is and is not sent over MIDI.
 - GitHub Pages: `index.html` redirects to `barlowgen.html`, so the instrument
   is at `https://haraldurk.github.io/Barlowgen/`. `.nojekyll` makes Pages serve
   the files as they are.
