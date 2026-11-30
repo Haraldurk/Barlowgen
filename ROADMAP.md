@@ -30,7 +30,9 @@ move an item to CHANGELOG.md when it lands.
   whichever of those the user chose.
 
 - The MIDI section tooltip says tonic shift is sent as pitch bend. No pitch
-  bend is sent anywhere in the code.
+  bend is sent anywhere in the code (the README said the same and has been
+  corrected). Sending per-note pitch bend, or MPE, would carry the just
+  intonation to external synths.
 
 ## Features
 

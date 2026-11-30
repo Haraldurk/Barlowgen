@@ -105,7 +105,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 ## MIDI
 
-Connect a MIDI interface before opening the page. Select your output device in the **MIDI** panel. Each voice routes to its own channel. Pitch-bend carries just intonation deviations in real time; set your synth's pitch-bend range to match (default: 2 semitones).
+Connect a MIDI interface before opening the page. Select your output device in the **MIDI** panel. Each voice routes to its own channel. Notes are sent as plain note numbers: just intonation is rounded to the nearest note, and no pitch bend is sent yet.
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
 **LFO assign:** right-click any slider → Assign LFO → set period (3–300s). The LFO runs non-destructively alongside manual control.
