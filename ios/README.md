@@ -1,0 +1,93 @@
+# Barlowgen for iPad
+
+A native shell around the web instrument. `barlowgen.html` runs unchanged
+inside the app; the app adds what a browser on iPad cannot do:
+
+- **AUv3 instruments:** choose one instrument per voice and Barlowgen plays it
+  directly, with no host app in between.
+- **Virtual MIDI output:** other apps see a MIDI input called "Barlowgen", so
+  Synth One, AUM, GarageBand and similar apps can be played without a special
+  browser.
+
+**Status: first version, not yet compiled or run.** It was written without
+access to Xcode. Expect to fix small build errors on the first run; please
+report what Xcode says.
+
+## Build and install
+
+You need a Mac with Xcode 15 or later, and the iPad connected by cable.
+
+1. Install XcodeGen, which creates the Xcode project from `project.yml`:
+
+   ```bash
+   brew install xcodegen
+   ```
+
+2. Create the project:
+
+   ```bash
+   cd ios
+   ```
+
+   ```bash
+   xcodegen
+   ```
+
+3. Open it:
+
+   ```bash
+   open Barlowgen.xcodeproj
+   ```
+
+4. In Xcode, select the **Barlowgen** target, open **Signing & Capabilities**,
+   and choose your **Team** (your Apple ID). If Xcode complains about the
+   bundle identifier, change `com.haraldurk.Barlowgen` to something of your own.
+5. Choose your iPad as the run destination and press **Run**.
+6. The first time, the iPad asks you to trust the developer: Settings →
+   General → VPN & Device Management.
+
+With a free Apple ID the app stops opening after 7 days; run it from Xcode
+again to renew. A paid developer account removes that limit.
+
+### Without XcodeGen
+
+Create a new **iOS App** project in Xcode (SwiftUI, Swift) called Barlowgen,
+delete the two Swift files it generates, and drag in the five files from
+`ios/Barlowgen/` plus `barlowgen.html` from the repo root (make sure
+"Add to target" is ticked). Then add the **Background Modes** capability and
+tick **Audio, AirPlay, and Picture in Picture**.
+
+## Using it
+
+- The instrument looks and works as on the web.
+- Tap the **keyboard icon** on the left edge for the Instruments panel.
+- **AUv3 instruments:** pick one for Primary voice, Voice 2 and Voice 3.
+  **Open** shows the instrument's own screen for choosing sounds.
+- Tap **AUDIO** in Barlowgen's top bar to mute its built-in sound and hear
+  only the instruments.
+- **Send to other apps** is on by default. In the other app, choose
+  "Barlowgen" as MIDI input.
+
+## How it works
+
+| File | Role |
+|---|---|
+| `WebView.swift` | Loads `barlowgen.html` and gives the page a Web MIDI output; everything the page sends to it is passed to the native side. |
+| `MIDIEngine.swift` | Publishes the virtual MIDI source and hosts the AUv3 instruments, routing by MIDI channel (1, 2, 3). |
+| `RoutingView.swift` | The Instruments panel and the plugin screens. |
+| `ContentView.swift`, `BarlowgenApp.swift` | App frame. |
+| `project.yml` | Project description for XcodeGen. |
+
+The page schedules notes up to 150 ms ahead. Each message carries its delay,
+and the native side fires it after that delay.
+
+## Known limits of this version
+
+- The chosen instruments are not remembered between launches.
+- Presets inside an AUv3 instrument are not saved by Barlowgen.
+- Tuning is not sent: instruments play the nearest ordinary note, as with any
+  MIDI output from Barlowgen.
+- Whether the instrument keeps playing while the app is in the background has
+  not been tested.
+- Saving sessions and exporting presets from the web page may not work inside
+  the app, because those use browser downloads.

@@ -1,0 +1,39 @@
+# XcodeGen project description. Run `xcodegen` in this folder to create
+# Barlowgen.xcodeproj. The web instrument (../barlowgen.html) is bundled as-is.
+name: Barlowgen
+options:
+  bundleIdPrefix: com.haraldurk
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Barlowgen:
+    type: application
+    platform: iOS
+    sources:
+      - path: Barlowgen
+      - path: ../barlowgen.html
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Barlowgen
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
