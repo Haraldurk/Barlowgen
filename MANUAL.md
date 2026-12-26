@@ -1,0 +1,120 @@
+# Barlowgen Manual
+
+## Playing other instruments from Barlowgen on an iPad
+
+Barlowgen can play any synth on your iPad instead of (or together with) its
+own sound. It sends the notes as MIDI; the other app makes the sound.
+
+Safari and the other regular iPad browsers cannot send MIDI. A free browser
+app, **MIDIWeb Browser**, can. Everything below runs through it.
+
+This was tested with AudioKit Synth One on 30 November 2026. The steps for
+other synths and for plugin hosts follow the same pattern but have not each
+been tested.
+
+### What you need
+
+- An iPad with iPadOS 17.6 or later.
+- **MIDIWeb Browser**, free on the App Store:
+  <https://apps.apple.com/app/midiweb-browser/id6757226617>
+- A synth app, or an AUv3 host with instruments loaded (see below).
+- Barlowgen's address: <https://haraldurk.github.io/Barlowgen/>
+
+### Steps
+
+1. **Open your synth first.** In its settings, turn on *background audio* so it
+   keeps sounding when another app is in front. If the synth has a MIDI input
+   setting, leave it on "all" or "omni".
+2. **Open MIDIWeb Browser.** Tap the address field at the very top of the
+   screen (next to the **aA** button), type
+   `https://haraldurk.github.io/Barlowgen/` and press Go.
+   The search box further down the page only searches the MIDIWeb site
+   directory; it does not open addresses.
+3. **Allow MIDI or Bluetooth** if the browser asks.
+4. **Press `start`** in Barlowgen.
+5. **Open the MIDI section** in the right-hand panel and pick your synth under
+   `device`.
+6. **Tap `AUDIO`** in the top bar to mute Barlowgen's own sound, so you hear
+   only the synth. Leave it on to hear both layered.
+
+Keep MIDIWeb Browser in front, or side by side with the synth in Split View.
+If you switch away from the browser completely, the iPad may pause it and the
+notes stop.
+
+### Standalone synth apps
+
+Any synth app that accepts MIDI from other apps works this way: Synth One,
+and most apps that describe themselves as supporting "Core MIDI" or
+"virtual MIDI". The app shows up by name in Barlowgen's `device` list.
+
+If it does not show up:
+
+- Make sure the synth was opened before Barlowgen, then reload the page.
+- Look in the synth's settings for "virtual MIDI input" or "MIDI in" and
+  turn it on.
+
+### AUv3 instruments
+
+An AUv3 instrument is a plugin. It cannot receive MIDI on its own; it has to be
+loaded inside a host app, and Barlowgen sends its notes to the host.
+
+1. Open the host and load your AUv3 instrument on a track or channel.
+2. Make sure the host accepts MIDI from other apps (often called
+   "virtual MIDI" or "MIDI input" in its settings).
+3. Follow the steps above, choosing the **host** under `device`.
+
+Hosts differ in what they allow:
+
+| Host | Cost | One instrument per Barlowgen voice |
+|---|---|---|
+| GarageBand | Free | No. Only the selected track plays. |
+| Loopy Pro | 7-day trial, then one-time purchase | Yes |
+| AUM | Paid | Yes |
+
+Many AUv3 instruments are also standalone apps. If yours is, opening it
+directly is simpler than using a host.
+
+### One instrument per voice
+
+Each Barlowgen voice sends on its own MIDI channel:
+
+| Voice | Default channel | Where to change it |
+|---|---|---|
+| Primary | 1 | MIDI section, `channel` |
+| Voice 2 | 2 | VOICE 2 tab, `midi ch` |
+| Voice 3 | 3 | VOICE 3 tab, `midi ch` |
+
+- **One synth for everything:** leave the synth on "omni" and it plays all
+  three voices.
+- **A different instrument per voice:** in a host that routes by channel, set
+  one instrument to listen on channel 1, another on 2, a third on 3.
+- **Only one voice to the synth:** set the synth to that voice's channel.
+
+Voice 2 and Voice 3 are off until you enable them, with the dots next to
+`AUDIO` or the `enable` box in their tabs.
+
+### What is sent and what is not
+
+- **Notes and velocity** for all three voices. `velocity depth` in the MIDI
+  section sets how much louder strong beats are than weak ones.
+- **The bass line** of the primary voice, on the primary channel. Set
+  `bass vel` to 0 in TIMBRE to stop it.
+- **The drone is not sent.** It is heard only from Barlowgen itself.
+- **The `wave` setting does not matter** for MIDI. It only changes
+  Barlowgen's own sound.
+- **Tuning is not sent.** MIDI carries note numbers, so Barlowgen's just
+  intonation is rounded to the nearest note of the synth's own tuning. If the
+  synth has a tuning or microtuning panel, set the scale there.
+- **Pressing `stop`** sends "all notes off" on every channel, so nothing
+  hangs.
+
+### On a computer
+
+Chrome and Edge on Mac or Windows send MIDI without any extra app. Open
+Barlowgen, press `start`, and choose the output under `device`. To reach
+instruments in a DAW on a Mac, turn on the IAC Driver in Audio MIDI Setup and
+choose it as the device; on Windows, use a virtual MIDI cable such as
+loopMIDI.
+
+A computer can also play synths on the iPad: connect the two by USB, Bluetooth
+MIDI or a network MIDI session, set up in Audio MIDI Setup on a Mac.
