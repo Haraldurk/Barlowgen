@@ -51,6 +51,13 @@ skipped under that frequency. Clamp or skip at the edges of any derived pitch.
 
 ## State and voices
 
+**A modulator must not overwrite the value it modulates.**
+The tonality envelope wrote its result into `S.tonality` on every pulse. That
+silently killed the slider, the randomizer, morph, the score lane and the LFO
+for that parameter, and nothing looked broken.
+Rule: compute the modulated value into a local (`ton`) and leave the stored
+parameter alone. A modulator scales or offsets; it never replaces.
+
 **A voice that was skipped by the scheduler has a stale clock.**
 Disabled voices keep their old `pTime`. Enabling one mid-play made the
 `while (pTime < now + lookahead)` loop fire every missed pulse at once.

@@ -18,11 +18,7 @@ move an item to CHANGELOG.md when it lands.
 - `CLAUDE.md` / tooltips describe preset gestures wrongly: the code uses
   right-click = save to slot, shift-click = set morph target B.
 
-- The `tonality` slider (and its randomizer, morph and score lane) has no
-  effect on voice 1 while playing: `firePulse` overwrites `S.tonality` every
-  pulse from the tonality envelope (`toneEnv`, flat 0.7 by default). Evolve
-  therefore does not walk tonality. Decide: envelope scales the slider, or
-  envelope only applies once edited.
+- The tonality envelope (`toneEnv`) is not saved in presets or sessions.
 
 - `randomizeTimbre()` picks wave `'saw'`, which is not a valid value
   (`'sawtooth'`): the dropdown goes blank and the oscillator stays on its
