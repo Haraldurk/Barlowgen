@@ -1464,7 +1464,7 @@ let kbVisible = (() => {
 })();
 let drawKeyboard = () => {};
 function kbNoteOn(midi, voice, startAC, endAC) {
-  if (midi < 21 || midi > 84) return;
+  if (midi < 12 || midi > 120) return; // same range as the overlay (KB_LO–KB_HI)
   kbActive.push({ midi, voice, startAC, endAC });
   if (kbActive.length > 240) kbActive.splice(0, kbActive.length - 240);
 }
@@ -3371,7 +3371,8 @@ function drawScoreTimeline() {
   const barW = W * 0.55;
   const barX = CX - barW * 0.5;
   const barH = 36;
-  const barY = H - 44;
+  // above the state bar (30px), and above the keyboard overlay (36px) when it is shown
+  const barY = H - 74 - (kbVisible ? 36 : 0);
 
   cx.fillStyle = 'rgba(10,10,14,0.82)';
   cx.fillRect(barX, barY, barW, barH);
@@ -3504,15 +3505,17 @@ function initKeyboard() {
     wkBefore[n] = wc;
     if (WHITE_PC.has(n % 12)) wc++;
   }
-  const TOTAL_WHITE = wc; // 38 (A0–C6)
+  const TOTAL_WHITE = wc; // 64 white keys, C0–C9
 
   // Create overlay canvas
   const cv = document.createElement('canvas');
   cv.id = 'kb-cv';
   cv.height = WH;
   Object.assign(cv.style, {
-    position: 'fixed', bottom: '0', left: '0',
-    width: '100%', height: WH + 'px',
+    // top:'auto' is required: the global `canvas { top: 0 }` rule would win otherwise.
+    // Sits above the state bar and stops at the right-hand panel.
+    position: 'fixed', top: 'auto', bottom: 'var(--state-h)', left: '0',
+    width: 'calc(100% - var(--panel-w))', height: WH + 'px',
     zIndex: '15', pointerEvents: 'none',
     display: kbVisible ? 'block' : 'none'
   });
