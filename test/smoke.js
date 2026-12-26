@@ -34,9 +34,23 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   for (let i = 0; i < 5; i++) {                  // master randomize ×5
     await page.keyboard.press('r');
     await page.waitForTimeout(600);
+    const blank = await page.evaluate(() =>
+      ['scale', 'tonic', 'wave'].filter(id => !document.getElementById(id).value));
+    if (blank.length) problems.push('randomize left a dropdown blank: ' + blank.join(', '));
   }
   await page.click('#kb-toggle');                // keyboard overlay on
   await page.waitForTimeout(1000);
+  const kb = await page.evaluate(() => {
+    const r = document.getElementById('kb-cv').getBoundingClientRect();
+    const sb = document.getElementById('status-bar').getBoundingClientRect();
+    const st = document.getElementById('state-bar').getBoundingClientRect();
+    const pn = document.getElementById('panel').getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, right: r.right, h: r.height,
+             statusBottom: sb.bottom, stateTop: st.top, panelLeft: pn.left };
+  });
+  if (kb.h < 10 || kb.top < kb.statusBottom || kb.bottom > kb.stateTop + 0.5 || kb.right > kb.panelLeft + 0.5) {
+    problems.push('keyboard overlay is misplaced or covered: ' + JSON.stringify(kb));
+  }
   await page.click('#kb-toggle');                // ...and off again
   await page.click('#play-btn');                 // stop
   await page.waitForTimeout(300);

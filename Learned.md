@@ -9,8 +9,8 @@ the same commit as the fix; keep entries short.
 **Global CSS rules also hit elements created in JavaScript.**
 The keyboard overlay canvas was given `bottom: 0` in `initKeyboard()`, but the
 global rule `canvas { position: fixed; top: 0 }` still applied, so it rendered
-at the top of the window behind the status bar (commit `2e10b4d`, open in
-ROADMAP.md).
+at the top of the window behind the status bar (commit `2e10b4d`; fixed later
+with `top: 'auto'`, and the smoke test now checks the position).
 Rule: when positioning a new canvas, override every property the global rule
 sets (`top: 'auto'`), and confirm the result on screen or with
 `getBoundingClientRect()`.
@@ -91,7 +91,15 @@ printed misleading probabilities (fixed in `5cb835c`).
 Rule: call the real function, or copy the formula exactly and say so.
 
 **Remove debug logging when the hunt is over.**
-`logVoiceSummary` still prints on every play press (open in ROADMAP.md).
+`logVoiceSummary` printed on every play press for months. It is now behind
+`window.BARLOW_DEBUG`.
+
+**A list of values written by hand drifts from the list the UI uses.**
+The harmony randomizer had its own tonic names (`Bb`, `Eb`, `Ab`) and the
+timbre randomizer its own wave names (`saw`); neither matched the dropdowns,
+so the dropdown went blank and the sound silently fell back to a default.
+Rule: derive such lists from the one source (`Object.keys(TONICMAP)`), and
+let the smoke test check that no dropdown is blank after randomizing.
 
 **Update the docs in the commit that changes the behaviour.**
 The keyboard's position and range changed in code while `CLAUDE.md` kept the
