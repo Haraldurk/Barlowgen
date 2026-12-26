@@ -40,9 +40,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   called from rebuildState()
 - Piano keyboard overlay: kbActive[] {midi,voice,startAC,endAC}, kbNoteOn() called
   from firePulse, drawKeyboard() redraws each frame. initKeyboard() creates canvas
-  #kb-cv (fixed bottom:30px, height:36px, z-index:15), wires kb-toggle button.
-  VCOL = [amber(38), teal(170), purple(290)] per voice. MIDI 21–84 (A0–C6), 38
-  white keys. Black key x = wkBefore[n]*wkW − bkW*0.5. Visibility in localStorage.
+  #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
+  z-index:15), wires kb-toggle. VCOL = [amber(38), teal(170), purple(290)] per voice.
+  MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
+- Presets: click = load, right-click or long-press = save into slot, shift-click or
+  B button (setPickB) then slot = morph target, double-click = name
 
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
@@ -51,7 +53,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   Tab 1: VOICE 2 controls
   Tab 2: VOICE 3 controls
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
-- State bar bottom: preset slots + morph fader + timed morph controls
+- State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
+  controls appear once a morph target (B) is set
 - Canvas: full screen behind everything, CX = W/2
 
 ## Sections in right panel (current)
@@ -80,7 +83,7 @@ stays in panel with gold dot indicator. Click header to bring float to front.
 - surgical str_replace edits only
 
 ## Current git state
-Main branch. Tag v1.2-working = 6eb8fd2.
-Post-prompt-3 state: session, timeline, ctx-menu complete.
+Work happens on feature branches merged to main by pull request.
+Live site: https://haraldurk.github.io/Barlowgen/ (GitHub Pages, deploys from main).
 Always check git log before editing.
 Run: grep -n "function_name" barlowgen.html to find line numbers.

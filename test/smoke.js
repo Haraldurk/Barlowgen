@@ -34,6 +34,9 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   for (let i = 0; i < 5; i++) {                  // master randomize ×5
     await page.keyboard.press('r');
     await page.waitForTimeout(600);
+    const blank = await page.evaluate(() =>
+      ['scale', 'tonic', 'wave'].filter(id => !document.getElementById(id).value));
+    if (blank.length) problems.push('randomize left a dropdown blank: ' + blank.join(', '));
   }
   await page.click('#kb-toggle');                // keyboard overlay on
   await page.waitForTimeout(1000);

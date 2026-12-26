@@ -167,6 +167,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 
 .pslot {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   width: 28px; height: 28px;
   background: rgba(255,255,255,0.02);
   border: 0.5px solid rgba(80,100,160,0.2);
@@ -737,7 +738,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   <div class="sec-hdr" id="hdr-midi" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
     <span class="sec-title">MIDI</span>
-    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Tonic shift is transmitted as pitch bend in real time."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Each voice sends on its own channel. Notes are sent as note numbers: just intonation is rounded to the nearest note and no pitch bend is sent."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('midi')">&#10530;</span>
   </div>
@@ -873,7 +874,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 
 <div id="state-bar">
   <button id="p-add">+</button>
-  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — click + to save current state. Left-click to load (A). Right-click to set as morph target (B). Stores V1, V2, V3 parameters."></div>
+  <button id="p-setb" title="Set morph target: tap B, then a preset slot" style="padding:2px 7px;font-size:11px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">B</button>
+  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — + adds a slot. Click or tap a slot to load it (A). Right-click or long-press to save the current state into it. Shift-click, or tap B and then a slot, to set the morph target (B). Double-click to name. Stores V1, V2, V3 parameters."></div>
   <button id="btn-export-preset" title="Export all presets to .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬇ALL</button>
   <button id="btn-import-preset" title="Import all presets from .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬆</button>
   <input type="file" id="input-import-preset" accept=".barlo,.json" style="display:none">
@@ -1799,7 +1801,7 @@ function startEngine() {
   if (AC.state === 'suspended') AC.resume();
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
-  logVoiceSummary();
+  if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = AC.currentTime + 0.06; pIdx = 0;
   for (const ve of voiceExts) { ve.pTime = AC.currentTime + 0.06; ve.pIdx = 0; }
   scheduler();
@@ -2111,6 +2113,16 @@ function startTimedMorph(durationSecs) {
   }, 50);
 }
 
+// Touch-friendly way to choose the morph target: tap B, then a slot
+let pickB = false;
+function setPickB(on) {
+  pickB = on;
+  const b = document.getElementById('p-setb');
+  if (!b) return;
+  b.style.color = on ? '#e040e0' : '#404070';
+  b.style.borderColor = on ? 'rgba(200,60,200,0.6)' : 'rgba(60,60,100,0.4)';
+}
+
 function renderPresets() {
   const wrap = document.getElementById('pslots-wrap');
   if (!wrap) return;
@@ -2122,7 +2134,8 @@ function renderPresets() {
     const name = (p.name && !/^P\d+$/.test(p.name)) ? p.name : '';
     slot.title = name || String(i + 1);
     slot.addEventListener('click', e => {
-      if (e.shiftKey) {
+      if (e.shiftKey || pickB) {
+        setPickB(false);
         morphBIdx = i;
         renderPresets();
         document.getElementById('morph-row').classList.remove('hidden');
@@ -2133,6 +2146,16 @@ function renderPresets() {
     slot.addEventListener('contextmenu', e => {
       e.preventDefault();
       savePreset(i);
+    });
+    // Touch: long-press saves, since there is no right-click
+    let press = null;
+    slot.addEventListener('touchstart', () => {
+      press = setTimeout(() => { press = 'saved'; savePreset(i); }, 550);
+    }, { passive: true });
+    slot.addEventListener('touchmove', () => { if (press !== 'saved') clearTimeout(press); }, { passive: true });
+    slot.addEventListener('touchend', e => {
+      if (press === 'saved') e.preventDefault(); else clearTimeout(press);
+      press = null;
     });
     slot.addEventListener('dblclick', () => {
       const n = prompt('Preset name:', p.name);
@@ -2824,7 +2847,7 @@ function randomizeRhythm() {
 
 function randomizeHarmony() {
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
-  const TONICS = ['A','Bb','B','C','C#','D','Eb','E','F','F#','G','Ab'];
+  const TONICS = Object.keys(TONICMAP); // the same spellings the tonic dropdown uses
   P.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
   P.tonic = TONICS[Math.floor(Math.random() * TONICS.length)];
   P.tonality = 0.20 + Math.random() * 0.75;
@@ -2834,8 +2857,10 @@ function randomizeHarmony() {
 }
 
 function randomizeTimbre() {
-  const WAVES = ['triangle','triangle','sine','saw'];
-  P.wave = WAVES[Math.floor(Math.random() * WAVES.length)];
+  // Only shuffle between the basic waveforms; a chosen instrument (karplus,
+  // handpan, piano ...) is the user's choice and is left alone.
+  const WAVES = ['triangle','triangle','sine','sawtooth'];
+  if (WAVES.includes(P.wave)) P.wave = WAVES[Math.floor(Math.random() * WAVES.length)];
   const gMin = 0.08 + Math.random() * 0.27;
   const gMax = gMin + 0.3 + Math.random() * 0.55;
   P.gateMin = gMin; P.gateMax = Math.min(gMax, 0.98);
@@ -3197,6 +3222,7 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     document.getElementById('driftDepth-v').textContent = P.driftDepth.toFixed(2);
   });
 
+document.getElementById('p-setb').addEventListener('click', () => setPickB(!pickB));
 document.getElementById('p-add').addEventListener('click', () => {
   presets.push({ name: '', data: null });
   savePresets();
@@ -3683,7 +3709,8 @@ function saveSession() {
     v3: Object.assign({}, voiceExts[1].params),
     presets: presets.map(p => Object.assign({}, p)),
     score: scoreData,
-    scaleLock: scaleLock
+    scaleLock: scaleLock,
+    toneEnv: toneEnv.bps
   };
   const blob = new Blob([JSON.stringify(session, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
@@ -3723,6 +3750,13 @@ function loadSession(file) {
         const el = document.getElementById(id);
         if (el) el.value = val;
       });
+    }
+    if (Array.isArray(data.toneEnv) && data.toneEnv.length >= 2) {
+      const bps = data.toneEnv
+        .filter(bp => Array.isArray(bp) && isFinite(bp[0]) && isFinite(bp[1]))
+        .map(bp => [Math.max(0, Math.min(1, +bp[0])), Math.max(0, Math.min(1, +bp[1]))])
+        .sort((a, b) => a[0] - b[0]);
+      if (bps.length >= 2) toneEnv.bps = bps;
     }
     scaleLock = data.scaleLock ?? false;
     document.querySelectorAll('.scale-lock-btn').forEach(b => {

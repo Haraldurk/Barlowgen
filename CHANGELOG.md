@@ -6,6 +6,26 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: keyboard overlay was hidden behind the status bar (global
+  `canvas { top: 0 }` beat `bottom: 0`). It now has `top: 'auto'`, sits above
+  the state bar (`bottom: var(--state-h)`) and stops at the panel.
+  `kbNoteOn` accepts MIDI 12–120, the range the overlay draws. The score
+  timeline moved up so the state bar and keyboard no longer cover it.
+- Fix: `randomizeHarmony()` picked tonics `Bb`, `Eb`, `Ab`, which the tonic
+  dropdown and `TONICMAP` do not have; it now uses `Object.keys(TONICMAP)`.
+- Fix: `randomizeTimbre()` picked the invalid wave `'saw'`; now `'sawtooth'`.
+  It only shuffles between the basic waveforms and leaves a chosen
+  instrument (karplus, handpan, piano ...) alone.
+- Touch gestures for presets: long-press a slot to save into it; the new `B`
+  button in the state bar (`setPickB`) arms "next slot tapped becomes the
+  morph target". Right-click and shift-click still work.
+- Sessions save and restore the tonality envelope (`toneEnv.bps`).
+- `logVoiceSummary()` only runs when `window.BARLOW_DEBUG` is true.
+- Tooltips corrected: MIDI (no pitch bend is sent) and preset slots (real
+  gestures).
+- Smoke test: checks the keyboard overlay's position and that randomizing
+  never leaves the scale, tonic or wave dropdown blank.
+- `screenshot.png` halved to 1714 px wide, full colour (1.4 MB → 0.4 MB).
 - Fix: the `tonality` slider had no effect on voice 1 while playing, because
   `firePulse` overwrote `S.tonality` every pulse from the tonality envelope.
   The envelope now scales the slider value instead (`ton` in `firePulse`):
