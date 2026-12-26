@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: the `tonality` slider had no effect on voice 1 while playing, because
+  `firePulse` overwrote `S.tonality` every pulse from the tonality envelope.
+  The envelope now scales the slider value instead (`ton` in `firePulse`):
+  mid-height (0.5) leaves it unchanged, the top doubles it, the bottom is
+  zero. Default envelope is flat at 0.5, with a dashed neutral line in the
+  canvas. Randomizer, morph, score lane and LFO on tonality work again, and
+  evolve now walks tonality too (`EVO_WALK`).
 - Echo controls: `echo level`, `echo time` and `echo feedback` sliders in
   TIMBRE (`P.echoLevel` 0–0.6, `P.echoTime` 0.05–1.5 s, `P.echoFeedback`
   0–0.85). Level 0 is fully dry. Defaults (0.2 / 0.37 s / 0.28) reproduce the

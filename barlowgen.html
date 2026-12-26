@@ -850,7 +850,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div id="sc-time" style="font-size:9px;color:#303060;margin-top:8px;text-align:center">t = 0.0s</div>
     <div style="margin-top:12px">
-      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(loop · drag · right-click removes)</span></div>
+      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(× slider · middle = unchanged · drag · right-click removes)</span></div>
       <canvas id="tone-env-cv" width="240" height="72"
         style="width:100%;height:72px;display:block;cursor:crosshair;border-radius:3px;border:0.5px solid #181828"></canvas>
     </div>
@@ -1509,10 +1509,14 @@ function firePulse(idx, t, S, voiceIdx) {
   const rank = S.indis[idx];
   const nr = Q > 1 ? rank / (Q - 1) : 1;
 
-  // Tonality envelope — override voice-1 tonality each pulse from loop position
+  // Tonality envelope — shapes voice-1 tonality over the loop
+  let ton = S.tonality;
   if (voiceIdx === 0) {
     const loopPos = (idx % Q) / Q;
-    S.tonality = scoreInterp(toneEnv.bps, loopPos);
+    // The envelope scales the slider value: mid-height (0.5) = unchanged,
+    // top = doubled, bottom = zero. S.tonality itself is left alone so the
+    // slider, randomizer, morph, score, LFO and evolve keep working.
+    ton = Math.max(0, Math.min(1, S.tonality * scoreInterp(toneEnv.bps, loopPos) * 2));
   }
 
   // Metricity gates probability — power curve for more natural hierarchy
@@ -1531,11 +1535,11 @@ function firePulse(idx, t, S, voiceIdx) {
     if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length >= phraseLoop.len) {
       const bufNote = phraseLoop.buf[phraseLoop.pos];
       note = (bufNote && Math.random() >= 0.2) ? bufNote
-        : weightedPick(pool, nr, S.tonality, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+        : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
       phraseLoop.buf[phraseLoop.pos] = note;
       phraseLoop.pos = (phraseLoop.pos + 1) % phraseLoop.len;
     } else if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length < phraseLoop.len) {
-      note = weightedPick(pool, nr, S.tonality, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+      note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
       phraseLoop.buf.push(note);
     }
     if (note === null) {
@@ -1543,7 +1547,7 @@ function firePulse(idx, t, S, voiceIdx) {
       if (ep > 0 && S.lastNote && Math.random() < ep) {
         note = S.lastNote;
       } else {
-        note = weightedPick(pool, nr, S.tonality,
+        note = weightedPick(pool, nr, ton,
           S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0),
           S.driftBias || 0,
           S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0));
@@ -1602,7 +1606,7 @@ function firePulse(idx, t, S, voiceIdx) {
   // Bass on strong pulses (coupled to harmonic field)
   if (nr > 0.68 && P.bassVel > 0 && Math.random() < 0.78) {
     const tonicMult = S.tonicMult || 1;
-    const bn = weightedPick((S.notes.aroha || S.notes).slice(0, 6), nr, S.tonality,
+    const bn = weightedPick((S.notes.aroha || S.notes).slice(0, 6), nr, ton,
       S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0),
       S.driftBias || 0,
       S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0));
@@ -1632,7 +1636,7 @@ function firePulse(idx, t, S, voiceIdx) {
 // random walk that is pulled back toward "home" (where the user left them);
 // occasional structural events change voices, metre, scale or rotation.
 const EVO_WALK = {
-  metricity: [0.1, 0.95], density: [0.3, 1], complexity: [0.35, 1],
+  metricity: [0.1, 0.95], tonality: [0.15, 0.95], density: [0.3, 1], complexity: [0.35, 1],
   synnefism: [0, 0.6], gate: [0.25, 1], swing: [0, 0.5],
   restCluster: [0, 0.5], echoProbability: [0, 0.4], droneLevel: [0, 1]
 };
@@ -2317,7 +2321,7 @@ const scoreAuto = {
 
 // Tonality envelope — draggable breakpoints over one loop cycle (pos 0–1)
 const toneEnv = {
-  bps: [[0, 0.7], [1, 0.7]],  // [loopPos, tonality] pairs, always sorted by pos
+  bps: [[0, 0.5], [1, 0.5]],  // [loopPos, factor/2] pairs sorted by pos; 0.5 = slider value unchanged
   _drag: null                  // index of bp being dragged
 };
 
@@ -3444,6 +3448,13 @@ function drawToneEnv() {
     const gy = cH * i / 4;
     cc.beginPath(); cc.moveTo(0, gy); cc.lineTo(cW, gy); cc.stroke();
   }
+
+  // Neutral line: at mid-height the envelope leaves the slider value unchanged
+  cc.strokeStyle = '#2a2a44';
+  cc.lineWidth = 1;
+  cc.setLineDash([3, 3]);
+  cc.beginPath(); cc.moveTo(0, cH / 2); cc.lineTo(cW, cH / 2); cc.stroke();
+  cc.setLineDash([]);
 
   // Envelope line
   const bps = toneEnv.bps;
