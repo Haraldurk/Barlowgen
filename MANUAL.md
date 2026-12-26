@@ -99,7 +99,8 @@ Voice 2 and Voice 3 are off until you enable them, with the dots next to
   section sets how much louder strong beats are than weak ones.
 - **The bass line** of the primary voice, on the primary channel. Set
   `bass vel` to 0 in TIMBRE to stop it.
-- **The drone is not sent.** It is heard only from Barlowgen itself.
+- **The drone and the echo are not sent.** They are heard only from
+  Barlowgen itself.
 - **The `wave` setting does not matter** for MIDI. It only changes
   Barlowgen's own sound.
 - **Tuning is not sent.** MIDI carries note numbers, so Barlowgen's just

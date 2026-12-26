@@ -36,9 +36,10 @@ move an item to CHANGELOG.md when it lands.
 
 ## Features
 
-- Sound layers (requested): echo level/time/feedback control (the delay is
-  fixed and cannot be turned off), FM voice, stereo placement by ring
-  position, percussion layer driven by indispensability, more than 3 voices.
+- Sound layers (requested): FM voice, stereo placement by ring position,
+  percussion layer driven by indispensability, more than 3 voices.
+- Echo: per-voice echo send (it is one shared echo for all voices), and
+  tempo-synced echo time.
 - Touch support for iPad: save preset and set morph B without right-click /
   shift-click.
 - Rename preset slot inline (double-click to edit name on button)

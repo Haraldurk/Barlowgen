@@ -437,6 +437,18 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
       <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
     </div>
+    <div class="row">
+      <div class="lbl"><span>echo level</span><span id="echoLevel-v">0.20</span></div>
+      <input type="range" id="echoLevel" data-param="echoLevel" min="0" max="0.6" step="0.01" value="0.2" data-tip="How loud the echo is. 0 = completely dry, no echo at all.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>echo time</span><span id="echoTime-v">0.37 s</span></div>
+      <input type="range" id="echoTime" data-param="echoTime" min="0.05" max="1.5" step="0.01" value="0.37" data-tip="Time between repeats. Short = tight slapback, long = wide, spacious repeats. A second, longer repeat follows at 1.5 times this.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>echo feedback</span><span id="echoFeedback-v">0.28</span></div>
+      <input type="range" id="echoFeedback" data-param="echoFeedback" min="0" max="0.85" step="0.01" value="0.28" data-tip="How many times the echo repeats. 0 = one repeat, high = long trails that build up.">
+    </div>
     <div style="text-align:right;margin-bottom:4px"><span class="sec-rand inline" data-sec="expression" title="randomize expression">⚄ expression</span></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="swing-v">0.00</span></div><input type="range" id="swing" data-param="swing" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>rest cluster</span><span id="restCluster-v">0.00</span></div><input type="range" id="restCluster" data-param="restCluster" min="0" max="1" step="0.01" value="0"></div>
@@ -1103,6 +1115,7 @@ function buildNotes(scaleName, tonic, octave, ambitus, tonicShiftSemitones) {
 const midi={out:null,chan:1,perfOffset:0};
 let AC=null,master=null,reverbIn=null,midiOut=null,midiAccess=null;
 let v1Gain=null,v2Gain=null,v3Gain=null;
+let echoNodes = null; // { d1, d2, fb1, fb2, wet } — the echo, set in initAudio()
 let audioMuted = false;
 let voiceMuted = [false, false, false]; // V1, V2, V3
 
@@ -1164,6 +1177,19 @@ function stopDrone() {
   d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
 }
 
+// Echo: level, time and feedback. The second delay line keeps its original
+// proportions to the first (time x 0.56/0.37, feedback x 0.24/0.28).
+function updateEcho() {
+  if (!echoNodes || !AC) return;
+  const t = AC.currentTime;
+  const time = P.echoTime ?? 0.37, fb = P.echoFeedback ?? 0.28;
+  echoNodes.wet.gain.setTargetAtTime(P.echoLevel ?? 0.2, t, 0.03);
+  echoNodes.d1.delayTime.setTargetAtTime(time, t, 0.05);
+  echoNodes.d2.delayTime.setTargetAtTime(time * 0.56 / 0.37, t, 0.05);
+  echoNodes.fb1.gain.setTargetAtTime(fb, t, 0.03);
+  echoNodes.fb2.gain.setTargetAtTime(fb * 0.24 / 0.28, t, 0.03);
+}
+
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
@@ -1196,6 +1222,8 @@ function initAudio() {
   master.connect(comp);
   comp.connect(AC.destination);
   reverbIn = d1;
+  echoNodes = { d1, d2, fb1, fb2, wet };
+  updateEcho();
 
   if (navigator.requestMIDIAccess && !midiAccess) {
     navigator.requestMIDIAccess({ sysex: false }).then(acc => {
@@ -1803,6 +1831,7 @@ const P = {
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0,
+  echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   evolve: 0,
   midiChan: 1,
   velocityDepth: 0.7,
@@ -1941,6 +1970,11 @@ function syncUI() {
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
   const evEl = document.getElementById('evolve');
   if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
+  [['echoLevel', 0.2, 2, ''], ['echoTime', 0.37, 2, ' s'], ['echoFeedback', 0.28, 2, '']].forEach(([k, def, dp, unit]) => {
+    const el = document.getElementById(k); if (!el) return;
+    el.value = P[k] ?? def;
+    document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
+  });
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
@@ -2025,7 +2059,7 @@ function applyMorph(t) {
   const b = presets[morphBIdx] && presets[morphBIdx].data;
   if (!a || !b) return;
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','droneLevel','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','droneLevel','echoLevel','echoTime','echoFeedback','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
   const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
@@ -2370,6 +2404,7 @@ function rebuildState() {
   if (master && !audioMuted) master.gain.value = P.volume;
   if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
   updateDrone();
+  updateEcho();
   updateStatus();
 }
 rebuildState();
@@ -3046,6 +3081,13 @@ document.getElementById('evolve').addEventListener('input', e => {
   P.evolve = +e.target.value;
   document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
   if (P.evolve <= 0) evoHome = null;
+});
+[['echoLevel', ''], ['echoTime', ' s'], ['echoFeedback', '']].forEach(([k, unit]) => {
+  document.getElementById(k).addEventListener('input', e => {
+    P[k] = +e.target.value;
+    document.getElementById(k + '-v').textContent = P[k].toFixed(2) + unit;
+    updateEcho();
+  });
 });
 document.getElementById('droneLevel').addEventListener('input', e => {
   P.droneLevel = +e.target.value;
