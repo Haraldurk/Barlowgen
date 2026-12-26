@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Echo controls: `echo level`, `echo time` and `echo feedback` sliders in
+  TIMBRE (`P.echoLevel` 0–0.6, `P.echoTime` 0.05–1.5 s, `P.echoFeedback`
+  0–0.85). Level 0 is fully dry. Defaults (0.2 / 0.37 s / 0.28) reproduce the
+  previously fixed echo. `echoNodes` holds the delay graph built in
+  `initAudio()`; `updateEcho()` applies the values and is called from
+  `rebuildState()`. Saved in presets and sessions, and morphs.
 - `MANUAL.md`: how to play other synth apps and AUv3 instruments from
   Barlowgen on an iPad through MIDIWeb Browser, MIDI channels per voice, and
   what is and is not sent over MIDI.
