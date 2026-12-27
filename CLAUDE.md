@@ -58,6 +58,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set
 - Canvas: full screen behind everything, CX = W/2
+- Phones (max-width 600px): panel is a drawer toggled by ☰ (#panel-toggle,
+  body.panel-hidden), closed at load; status bar shows controls only; state bar
+  scrolls sideways
 
 ## Sections in right panel (current)
 Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.

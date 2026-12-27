@@ -222,6 +222,26 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   opacity: 0.5; transition: opacity 0.15s;
 }
 .scale-lock-btn.locked { color: var(--accent); opacity: 1.0; }
+
+/* Phones in portrait: the panel is a drawer opened with the ☰ button, the
+   status bar keeps only its controls, and the preset row scrolls sideways.
+   body.panel-hidden is set at load and only has an effect inside this query. */
+#panel-toggle { display: none; }
+@media (max-width: 600px) {
+  #panel-toggle { display: inline-block; margin-left: auto; }
+  body.panel-hidden { --panel-w: 0px; }
+  body.panel-hidden #panel { display: none; }
+  #panel { width: min(var(--panel-w), 100%); }
+  #status-bar { gap: 5px; padding: 0 8px; }
+  #status-bar > button, #audio-mute-group { margin-left: 0 !important; flex-shrink: 0; }
+  #sb-title, #sb-pulses, #sb-strat, #sb-bpm { display: none; }
+  #sb-info { flex: 0 0 auto; margin-left: 0 !important; }
+  #phrase-loop-ind { margin-left: 0 !important; }
+  #state-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  #state-bar::-webkit-scrollbar { display: none; }
+  #state-bar > * { flex-shrink: 0; }
+  #pslots-wrap { flex-wrap: nowrap !important; }
+}
 </style>
 </head>
 <body>
@@ -247,6 +267,9 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sb-mute-dot" data-vmute="2" title="Voice 3 audio">●</span>
   </span>
   <span id="sb-title" style="margin-left:8px">barlowgen</span>
+  <button id="panel-toggle" title="Show or hide the control panel"
+    style="padding:3px 8px;background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:4px;color:rgba(180,185,210,0.6);font-family:var(--mono);font-size:14px;cursor:pointer"
+    onclick="document.body.classList.toggle('panel-hidden')">&#9776;</button>
   <div id="sb-info" style="margin-left:auto; display:flex; gap:16px;">
     <span id="sb-pulses">6 pulses</span>
     <span id="sb-strat">[3&#215;2]</span>
@@ -2471,6 +2494,8 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+// Narrow screens start with the panel closed (see the max-width media query).
+document.body.classList.add('panel-hidden');
 
 // Color: harmonicity nh=0 → amber/gold, nh=1 → cool blue
 function hcolor(nh, alpha, hoff, hdir) {

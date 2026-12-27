@@ -26,6 +26,13 @@ invisible.
 Rule: after a visual change, look at a screenshot. Use the smoke test only to
 catch crashes.
 
+**Inline `style` attributes beat a media query.**
+Many status-bar and state-bar elements carry inline `margin-left` or
+`flex-wrap`. A rule in `@media (max-width: 600px)` cannot change those
+without `!important`, and nothing warns when it is ignored.
+Rule: when a responsive rule seems to do nothing, check the element for an
+inline style; measure the result at 360–412 px wide, not only on desktop.
+
 ## Pitch and harmony
 
 **One outlier can flatten a normalization.**

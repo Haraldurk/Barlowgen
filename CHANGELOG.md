@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Phone layout (`@media (max-width: 600px)`): the panel starts closed and
+  opens as a drawer with the new `☰` button (`#panel-toggle`, toggles
+  `body.panel-hidden`, which also sets `--panel-w: 0px` so the keyboard
+  overlay spans the full width). The status bar hides title, pulses, strat
+  and bpm so its buttons fit; the state bar scrolls sideways instead of
+  wrapping preset slots below the screen. Wider screens are unchanged.
+
 - Presets store the tonality envelope (`captureState().toneEnv`); loading a
   preset restores it and a morph switches from A's envelope to B's at the
   midpoint. `setToneEnv(raw)` validates and applies saved envelope data for
