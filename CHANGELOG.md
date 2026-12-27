@@ -6,6 +6,19 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Tuning over MIDI: `tuning over midi` in the MIDI section, `off` (default) |
+  `pitch bend` | `MPE`. All notes go through `midiPlay(freq, vel, chan, t,
+  dur)`, which sends the nearest note number and, when tuning is on, a pitch
+  bend for the remainder just before the note-on.
+  - pitch bend: bend on the voice's own channel, range `bend range`
+    (1–24 st, default 2). The bass is sent without a bend because it overlaps
+    the melody on the same channel.
+  - MPE: lower zone, master channel 1, each note on the member channel (2–16)
+    that has been silent longest (`mpeChannel`), bend range 48.
+  - `midiTuningSetup()` centres all bends and sends the bend-range RPN or the
+    MPE configuration; it runs on start, on device change and on mode change.
+  - The choice lives in `midiCfg` (localStorage `barlowgen_midi`), not in
+    presets.
 - Fix: the score timeline ran underneath the right-hand panel on narrower
   windows. `drawScoreTimeline()` keeps it centred under the ring but narrows
   it so its right end stops 12 px before the panel.
