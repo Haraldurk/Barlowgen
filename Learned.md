@@ -39,7 +39,8 @@ one emulated `mousedown` (so a point appeared), but a finger drag scrolled the
 panel and no `mousemove` arrived.
 Rule: use pointer events for anything dragged, put `touch-action: none` on
 the element, capture the pointer, and give touch a replacement for
-right-click (long-press).
+right-click (long-press). The detached panels had the same fault and the
+same fix; clamp a dragged panel so its header cannot leave the screen.
 
 ## Pitch and harmony
 

@@ -70,7 +70,8 @@ Tab 1 (VOICE 2): Voice 2 controls
 Tab 2 (VOICE 3): Voice 3 controls
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
 Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicable),
-⤢ detach icon. Detached sections float as draggable panels; header
+⤢ detach icon. Detached sections float as draggable panels (pointer events:
+mouse and touch; kept on screen); header
 stays in panel with gold dot indicator. Click header to bring float to front.
 
 ## History and open work

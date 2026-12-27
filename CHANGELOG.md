@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Detached panels can be dragged with a finger: `startDrag` / `onDrag` /
+  `stopDrag` use pointer events (`dhdr.onpointerdown`, `pointermove`,
+  `pointerup`, `pointercancel`) and `.detached-hdr` has `touch-action: none`.
+  `onDrag` clamps the position so the header stays on screen.
+
 - Tonality envelope works with a finger: the `#tone-env-cv` handlers use
   pointer events (`pointerdown` / `pointermove` / `pointerup` /
   `pointercancel`, with `setPointerCapture`) and the canvas has
