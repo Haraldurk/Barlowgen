@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- The ring is centred on the free area left of the panel instead of on the
+  whole window: `resize()` sets `FREE_W` (window width minus the panel) and
+  `CX = FREE_W / 2`, and `ringR()` sizes from `min(FREE_W, H)`. On narrow
+  windows the ring no longer sits under the panel; the score timeline uses
+  the same width.
 - Tuning over MIDI: `tuning over midi` in the MIDI section, `off` (default) |
   `pitch bend` | `MPE`. All notes go through `midiPlay(freq, vel, chan, t,
   dur)`, which sends the nearest note number and, when tuning is on, a pitch
