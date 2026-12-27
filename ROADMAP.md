@@ -5,8 +5,6 @@ move an item to CHANGELOG.md when it lands.
 
 ## Bugs
 
-- The tonality envelope (`toneEnv`) is saved in sessions but not in presets,
-  so it does not change when a preset is loaded or morphed.
 - The score timeline is centred on the whole window (`CX = W/2`), so its right
   end runs underneath the right-hand panel.
 

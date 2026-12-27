@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Presets store the tonality envelope (`captureState().toneEnv`); loading a
+  preset restores it and a morph switches from A's envelope to B's at the
+  midpoint. `setToneEnv(raw)` validates and applies saved envelope data for
+  presets, morph and sessions; presets saved earlier leave the current
+  envelope alone.
 - Fix: keyboard overlay was hidden behind the status bar (global
   `canvas { top: 0 }` beat `bottom: 0`). It now has `top: 'auto'`, sits above
   the state bar (`bottom: var(--state-h)`) and stops at the panel.
