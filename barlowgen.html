@@ -738,7 +738,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   <div class="sec-hdr" id="hdr-midi" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
     <span class="sec-title">MIDI</span>
-    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Each voice sends on its own channel. Notes are sent as note numbers: just intonation is rounded to the nearest note and no pitch bend is sent."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Each voice sends on its own channel. Tuning is not sent unless you choose pitch bend or MPE under tuning over midi."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('midi')">&#10530;</span>
   </div>
@@ -763,6 +763,18 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span data-tip="0 = all notes equal velocity (Barlow-faithful). 1 = indispensability drives dynamics — strong beats louder.">velocity depth</span><span id="velocityDepth-v">0.70</span></div>
       <input type="range" id="velocityDepth" data-param="velocityDepth" min="0" max="1" step="0.01" value="0.7">
+    </div>
+    <div class="row">
+      <div class="lbl"><span data-tip="How just intonation reaches the receiving synth.&#10;off: nearest ordinary note, no tuning.&#10;pitch bend: each note is preceded by a pitch bend on its voice's channel. Works with most synths; notes that overlap on one channel share the latest bend, so it suits short notes.&#10;MPE: every note gets its own channel (2-16) and its own bend, so overlapping notes stay in tune. Needs an MPE synth; all voices then play that one instrument.">tuning over midi</span></div>
+      <select id="midi-tuning">
+        <option value="off" selected>off</option>
+        <option value="bend">pitch bend</option>
+        <option value="mpe">MPE</option>
+      </select>
+    </div>
+    <div class="row" id="midi-bend-row" style="display:none">
+      <div class="lbl"><span data-tip="Pitch bend range in semitones. Barlowgen asks the synth to use this range, but many synths ignore the request: set the same value in the synth. 2 is the usual default.">bend range</span><span id="midi-bend-v">2 st</span></div>
+      <input type="range" id="midi-bend-range" min="1" max="24" step="1" value="2">
     </div>
   </div>
 
@@ -1115,6 +1127,16 @@ function buildNotes(scaleName, tonic, octave, ambitus, tonicShiftSemitones) {
 // ═══════════════════════════════════════════════════════════
 
 const midi={out:null,chan:1,perfOffset:0};
+// How tuning is carried over MIDI. A setup choice, not part of a preset: kept in localStorage.
+const midiCfg = (() => {
+  const cfg = { tuning: 'off', bendRange: 2 };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('barlowgen_midi') || '{}')); } catch (e) {}
+  if (!['off', 'bend', 'mpe'].includes(cfg.tuning)) cfg.tuning = 'off';
+  cfg.bendRange = Math.max(1, Math.min(24, Math.round(+cfg.bendRange) || 2));
+  return cfg;
+})();
+const MPE_BEND_RANGE = 48;                 // semitones, the MPE default for member channels
+const mpeBusy = new Array(17).fill(0);     // audio time until which each member channel (2-16) is sounding
 let AC=null,master=null,reverbIn=null,midiOut=null,midiAccess=null;
 let v1Gain=null,v2Gain=null,v3Gain=null;
 let echoNodes = null; // { d1, d2, fb1, fb2, wet } — the echo, set in initAudio()
@@ -1268,8 +1290,7 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
       const vel = Math.max(1, Math.min(127,
         Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
       ));
-      midiNoteOn(mn, vel, chan, t);
-      midiNoteOff(mn, chan, t + dur);
+      midiPlay(freq, vel, chan, t, dur);
     }
   }
 }
@@ -1584,7 +1605,7 @@ function firePulse(idx, t, S, voiceIdx) {
           S.karplusPluck ?? 0.5);
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, kVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, kVel, S.midiChan, tFire, dur);
         }
       } else if (MODAL[S.wave]) {
         const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
@@ -1594,7 +1615,7 @@ function firePulse(idx, t, S, voiceIdx) {
         playModal(S.wave, playFreq, mVel, dur, tFire, vDest);
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, mVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur);
         }
       } else {
         playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, vDest);
@@ -1624,8 +1645,9 @@ function firePulse(idx, t, S, voiceIdx) {
         if (voiceIdx === 0 && midiOut) {
           const bmn = Math.max(0, Math.min(127, freqToMidi(bassFreq)));
           const bvel = Math.max(1, Math.min(80, Math.round(P.bassVel * 64)));
-          midiNoteOn(bmn, bvel, S.midiChan, tFire);
-          midiNoteOff(bmn, S.midiChan, tFire + bassDur);
+          // In pitch-bend mode the bass shares the melody's channel and overlaps it,
+          // so it is sent without a bend of its own; in MPE mode it gets its own channel.
+          midiPlay(bassFreq, bvel, S.midiChan, tFire, bassDur, midiCfg.tuning === 'mpe');
         }
         vQueue.push({ idx, t: tFire, nh: bn.nh, nr: nr * 0.65, bass: true, vi: voiceIdx });
       }
@@ -1807,6 +1829,7 @@ function startEngine() {
   scheduler();
   schedTick = setInterval(scheduler, 48);
   playing = true;
+  midiTuningSetup();
   if ((P.droneLevel || 0) > 0) startDrone();
 }
 function stopEngine() {
@@ -2211,6 +2234,60 @@ function populateMidiDevices() {
   // Wire MIDI inputs for CC learn
   for (const input of midiAccess.inputs.values()) {
     input.onmidimessage = onMidiMessage;
+  }
+}
+
+// Send one note with its tuning. `freq` is the exact pitch; the note number is
+// the nearest semitone and, unless tuning is off, a pitch bend carries the rest.
+function midiPlay(freq, vel, chan, t, dur, allowBend) {
+  if (!midiOut) return;
+  const exact = 69 + 12 * Math.log2(freq / 440);
+  const note = Math.round(exact);
+  if (note < 0 || note > 127) return;
+  let ch = chan;
+  const mode = midiCfg.tuning;
+  if (mode === 'mpe') ch = mpeChannel(t, dur);
+  if (mode !== 'off' && allowBend !== false) {
+    const range = mode === 'mpe' ? MPE_BEND_RANGE : midiCfg.bendRange;
+    const bend = Math.max(0, Math.min(16383, Math.round(8192 + (exact - note) / range * 8192)));
+    // Same timestamp as the note-on and sent first, so it arrives first
+    midiOut.send([0xE0 | ((ch - 1) & 0xF), bend & 0x7F, (bend >> 7) & 0x7F], t * 1000 + midi.perfOffset);
+  }
+  midiNoteOn(note, vel, ch, t);
+  midiNoteOff(note, ch, t + dur);
+}
+
+// MPE: the member channel that has been silent longest
+function mpeChannel(t, dur) {
+  let best = 2;
+  for (let c = 3; c <= 16; c++) if (mpeBusy[c] < mpeBusy[best]) best = c;
+  mpeBusy[best] = t + dur + 0.3;
+  return best;
+}
+
+function midiRPN(ch, msb, lsb, value) {
+  const status = 0xB0 | ((ch - 1) & 0xF);
+  [[101, msb], [100, lsb], [6, value], [38, 0], [101, 127], [100, 127]]
+    .forEach(([cc, v]) => midiOut.send([status, cc, v]));
+}
+
+// Tell the synth what to expect: centre every channel's bend, then either set the
+// bend range on the voice channels, or declare an MPE lower zone (master 1, members 2-16).
+let mpeDeclared = false;
+function midiTuningSetup() {
+  if (!midiOut) return;
+  for (let c = 1; c <= 16; c++) midiOut.send([0xE0 | (c - 1), 0, 64]);
+  mpeBusy.fill(0);
+  if (midiCfg.tuning === 'mpe') {
+    midiRPN(1, 0, 6, 15);
+    for (let c = 2; c <= 16; c++) midiRPN(c, 0, 0, MPE_BEND_RANGE);
+    mpeDeclared = true;
+    return;
+  }
+  if (mpeDeclared) { midiRPN(1, 0, 6, 0); mpeDeclared = false; } // switch the MPE zone off again
+  if (midiCfg.tuning === 'bend') {
+    const chans = new Set([P.midiChan, voiceExts[0].params.midiChan, voiceExts[1].params.midiChan]);
+    chans.forEach(c => midiRPN(c, 0, 0, midiCfg.bendRange));
   }
 }
 
@@ -3144,8 +3221,27 @@ document.getElementById('droneLevel').addEventListener('input', e => {
   updateDrone();
 });
 
+function syncMidiTuningUI() {
+  document.getElementById('midi-tuning').value = midiCfg.tuning;
+  document.getElementById('midi-bend-range').value = midiCfg.bendRange;
+  document.getElementById('midi-bend-v').textContent = midiCfg.bendRange + ' st';
+  document.getElementById('midi-bend-row').style.display = midiCfg.tuning === 'bend' ? '' : 'none';
+}
+function saveMidiCfg() {
+  try { localStorage.setItem('barlowgen_midi', JSON.stringify(midiCfg)); } catch (e) {}
+}
+document.getElementById('midi-tuning').addEventListener('change', e => {
+  midiCfg.tuning = e.target.value;
+  saveMidiCfg(); syncMidiTuningUI(); midiTuningSetup();
+});
+document.getElementById('midi-bend-range').addEventListener('input', e => {
+  midiCfg.bendRange = +e.target.value;
+  saveMidiCfg(); syncMidiTuningUI(); midiTuningSetup();
+});
+syncMidiTuningUI();
 document.getElementById('midi-dev').addEventListener('change', e => {
   midiOut = midiAccess ? midiAccess.outputs.get(e.target.value) || null : null;
+  midiTuningSetup();
 });
 document.getElementById('midi-chan').addEventListener('change', e => {
   P.midiChan = +e.target.value;

@@ -13,8 +13,8 @@ move an item to CHANGELOG.md when it lands.
 
 - Native iPad app (`ios/`, branch `claude/ipad-app`): first version written,
   needs a first build in Xcode. Then: remember the chosen instruments.
-- Carry just intonation over MIDI: per-note pitch bend or MPE. Today external
-  synths play the nearest ordinary note.
+- Tuning over MIDI, next steps: in MPE mode all three voices share one zone
+  and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): FM voice, stereo placement by ring position,
   percussion layer driven by indispensability, more than 3 voices.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
