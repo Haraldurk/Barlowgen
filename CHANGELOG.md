@@ -12,7 +12,9 @@ are kept on purpose — they are the quickest way back into the code.
   overlay spans the full width). The status bar hides title, pulses, strat
   and bpm so its buttons fit; the state bar scrolls sideways instead of
   wrapping preset slots below the screen. Wider screens are unchanged.
-
+- Fix: the score timeline ran underneath the right-hand panel on narrower
+  windows. `drawScoreTimeline()` keeps it centred under the ring but narrows
+  it so its right end stops 12 px before the panel.
 - Presets store the tonality envelope (`captureState().toneEnv`); loading a
   preset restores it and a morph switches from A's envelope to B's at the
   midpoint. `setToneEnv(raw)` validates and applies saved envelope data for
