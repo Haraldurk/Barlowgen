@@ -59,7 +59,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set
-- Canvas: full screen behind everything, CX = W/2
+- Canvas: full screen behind everything; drawing is centred on the area left of the panel
+  (FREE_W = W − panel width, CX = FREE_W / 2, set in resize())
 
 ## Sections in right panel (current)
 Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.

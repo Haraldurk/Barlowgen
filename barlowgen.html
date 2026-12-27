@@ -2539,12 +2539,15 @@ rebuildState();
 
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
-let W, H, CX, CY;
+let W, H, CX, CY, FREE_W; // FREE_W = canvas width not covered by the right-hand panel
 
 function resize() {
   W = cv.width = window.innerWidth;
   H = cv.height = window.innerHeight;
-  CX = W / 2; CY = H / 2;
+  // Centre on the area left of the panel, not on the whole window
+  const panelEl = document.getElementById('panel');
+  FREE_W = Math.max(200, W - (panelEl ? panelEl.offsetWidth : 0));
+  CX = FREE_W / 2; CY = H / 2;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -2557,7 +2560,7 @@ function hcolor(nh, alpha, hoff, hdir) {
   return `hsla(${hue},${sat}%,${lit}%,${(alpha).toFixed(3)})`;
 }
 
-function ringR() { return Math.min(W, H) * 0.30; }
+function ringR() { return Math.min(FREE_W, H) * 0.30; }
 const VOICE_RING_SCALES = [1.0, 0.73, 0.50]; // radii as fraction of ringR()
 const VOICE_HUE_OFFSETS = [0, 100, -80];     // V1 amber-blue, V2 green-magenta, V3 red-teal
 
@@ -3509,10 +3512,8 @@ function drawScoreTimeline() {
   let totalDur = 30;
   parsed.forEach(p => p.bps.forEach(([t]) => { if (t > totalDur) totalDur = t; }));
 
-  // Centred under the ring (CX), but narrowed so its right end stops short of the panel
-  const panelEl = document.getElementById('panel');
-  const freeRight = W - (panelEl ? panelEl.offsetWidth : 0) - 12;
-  const barW = Math.max(120, Math.min(W * 0.55, 2 * (freeRight - CX)));
+  // Centred under the ring, with a 12 px margin to the window edge and to the panel
+  const barW = Math.max(120, Math.min(W * 0.55, FREE_W - 24));
   const barX = CX - barW * 0.5;
   const barH = 36;
   // above the state bar (30px), and above the keyboard overlay (36px) when it is shown
