@@ -33,6 +33,14 @@ without `!important`, and nothing warns when it is ignored.
 Rule: when a responsive rule seems to do nothing, check the element for an
 inline style; measure the result at 360–412 px wide, not only on desktop.
 
+**Mouse events do not give you a drag on a touch screen.**
+The tonality envelope listened to `mousedown` / `mousemove`. A tap produced
+one emulated `mousedown` (so a point appeared), but a finger drag scrolled the
+panel and no `mousemove` arrived.
+Rule: use pointer events for anything dragged, put `touch-action: none` on
+the element, capture the pointer, and give touch a replacement for
+right-click (long-press).
+
 ## Pitch and harmony
 
 **One outlier can flatten a normalization.**

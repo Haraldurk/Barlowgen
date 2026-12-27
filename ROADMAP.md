@@ -22,8 +22,7 @@ move an item to CHANGELOG.md when it lands.
 - Rename preset slot inline (double-click currently uses a browser prompt,
   which does not work in every embedded view).
 - Touch: tooltips, MIDI learn and LFO assign still need hover or right-click.
-  The tonality envelope and detached-panel dragging listen to mouse events
-  only, and many tap targets (ⓘ, ⚄, ⤢, mute dots) are under 24 px.
+  Detached-panel dragging listens to mouse events only, and many tap targets (ⓘ, ⚄, ⤢, mute dots) are under 24 px.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 

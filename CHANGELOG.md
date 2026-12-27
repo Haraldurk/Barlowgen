@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Tonality envelope works with a finger: the `#tone-env-cv` handlers use
+  pointer events (`pointerdown` / `pointermove` / `pointerup` /
+  `pointercancel`, with `setPointerCapture`) and the canvas has
+  `touch-action: none`, so dragging moves a point instead of scrolling the
+  panel. Touch grabs a point within 18 px (mouse: 10 px); holding still on
+  an inner point for 550 ms removes it, as right-click does with a mouse.
+
 - Phone layout (`@media (max-width: 600px)`): the panel starts closed and
   opens as a drawer with the new `☰` button (`#panel-toggle`, toggles
   `body.panel-hidden`, which also sets `--panel-w: 0px` so the keyboard
