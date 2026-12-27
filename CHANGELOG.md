@@ -24,6 +24,24 @@ are kept on purpose — they are the quickest way back into the code.
   overlay spans the full width). The status bar hides title, pulses, strat
   and bpm so its buttons fit; the state bar scrolls sideways instead of
   wrapping preset slots below the screen. Wider screens are unchanged.
+- The ring is centred on the free area left of the panel instead of on the
+  whole window: `resize()` sets `FREE_W` (window width minus the panel) and
+  `CX = FREE_W / 2`, and `ringR()` sizes from `min(FREE_W, H)`. On narrow
+  windows the ring no longer sits under the panel; the score timeline uses
+  the same width.
+- Tuning over MIDI: `tuning over midi` in the MIDI section, `off` (default) |
+  `pitch bend` | `MPE`. All notes go through `midiPlay(freq, vel, chan, t,
+  dur)`, which sends the nearest note number and, when tuning is on, a pitch
+  bend for the remainder just before the note-on.
+  - pitch bend: bend on the voice's own channel, range `bend range`
+    (1–24 st, default 2). The bass is sent without a bend because it overlaps
+    the melody on the same channel.
+  - MPE: lower zone, master channel 1, each note on the member channel (2–16)
+    that has been silent longest (`mpeChannel`), bend range 48.
+  - `midiTuningSetup()` centres all bends and sends the bend-range RPN or the
+    MPE configuration; it runs on start, on device change and on mode change.
+  - The choice lives in `midiCfg` (localStorage `barlowgen_midi`), not in
+    presets.
 - Fix: the score timeline ran underneath the right-hand panel on narrower
   windows. `drawScoreTimeline()` keeps it centred under the ring but narrows
   it so its right end stops 12 px before the panel.

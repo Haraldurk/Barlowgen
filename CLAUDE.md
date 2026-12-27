@@ -43,6 +43,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
   z-index:15), wires kb-toggle. VCOL = [amber(38), teal(170), purple(290)] per voice.
   MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
+- MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); midiCfg.tuning =
+  off | bend | mpe (localStorage, not in presets); midiTuningSetup() sends bend range / MPE zone
 - Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
   stored in presets and sessions, applied with setToneEnv(). Edited on #tone-env-cv
   with pointer events (mouse and touch); right-click or long-press removes a point
@@ -58,7 +60,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set
-- Canvas: full screen behind everything, CX = W/2
+- Canvas: full screen behind everything; drawing is centred on the area left of the panel
+  (FREE_W = W − panel width, CX = FREE_W / 2, set in resize()); on phones the panel is an
+  overlay and FREE_W = W
 - Phones (max-width 600px): panel is a drawer toggled by ☰ (#panel-toggle,
   body.panel-hidden), closed at load; status bar shows controls only; state bar
   scrolls sideways
