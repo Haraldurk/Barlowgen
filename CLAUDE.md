@@ -43,6 +43,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
   z-index:15), wires kb-toggle. VCOL = [amber(38), teal(170), purple(290)] per voice.
   MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
+- Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
+  stored in presets and sessions, applied with setToneEnv()
 - Presets: click = load, right-click or long-press = save into slot, shift-click or
   B button (setPickB) then slot = morph target, double-click = name
 

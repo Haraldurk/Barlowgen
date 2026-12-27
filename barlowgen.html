@@ -1925,7 +1925,8 @@ function captureState() {
   return {
     v1: JSON.parse(JSON.stringify(P)),
     v2: voiceExts[0] ? JSON.parse(JSON.stringify(voiceExts[0].params)) : null,
-    v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null
+    v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null,
+    toneEnv: toneEnv.bps.map(bp => [bp[0], bp[1]])
   };
 }
 
@@ -1933,6 +1934,7 @@ function applyState(snap) {
   if (!snap) return;
   const v1 = snap.v1 || snap;
   Object.assign(P, v1);
+  setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
     Object.assign(voiceExts[0].params, snap.v2);
     rebuildVoiceState(voiceExts[0]);
@@ -2064,6 +2066,8 @@ function applyMorph(t) {
   const a = presets[activeIdx] && presets[activeIdx].data;
   const b = presets[morphBIdx] && presets[morphBIdx].data;
   if (!a || !b) return;
+  // The envelope has no fixed number of points, so it switches at the midpoint
+  setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
     'gate','jitter','bassVel','droneLevel','echoLevel','echoTime','echoFeedback','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
@@ -2347,6 +2351,21 @@ const toneEnv = {
   bps: [[0, 0.5], [1, 0.5]],  // [loopPos, factor/2] pairs sorted by pos; 0.5 = slider value unchanged
   _drag: null                  // index of bp being dragged
 };
+
+// Replace the tonality envelope from saved data (preset, morph, session).
+// Anything that is not a usable list of [pos, value] pairs is ignored, so
+// data saved before the envelope was stored leaves the current one alone.
+function setToneEnv(raw) {
+  if (!Array.isArray(raw)) return false;
+  const bps = raw
+    .filter(bp => Array.isArray(bp) && isFinite(bp[0]) && isFinite(bp[1]))
+    .map(bp => [Math.max(0, Math.min(1, +bp[0])), Math.max(0, Math.min(1, +bp[1]))])
+    .sort((a, b) => a[0] - b[0]);
+  if (bps.length < 2) return false;
+  toneEnv.bps = bps;
+  toneEnv._drag = null;
+  return true;
+}
 
 function parseBreakpoints(str) {
   if (!str || !str.trim()) return [];
@@ -3751,13 +3770,7 @@ function loadSession(file) {
         if (el) el.value = val;
       });
     }
-    if (Array.isArray(data.toneEnv) && data.toneEnv.length >= 2) {
-      const bps = data.toneEnv
-        .filter(bp => Array.isArray(bp) && isFinite(bp[0]) && isFinite(bp[1]))
-        .map(bp => [Math.max(0, Math.min(1, +bp[0])), Math.max(0, Math.min(1, +bp[1]))])
-        .sort((a, b) => a[0] - b[0]);
-      if (bps.length >= 2) toneEnv.bps = bps;
-    }
+    setToneEnv(data.toneEnv);
     scaleLock = data.scaleLock ?? false;
     document.querySelectorAll('.scale-lock-btn').forEach(b => {
       b.classList.toggle('locked', scaleLock);
