@@ -5,8 +5,9 @@ move an item to CHANGELOG.md when it lands.
 
 ## Bugs
 
-- The score timeline is centred on the whole window (`CX = W/2`), so its right
-  end runs underneath the right-hand panel.
+- The ring itself is centred on the whole window (`CX = W/2`), not on the free
+  area left of the panel, so on narrow windows its right side sits under the
+  panel.
 
 ## Features
 

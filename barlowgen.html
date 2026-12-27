@@ -3413,7 +3413,10 @@ function drawScoreTimeline() {
   let totalDur = 30;
   parsed.forEach(p => p.bps.forEach(([t]) => { if (t > totalDur) totalDur = t; }));
 
-  const barW = W * 0.55;
+  // Centred under the ring (CX), but narrowed so its right end stops short of the panel
+  const panelEl = document.getElementById('panel');
+  const freeRight = W - (panelEl ? panelEl.offsetWidth : 0) - 12;
+  const barW = Math.max(120, Math.min(W * 0.55, 2 * (freeRight - CX)));
   const barX = CX - barW * 0.5;
   const barH = 36;
   // above the state bar (30px), and above the keyboard overlay (36px) when it is shown
