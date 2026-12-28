@@ -35,10 +35,6 @@ Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
 
 - More recall locks: scale and tonic, the instrument (wave), percussion, the
   drone.
-- A fade should not override a parameter that an LFO or MIDI controller is
-  driving.
-- Soft pickup for MIDI controllers after a recall, so a fader does not make
-  the value jump.
 - Banks of presets, not one flat row.
 
 ## Cleanup

@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- A control grabbed during a preset fade wins: the fade works on private
+  copies (`fadeSnaps`), and `releaseFromFade(scope, key)` removes a parameter
+  from them when its slider or dropdown is used, or a mapped MIDI controller
+  moves it. The rest of the fade continues, and the grabbed value is not
+  overwritten when the fade lands. Stored presets are untouched.
+- MIDI soft pickup: after a recall, a mapped controller is ignored until it
+  comes within 4 % of the parameter's current value (`midiPickup`), so
+  touching a hardware fader does not make the sound jump.
 - Recall locks: "preset recall keeps" in SESSION, with tempo, levels (volume
   and the three voice levels) and voices 2 + 3. `stripLocked(snap)` returns a
   copy of a preset without the locked groups, and every preset path uses it:

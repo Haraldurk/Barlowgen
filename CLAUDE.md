@@ -66,6 +66,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   with pointer events (mouse and touch); right-click or long-press removes a point
 - Preset fade: presetFadeSecs (state bar, localStorage); loadPreset() → startPresetFade()
   blends from the live state with applyMorphBetween(a, b, t), which applyMorph() also uses
+- Grabbing during a fade: fadeSnaps holds the fade's own copies; releaseFromFade() drops a
+  parameter when its control or a mapped MIDI CC is used. midiPickup = soft pickup after recall
 - Recall locks: recallKeep { tempo, levels, voices } (SESSION section, localStorage);
   stripLocked(snap) removes locked groups; every path that applies a preset must use it
 - Unsaved mark: liveIsUnsaved() compares captureState() with the active preset by value;

@@ -2666,17 +2666,44 @@ let presetFade = null; // interval id while a fade is running
 
 function cancelPresetFade() {
   if (presetFade) { clearInterval(presetFade); presetFade = null; }
+  fadeSnaps = null;
 }
+
+// A control you take hold of during a fade is yours: the fade lets go of that
+// one parameter and carries on with the rest. Without this the fade would pull
+// a slider back every 50 ms while you move it.
+let fadeSnaps = null; // { from, target }: private copies the running fade blends between
+function releaseFromFade(scope, key) {
+  if (!fadeSnaps) return;
+  for (const snap of [fadeSnaps.from, fadeSnaps.target]) {
+    if (snap && snap[scope]) delete snap[scope][key];
+  }
+}
+['input', 'change'].forEach(type => document.addEventListener(type, e => {
+  const el = e.target;
+  if (!fadeSnaps || !el || !el.id) return;
+  const key = (el.dataset && el.dataset.param) || el.id;
+  if (fadeSnaps.target.v1 && key in fadeSnaps.target.v1) { releaseFromFade('v1', key); return; }
+  const m = /^v([23])-(.+)$/.exec(el.id);
+  if (m) releaseFromFade('v' + m[1], { chan: 'midiChan', en: 'enabled' }[m[2]] || m[2]);
+}, true));
+
+// MIDI soft pickup: after a preset is recalled, a mapped hardware fader is in
+// the wrong place. Its messages are ignored until it reaches the current value,
+// so touching it does not make the sound jump. (After ImWeb.)
+const midiPickup = {};
 
 function startPresetFade(target) {
   if (morphTween) { clearInterval(morphTween); morphTween = null; }
-  const from = captureState();
+  const snaps = { from: captureState(), target: JSON.parse(JSON.stringify(target)) };
+  if (!snaps.target.v1) snaps.target = { v1: snaps.target }; // very old presets are a bare parameter list
   const started = performance.now(), ms = presetFadeSecs * 1000;
   presetFade = setInterval(() => {
     const x = Math.min(1, (performance.now() - started) / ms);
-    if (x >= 1) { cancelPresetFade(); applyState(target); return; } // land exactly on the preset
-    applyMorphBetween(from, target, x * x * (3 - 2 * x));
+    if (x >= 1) { cancelPresetFade(); applyState(snaps.target); return; } // land on the preset, minus what was grabbed
+    applyMorphBetween(snaps.from, snaps.target, x * x * (3 - 2 * x));
   }, 50);
+  fadeSnaps = snaps;
 }
 
 function loadPreset(idx, snap) {
@@ -2685,6 +2712,7 @@ function loadPreset(idx, snap) {
   const target = stripLocked(presets[idx].data);
   if (presetFadeSecs > 0 && !snap) startPresetFade(target);
   else applyState(target);
+  Object.values(ccMap).forEach(name => { midiPickup[name] = true; });
   activeIdx = idx;
   renderPresets();
   const titleEl = document.getElementById('sb-title');
@@ -2891,7 +2919,13 @@ function onMidiMessage(e) {
       const el = document.getElementById(pName);
       const min = el ? parseFloat(el.min) : 0;
       const max = el ? parseFloat(el.max) : 1;
-      P[pName] = min + (data[2] / 127) * (max - min);
+      const val = min + (data[2] / 127) * (max - min);
+      if (midiPickup[pName]) {
+        if (Math.abs(val - P[pName]) > (max - min) * 0.04) return; // fader has not reached the value yet
+        delete midiPickup[pName];
+      }
+      releaseFromFade('v1', pName);
+      P[pName] = val;
       syncUI();
       rebuildState();
     }
