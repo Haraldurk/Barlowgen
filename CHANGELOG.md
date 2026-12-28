@@ -6,6 +6,20 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Percussion section: the `percussion` slider moved out of RHYTHM into its own
+  PERCUSSION section (`hdr-perc` / `body-perc`, detachable) between RHYTHM and
+  HARMONY. New controls: `stratification` (`P.percStrat`, empty = follow the
+  rhythm section), `metricity` (`P.percMetricity`), `density` (`P.percDensity`)
+  and a level each for `drum`, `block` and `shaker` (`P.percDrum`,
+  `P.percBlock`, `P.percShaker`). With its own stratification the percussion
+  runs on its own clock (`perc = { indis, pulseDur, pTime, pIdx }`, stepped in
+  `scheduler()`, rebuilt by `rebuildPerc()`): same beat as the melody, first
+  factor = beats per cycle, so 5 2 against 3 2 2 drifts and realigns. It joins
+  at voice 1's next cycle start. `percHit(nr, isTop, t)` gates each pulse:
+  density drops pulses from the weakest up, metricity uses the melody's
+  indispensability curve. The shaker's old fixed random thinning is replaced by
+  metricity (default 0.5). Saved in presets, morphs and sessions.
+
 - Tanpura drone: `drone type` in TIMBRE, `pad` (the sustained drone, default)
   or `tanpura` (`P.droneType`). Four strings are plucked in turn, first
   string, Sa, Sa, low Sa, about 4 s per cycle and independent of the tempo

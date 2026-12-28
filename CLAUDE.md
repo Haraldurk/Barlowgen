@@ -33,8 +33,12 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
   gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =
   one MODAL entry + an <option> in the three wave dropdowns
-- Percussion: P.percLevel (0=off); firePulse() calls playPerc(nr, isTop, t, level) for each
-  primary-voice pulse: drum on the most indispensable pulse, wood block for nr >= 0.5, shaker below
+- Percussion: P.percLevel (0=off); drum on the most indispensable pulse, wood block for
+  nr >= 0.5, shaker below (playPerc). percHit(nr, isTop, t) gates each pulse with
+  P.percMetricity / P.percDensity; P.percDrum / percBlock / percShaker are per-sound levels.
+  P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
+  own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
+  from rebuildState()
 - Voice levels: P.level (V1) / params.level (V2, V3), 0–1.5; updateVoiceGains() sets
   v1Gain/v2Gain/v3Gain (V1 mute dot wins). P.volume is the master volume
 - Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
@@ -64,7 +68,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
 - Right panel 280px: voice tab strip (PRIMARY · VOICE 2 · VOICE 3)
-  Tab 0: RHYTHM · HARMONY · TIMBRE (PRIMARY VOICE)
+  Tab 0: RHYTHM · PERCUSSION · HARMONY · TIMBRE (PRIMARY VOICE)
   Tab 1: VOICE 2 controls
   Tab 2: VOICE 3 controls
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
@@ -80,7 +84,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 
 ## Sections in right panel (current)
 Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.
-Tab 0 (PRIMARY): RHYTHM, HARMONY, TIMBRE
+Tab 0 (PRIMARY): RHYTHM, PERCUSSION, HARMONY, TIMBRE
 Tab 1 (VOICE 2): Voice 2 controls
 Tab 2 (VOICE 3): Voice 3 controls
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
