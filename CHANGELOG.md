@@ -6,6 +6,15 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Per-voice level: a `voice level` slider (0–1.5, default 1) in TIMBRE for
+  the primary voice (`P.level`) and at the top of VOICE 2 / VOICE 3
+  (`params.level`). `updateVoiceGains()` writes them to `v1Gain` / `v2Gain` /
+  `v3Gain` (the V1 mute dot still wins) and is called from `rebuildState()`,
+  `rebuildVoiceState()` and the slider handlers. The bass follows voice 1;
+  percussion and drone keep their own sliders. Saved in presets, morphs and
+  sessions; older presets leave the levels as they are. The old `volume`
+  slider is now labelled `master volume`.
+
 - Detached panels can be dragged with a finger: `startDrag` / `onDrag` /
   `stopDrag` use pointer events (`dhdr.onpointerdown`, `pointermove`,
   `pointerup`, `pointercancel`) and `.detached-hdr` has `touch-action: none`.
