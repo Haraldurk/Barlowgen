@@ -150,3 +150,10 @@ let the smoke test check that no dropdown is blank after randomizing.
 The keyboard's position and range changed in code while `CLAUDE.md` kept the
 old values, and a second brief (`GEMINI.md`) fell a month behind before it was
 deleted. Keep one brief.
+
+**A sound that passes a headless test can still be inaudible on the device.**
+The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
+burst above 6 kHz at a tenth of a note's level. The timing test passed; on an
+iPad the drum and shaker could not be heard. Rule: give every low sound some
+energy above 150 Hz (an octave partial or a click), and compare each new
+sound's measured peak with a melody note before shipping it.

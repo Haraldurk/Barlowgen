@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Percussion made audible: the shaker was a 45 ms burst of noise above 6 kHz
+  at a peak of about 0.05, and the drum a sine sweep from 130 to 48 Hz that
+  tablet and phone speakers cannot reproduce. Shaker: highpass 3.8 kHz, 100 ms
+  with a soft attack, about five times the peak. Drum: sweep 190 to 62 Hz plus
+  a triangle an octave up and a short click. Block peak roughly doubled.
+  Default `percMetricity` 0.5 → 0.3 so weak pulses (the shaker) are struck
+  more often.
+
 - Percussion section: the `percussion` slider moved out of RHYTHM into its own
   PERCUSSION section (`hdr-perc` / `body-perc`, detachable) between RHYTHM and
   HARMONY. New controls: `stratification` (`P.percStrat`, empty = follow the
