@@ -297,6 +297,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
       <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
     </div>
+    <div class="row">
+      <div class="lbl"><span>percussion</span><span id="percLevel-v">0.00</span></div>
+      <input type="range" id="percLevel" data-param="percLevel" min="0" max="1" step="0.01" value="0" data-tip="A drum part played by the metre itself. The most indispensable pulse of the cycle gets a low drum, strong pulses a wood block tuned to the tonic, weak pulses a soft shaker that sounds more often the stronger the pulse. Follows the primary voice's stratification, rotation and swing. 0 = off.">
+    </div>
   </div>
 
   <!-- HARMONY -->
@@ -1485,6 +1489,49 @@ function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
   car.start(t); mod.start(t); car.stop(end); mod.stop(end);
 }
 
+// ── PERCUSSION LAYER ─────────────────────────────────────────
+// The drum part is the metre itself. Every pulse of the primary voice is struck
+// according to its indispensability:
+//   the most indispensable pulse   low drum
+//   strong pulses (nr >= 0.5)      wood block tuned to the tonic
+//   weak pulses                    soft shaker, more likely the stronger the pulse
+function playPerc(nr, isTop, t, level) {
+  if (isTop) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.5 * level, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.35);
+  } else if (nr >= 0.5) {
+    let f = droneFreqs()[0] * 4;
+    while (f < 300) f *= 2;
+    while (f > 900) f /= 2;
+    const peak = 0.2 * level * (0.6 + 0.4 * nr);
+    for (const [ratio, amp, dec] of [[1, 1, 0.09], [2.76, 0.35, 0.04]]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = f * ratio;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * amp, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dec + 0.02);
+    }
+  } else {
+    if (Math.random() > 0.35 + nr) return;
+    const src = AC.createBufferSource(); src.buffer = modalNoiseBuf(); src.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.1 * level * (0.5 + nr), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    src.connect(hp); hp.connect(g); g.connect(master);
+    src.start(t, Math.random()); src.stop(t + 0.06);
+  }
+}
+
 function playModal(kind, freq, velocity, duration, t, dest) {
   const M = MODAL[kind] || MODAL.piano;
   const v = Math.max(0.05, velocity / 127);
@@ -1612,6 +1659,12 @@ function firePulse(idx, t, S, voiceIdx) {
   const Q = S.indis.length; if (!Q) return;
   const rank = S.indis[idx];
   const nr = Q > 1 ? rank / (Q - 1) : 1;
+
+  // Percussion layer: the primary voice's metre, struck by indispensability
+  if (voiceIdx === 0 && (P.percLevel || 0) > 0) {
+    const sw = (idx % 2 === 1) ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
+    playPerc(nr, rank === Q - 1, t + sw, P.percLevel);
+  }
 
   // Tonality envelope — shapes voice-1 tonality over the loop
   let ton = S.tonality;
@@ -1966,6 +2019,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
+  percLevel: 0,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
@@ -2117,6 +2171,8 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  const pcEl = document.getElementById('percLevel');
+  if (pcEl) { pcEl.value = P.percLevel||0; document.getElementById('percLevel-v').textContent = (P.percLevel||0).toFixed(2); }
   const evEl = document.getElementById('evolve');
   if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
   [['echoLevel', 0.2, 2, ''], ['echoTime', 0.37, 2, ' s'], ['echoFeedback', 0.28, 2, ''], ['stereoWidth', 0, 2, '']].forEach(([k, def, dp, unit]) => {
@@ -2211,7 +2267,7 @@ function applyMorph(t) {
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
   const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
@@ -3366,6 +3422,10 @@ document.getElementById('jitter').addEventListener('input', e => {
 document.getElementById('bassVel').addEventListener('input', e => {
   P.bassVel = +e.target.value;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+});
+document.getElementById('percLevel').addEventListener('input', e => {
+  P.percLevel = +e.target.value;
+  document.getElementById('percLevel-v').textContent = P.percLevel.toFixed(2);
 });
 document.getElementById('evolve').addEventListener('input', e => {
   P.evolve = +e.target.value;

@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Percussion layer: `percussion` slider in RHYTHM (`P.percLevel`, 0 = off).
+  `playPerc(nr, isTop, t, level)` is called from `firePulse()` for every
+  pulse of the primary voice: the most indispensable pulse gets a low drum,
+  pulses with `nr >= 0.5` a wood block tuned to the tonic, weaker pulses a
+  shaker with probability `0.35 + nr`. Follows stratification, rotation and
+  swing; not sent over MIDI.
 - Preset names are edited in place: double-click a slot and a text field
   appears above it (`renamePreset(i)`); Enter or clicking elsewhere keeps the
   name, Escape cancels. Replaces the browser `prompt()`.
