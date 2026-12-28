@@ -15,8 +15,7 @@ None known. Add new ones here as they are found.
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): percussion layer driven by indispensability, more
   than 3 voices.
-- Stereo, next steps: place the echo repeats in stereo too (ping-pong), and a
-  per-voice width.
+- Stereo, next steps: a per-voice width.
 - FM voice, next steps: a choice of modulator (tonic, octave, fifth) and a
   control for how fast the brightness decays.
 - Echo: per-voice echo send (it is one shared echo for all voices), and

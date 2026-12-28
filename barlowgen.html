@@ -1237,6 +1237,11 @@ function updateEcho() {
   echoNodes.d2.delayTime.setTargetAtTime(time * 0.56 / 0.37, t, 0.05);
   echoNodes.fb1.gain.setTargetAtTime(fb, t, 0.03);
   echoNodes.fb2.gain.setTargetAtTime(fb * 0.24 / 0.28, t, 0.03);
+  if (echoNodes.panL) {
+    const w = P.stereoWidth || 0;
+    echoNodes.panL.pan.setTargetAtTime(-w, t, 0.03);
+    echoNodes.panR.pan.setTargetAtTime(w, t, 0.03);
+  }
 }
 
 function initAudio() {
@@ -1259,7 +1264,18 @@ function initAudio() {
 
   d1.connect(fb1); fb1.connect(d1);
   d2.connect(fb2); fb2.connect(d2);
-  d1.connect(d2); d1.connect(wet); d2.connect(wet);
+  d1.connect(d2);
+  // Ping-pong: with stereo width above 0 the first repeat leans left and the second right.
+  // The x√2 gain makes a centred (pan 0) repeat exactly as loud as the old direct connection.
+  let panL = null, panR = null;
+  if (AC.createStereoPanner) {
+    panL = AC.createStereoPanner(); panR = AC.createStereoPanner();
+    const ppGain = AC.createGain(); ppGain.gain.value = Math.SQRT2;
+    d1.connect(panL); d2.connect(panR);
+    panL.connect(ppGain); panR.connect(ppGain); ppGain.connect(wet);
+  } else {
+    d1.connect(wet); d2.connect(wet);
+  }
   wet.connect(master);
 
   const comp = AC.createDynamicsCompressor();
@@ -1271,7 +1287,7 @@ function initAudio() {
   master.connect(comp);
   comp.connect(AC.destination);
   reverbIn = d1;
-  echoNodes = { d1, d2, fb1, fb2, wet };
+  echoNodes = { d1, d2, fb1, fb2, wet, panL, panR };
   updateEcho();
 
   if (navigator.requestMIDIAccess && !midiAccess) {

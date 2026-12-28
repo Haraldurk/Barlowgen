@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Ping-pong echo: with `stereo width` above 0 the first echo repeat leans left
+  and the second right (`echoNodes.panL` / `panR`, set in `updateEcho()`). At
+  width 0 the echo is unchanged, to the sample.
 - Fix: karplus was out of tune and unstable (a 330 Hz note sounded near
   140 Hz and grew to thousands of times full scale). `playKarplus()` now
   computes the plucked string sample by sample into an `AudioBuffer`: a delay
