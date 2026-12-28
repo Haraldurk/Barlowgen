@@ -6,6 +6,22 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: typed stratifications did not stick. `syncUI()` (called by evolve,
+  morph, score and MIDI CC) rewrote the field while it was being typed in.
+  `setStratField()` now leaves a field alone while it has an unsaved edit, and
+  `wireStratField()` handles all three fields: applies on Enter or when the
+  field is left, accepts `3 2 2`, `3x2x2`, `3×2×2` and `3,2,2`
+  (`parseStrat`), and puts the old value back with a red flash when the entry
+  is not usable (empty, or more than 64 pulses). Voice 2 and 3 get the same
+  64-pulse limit.
+- Fix: on touch screens a tap left a hover tooltip on screen for good (the
+  browser sends a fake `mouseenter` after a tap and never a `mouseleave`), so
+  the preset tooltip covered the slots. Hover tooltips are skipped while the
+  last pointer was touch (`tipTouch`); the tapped (i) tooltips are unchanged.
+- Touch screens (`@media (pointer: coarse)`): state bar 46 px high, preset
+  slots 40 × 40 px, larger state-bar buttons. `STATE_H` is measured in
+  `resize()` and positions the score timeline.
+
 - Per-voice level: a `voice level` slider (0–1.5, default 1) in TIMBRE for
   the primary voice (`P.level`) and at the top of VOICE 2 / VOICE 3
   (`params.level`). `updateVoiceGains()` writes them to `v1Gain` / `v2Gain` /

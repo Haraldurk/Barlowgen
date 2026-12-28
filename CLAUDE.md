@@ -67,7 +67,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   Tab 2: VOICE 3 controls
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
-  controls appear once a morph target (B) is set
+  controls appear once a morph target (B) is set; 46px high with 40px slots on touch
+  screens (pointer: coarse), STATE_H holds the measured height
 - Canvas: full screen behind everything; drawing is centred on the area left of the panel
   (FREE_W = W − panel width, CX = FREE_W / 2, set in resize()); on phones the panel is an
   overlay and FREE_W = W

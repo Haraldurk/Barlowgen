@@ -224,6 +224,15 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 .scale-lock-btn.locked { color: var(--accent); opacity: 1.0; }
 
+/* Touch screens (iPad, phones): a taller state bar with finger-sized preset slots */
+@media (pointer: coarse) {
+  :root { --state-h: 46px; }
+  .pslot { width: 40px; height: 40px; font-size: 16px; border-radius: 5px; }
+  #pslots-wrap { gap: 6px !important; }
+  #state-bar { gap: 8px; }
+  #state-bar > button { padding: 8px 12px !important; font-size: 13px !important; }
+}
+
 /* Phones in portrait: the panel is a drawer opened with the ☰ button, the
    status bar keeps only its controls, and the preset row scrolls sideways.
    body.panel-hidden is set at load and only has an effect inside this query. */
@@ -299,7 +308,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>stratification</span></div>
       <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" id="strat" value="3 2" style="flex:1;min-width:0" spellcheck="false">
+        <input type="text" id="strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="3 2" style="flex:1;min-width:0" spellcheck="false">
         <button id="strat-rand" title="Barlowian random stratification"
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
@@ -525,7 +534,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v2-strat" value="2 3" spellcheck="false">
+      <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v2mv">0.50</span></div>
@@ -673,7 +682,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v3-strat" value="2 2" spellcheck="false">
+      <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v3mv">0.50</span></div>
@@ -2189,7 +2198,7 @@ function syncFmUI(suffix, wave, depth) {
 }
 
 function syncUI() {
-  document.getElementById('strat').value = P.strat.join(' ');
+  setStratField('strat', P.strat);
   document.getElementById('metricity').value = P.metricity;
   document.getElementById('mv').textContent = P.metricity.toFixed(2);
   document.getElementById('density').value = P.density;
@@ -2260,7 +2269,7 @@ function syncVoiceUI() {
     if (!vp) return;
     const g = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    g(pfx+'-strat', vp.strat.join(' '));
+    setStratField(pfx+'-strat', vp.strat);
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-scale', vp.scale);
@@ -2810,11 +2819,14 @@ rebuildState();
 
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
+let STATE_H = 30; // height of the state bar, measured in resize()
 let W, H, CX, CY, FREE_W; // FREE_W = canvas width not covered by the right-hand panel
 
 function resize() {
   W = cv.width = window.innerWidth;
   H = cv.height = window.innerHeight;
+  const stateBarEl = document.getElementById('state-bar');
+  if (stateBarEl) STATE_H = stateBarEl.offsetHeight || 30;
   // Centre on the area left of the panel, not on the whole window
   // On phones the panel is a drawer that overlays the canvas, so it takes no width
   const panelEl = document.getElementById('panel');
@@ -3373,9 +3385,38 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
   });
 });
 
+// Accepts "3 2 2", "3x2x2", "3×2×2" or "3,2,2": anything that is not a digit separates
 function parseStrat(s) {
-  return s.trim().split(/\s+/).map(Number)
+  return s.split(/[^0-9]+/).filter(Boolean).map(Number)
     .filter(n => Number.isFinite(n) && n >= 2 && Number.isInteger(n));
+}
+// Write a stratification into its text field, unless the user is typing in it:
+// syncUI() runs from evolve, morph, score and MIDI and would wipe the half-typed entry.
+function setStratField(id, strat) {
+  const el = document.getElementById(id);
+  if (el && !el.dataset.editing) el.value = strat.join(' ');
+}
+// Shared by the three stratification fields. get() returns the current strat,
+// apply(s) takes a valid new one. An entry that cannot be used is put back and
+// the field flashes red, instead of staying on screen while the old metre plays.
+function wireStratField(id, get, apply) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { el.dataset.editing = '1'; });
+  const commit = () => {
+    if (!el.dataset.editing) return;
+    delete el.dataset.editing;
+    const s = parseStrat(el.value);
+    if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
+      apply(s);
+    } else {
+      el.style.borderColor = 'rgba(220,70,70,0.9)';
+      setTimeout(() => { el.style.borderColor = ''; }, 900);
+    }
+    el.value = get().join(' ');
+  };
+  el.addEventListener('change', commit);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); el.blur(); } });
 }
 
 function updateStatus() {
@@ -3389,12 +3430,9 @@ function updateStatus() {
   if (sbb) sbb.textContent = Math.round(P.bpm) + ' bpm';
 }
 
-document.getElementById('strat').addEventListener('change', e => {
-  const s = parseStrat(e.target.value);
-  if (s.length && s.reduce((a,b)=>a*b,1) <= 64) {
-    P.strat = s; rebuildState();
-    if (playing) { stopEngine(); startEngine(); }
-  }
+wireStratField('strat', () => P.strat, s => {
+  P.strat = s; rebuildState();
+  if (playing) { stopEngine(); startEngine(); }
 });
 
 document.getElementById('metricity').addEventListener('input', e => {
@@ -3684,10 +3722,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
     if (dot) dot.classList.toggle('muted', !ve.params.enabled);
   });
-  document.getElementById(pfx+'-strat').addEventListener('change', e => {
-    const s = e.target.value.trim().split(/\s+/).map(Number).filter(n => n >= 2);
-    if (s.length) { ve.params.strat = s; rebuildVoiceState(ve); }
-  });
+  wireStratField(pfx+'-strat', () => ve.params.strat, s => { ve.params.strat = s; rebuildVoiceState(ve); });
   document.getElementById(pfx+'-metricity').addEventListener('input', e => {
     ve.params.metricity = +e.target.value;
     ve.state.metricity = ve.params.metricity;
@@ -3815,8 +3850,8 @@ function drawScoreTimeline() {
   const barW = Math.max(120, Math.min(W * 0.55, FREE_W - 24));
   const barX = CX - barW * 0.5;
   const barH = 36;
-  // above the state bar (30px), and above the keyboard overlay (36px) when it is shown
-  const barY = H - 74 - (kbVisible ? 36 : 0);
+  // above the state bar, and above the keyboard overlay (36px) when it is shown
+  const barY = H - 44 - STATE_H - (kbVisible ? 36 : 0);
 
   cx.fillStyle = 'rgba(10,10,14,0.82)';
   cx.fillRect(barX, barY, barW, barH);
@@ -4428,17 +4463,25 @@ document.querySelectorAll('.sec-help[data-tip]').forEach(el => {
     tipPinned = true;
   });
 });
+// A tap makes the browser send a fake mouseenter but never a mouseleave, so a
+// hover tooltip would stay up for good. Touch therefore shows no hover tooltips.
+let tipTouch = false;
 document.addEventListener('pointerdown', e => {
+  tipTouch = e.pointerType === 'touch';
   if (tipPinned && !e.target.closest('.sec-help')) { tipPinned = false; tipEl.style.opacity = '0'; }
+  else if (tipTouch && !tipPinned) tipEl.style.opacity = '0';
 }, true);
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tipTouch = false; }, true);
 document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('mouseenter', e => {
+    if (tipTouch) return;
     tipEl.textContent = el.dataset.tip;
     tipEl.style.left = Math.min(e.clientX + 14, window.innerWidth - 240) + 'px';
     tipEl.style.top  = Math.min(e.clientY + 14, window.innerHeight - 80) + 'px';
     tipEl.style.opacity = '1';
   });
   el.addEventListener('mousemove', e => {
+    if (tipTouch) return;
     const x = Math.min(e.clientX + 14, window.innerWidth - 240);
     const y = Math.min(e.clientY + 14, window.innerHeight - 80);
     tipEl.style.left = x + 'px';
