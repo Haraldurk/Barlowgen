@@ -32,6 +32,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
   gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =
   one MODAL entry + an <option> in the three wave dropdowns
+- Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
+  pan = sin(2π·idx/Q)·width, matching the pulse's position on the ring
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in
   initAudio(), updateEcho() called from rebuildState(); notes reach it through reverbIn
 - Evolve: P.evolve (0=off), evolveTick() at each V1 cycle start (called in scheduler()),
