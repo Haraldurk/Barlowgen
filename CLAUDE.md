@@ -45,7 +45,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   EVO_WALK = walked params + bounds, evoHome = values they are pulled back to
 - Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
   two most harmonic scale intervals; startDrone/updateDrone/stopDrone, updateDrone() is
-  called from rebuildState()
+  called from rebuildState(). P.droneType = pad | tanpura: tanpura plucks four strings in
+  turn (tanpuraTick() in scheduler(), tanpuraFreqs(), tanpuraBuffer(freq, jivari) cached in
+  drone.bufs); P.droneFirst = auto | pa | ma | ni, P.droneJivari 0–1
 - Piano keyboard overlay: kbActive[] {midi,voice,startAC,endAC}, kbNoteOn() called
   from firePulse, drawKeyboard() redraws each frame. initKeyboard() creates canvas
   #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,

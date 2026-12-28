@@ -484,7 +484,29 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
-      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
+      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off. With drone type tanpura the same slider sets the level of the plucked strings.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>drone type</span></div>
+      <select id="droneType" data-tip="pad: sustained tonic plus the two most harmonic intervals. tanpura: four strings plucked in turn (first string, Sa, Sa, low Sa), slowly and independent of the tempo, in pure ratios from the tonic.">
+        <option value="pad" selected>pad (sustained)</option>
+        <option value="tanpura">tanpura (plucked)</option>
+      </select>
+    </div>
+    <div id="drone-tanpura" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>first string</span></div>
+        <select id="droneFirst" data-tip="The tanpura's first string. auto picks Pa (fifth, 3:2) when the scale has it, otherwise Ma (fourth, 4:3), otherwise Ni (seventh, 15:8). The other three strings are always Sa, Sa and low Sa.">
+          <option value="auto" selected>auto (from the scale)</option>
+          <option value="pa">Pa — fifth 3:2</option>
+          <option value="ma">Ma — fourth 4:3</option>
+          <option value="ni">Ni — seventh 15:8</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lbl"><span>jivari</span><span id="droneJivari-v">0.60</span></div>
+        <input type="range" id="droneJivari" min="0" max="1" step="0.05" value="0.6" data-tip="The buzzing shimmer of the tanpura's curved bridge: a band of overtones that sweeps down through each note after the pluck. 0 = plain plucked string, 1 = strong buzz.">
+      </div>
     </div>
     <div class="row">
       <div class="lbl"><span>echo level</span><span id="echoLevel-v">0.20</span></div>
@@ -1232,9 +1254,96 @@ function droneFreqs() {
   return [root, ...best.map(([p, q]) => root * 2 * p / q)];
 }
 
+// ── Tanpura drone ─────────────────────────────────────────────────────────
+// Four strings plucked in turn: first string (Pa, Ma or Ni below Sa), Sa, Sa, low Sa.
+// tanpuraFreqs() returns those four frequencies in pure ratios from the tonic.
+function tanpuraFreqs() {
+  let sa = droneFreqs()[0];
+  while (sa < 110) sa *= 2;
+  while (sa >= 220) sa /= 2;
+  let first = P.droneFirst || 'auto';
+  if (first === 'auto') {
+    const def = SCALES[P.scale] || SCALES.major;
+    const ratios = def.aroha || def;
+    const has = x => ratios.some(([a, b]) => Math.abs(a / b - x) < 0.012);
+    first = has(3 / 2) ? 'pa' : has(4 / 3) ? 'ma' : has(15 / 8) ? 'ni' : 'pa';
+  }
+  const r = first === 'ma' ? 2 / 3 : first === 'ni' ? 15 / 16 : 3 / 4; // below middle Sa
+  return [sa * r, sa, sa, sa / 2];
+}
+// One plucked tanpura string as a buffer: harmonics of freq, each with its own decay,
+// plus the jivari — a band of emphasised overtones that slides down through the
+// harmonics after the pluck. Built once per pitch and jivari setting, then reused.
+function tanpuraBuffer(freq, jiv) {
+  const sr = AC.sampleRate, secs = 6, len = Math.floor(secs * sr);
+  const buf = AC.createBuffer(1, len, sr), out = buf.getChannelData(0);
+  const K = Math.max(4, Math.min(28, Math.floor(7000 / freq)));
+  const BLOCK = 128;
+  const amp = (k, t) => {
+    const plain = Math.pow(k, -1.15) * Math.exp(-t * (0.32 + 0.07 * k));
+    const centre = 2 + K * 0.8 * Math.exp(-t / 1.2);          // sweeps from high to low
+    const d = (k - centre) / 2.4;
+    const buzz = Math.exp(-d * d) * Math.exp(-t * 0.5) / Math.sqrt(k);
+    return plain + jiv * 0.9 * buzz;
+  };
+  for (let k = 1; k <= K; k++) {
+    const w = 2 * Math.PI * k * freq / sr, cw = Math.cos(w), sw = Math.sin(w);
+    let c = Math.cos(k * k * 0.7), sn = Math.sin(k * k * 0.7);   // fixed, spread phases
+    for (let n0 = 0; n0 < len; n0 += BLOCK) {
+      const n1 = Math.min(len, n0 + BLOCK);
+      let a = amp(k, n0 / sr);
+      const da = (amp(k, n1 / sr) - a) / (n1 - n0);
+      for (let n = n0; n < n1; n++) {
+        out[n] += a * sn; a += da;
+        const c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2;
+      }
+    }
+  }
+  const att = Math.floor(0.012 * sr), rel = Math.floor(0.4 * sr);
+  let pk = 1e-6;
+  for (let n = 0; n < len; n++) {
+    if (n < att) out[n] *= n / att;
+    if (n > len - rel) out[n] *= (len - n) / rel;
+    pk = Math.max(pk, Math.abs(out[n]));
+  }
+  for (let n = 0; n < len; n++) out[n] /= pk;
+  return buf;
+}
+// Called from scheduler(): plucks the next string when its time has come.
+// The cycle keeps its own pace (about 4 s for four strings), whatever the tempo.
+function tanpuraTick() {
+  if (!drone || drone.type !== 'tanpura') return;
+  const now = AC.currentTime;
+  if (drone.next < now - 0.5) drone.next = now + 0.05;
+  while (drone.next < now + 0.3) {
+    const i = drone.step % 4;
+    const f = tanpuraFreqs()[i];
+    const jiv = Math.round((P.droneJivari ?? 0.6) * 20) / 20;
+    const key = f.toFixed(2) + '|' + jiv;
+    if (!drone.bufs[key]) {
+      if (Object.keys(drone.bufs).length > 8) drone.bufs = {};
+      drone.bufs[key] = tanpuraBuffer(f, jiv);
+    }
+    const src = AC.createBufferSource(); src.buffer = drone.bufs[key];
+    // the two Sa strings are never quite in unison: that slow beating is part of the sound
+    src.playbackRate.value = i === 2 ? 1.0012 : 1;
+    const g = AC.createGain(); g.gain.value = (i === 3 ? 1.0 : 0.8) * (0.9 + Math.random() * 0.2);
+    src.connect(g); g.connect(drone.out);
+    src.start(drone.next);
+    drone.next += (i === 3 ? 1.25 : 0.95) * (0.97 + Math.random() * 0.06);
+    drone.step++;
+  }
+}
+
 function startDrone() {
   if (!AC || drone) return;
   const out = AC.createGain(); out.gain.value = 0;
+  if ((P.droneType || 'pad') === 'tanpura') {
+    out.connect(master);
+    drone = { out, voices: [], type: 'tanpura', bufs: {}, next: AC.currentTime + 0.05, step: 0 };
+    updateDrone();
+    return;
+  }
   const lp = AC.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
   lp.connect(out); out.connect(master);
@@ -1251,14 +1360,17 @@ function startDrone() {
     a.start(); b.start(); lfo.start();
     return { a, b, lfo };
   });
-  drone = { out, voices };
+  drone = { out, voices, type: 'pad' };
   updateDrone();
 }
 
 function updateDrone() {
   if (!drone || !AC) return;
+  // drone type changed (control, preset or morph): rebuild as the other kind
+  if (drone.type !== (P.droneType || 'pad')) { stopDrone(); if (playing && (P.droneLevel || 0) > 0) startDrone(); return; }
   const t = AC.currentTime;
-  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * 0.16, t, 0.4);
+  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * (drone.type === 'tanpura' ? 0.3 : 0.16), t, 0.4);
+  if (drone.type === 'tanpura') return; // strings read their pitch at each pluck
   const fs = droneFreqs();
   drone.voices.forEach((v, i) => {
     if (!fs[i]) return;
@@ -1273,6 +1385,7 @@ function stopDrone() {
   const t = AC.currentTime;
   d.out.gain.setTargetAtTime(0, t, 0.15);
   d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
+  setTimeout(() => { try { d.out.disconnect(); } catch (e) {} }, 1500); // also drops ringing tanpura strings
 }
 
 // Echo: level, time and feedback. The second delay line keeps its original
@@ -1956,6 +2069,7 @@ function scheduler() {
     pTime += state.pulseDur;
     if (pIdx === 0) evolveTick();
   }
+  tanpuraTick();
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
@@ -2071,7 +2185,7 @@ const P = {
   synnefism: 0,
   jitter: 0,
   bassVel: 0.5,
-  droneLevel: 0,
+  droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
@@ -2197,6 +2311,16 @@ function syncFmUI(suffix, wave, depth) {
   document.getElementById('val-fmDepth-' + suffix).textContent = d.toFixed(2);
 }
 
+// Drone type, first string and jivari controls; the last two show only for tanpura
+function syncDroneUI() {
+  const type = P.droneType || 'pad';
+  document.getElementById('droneType').value = type;
+  document.getElementById('droneFirst').value = P.droneFirst || 'auto';
+  document.getElementById('droneJivari').value = P.droneJivari ?? 0.6;
+  document.getElementById('droneJivari-v').textContent = (P.droneJivari ?? 0.6).toFixed(2);
+  document.getElementById('drone-tanpura').style.display = type === 'tanpura' ? 'block' : 'none';
+}
+
 function syncUI() {
   setStratField('strat', P.strat);
   document.getElementById('metricity').value = P.metricity;
@@ -2239,6 +2363,7 @@ function syncUI() {
     el.value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
+  syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
@@ -2327,10 +2452,10 @@ function applyMorph(t) {
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume','level',
-    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
-  const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
+  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst'];
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
@@ -3543,6 +3668,14 @@ document.getElementById('evolve').addEventListener('input', e => {
     document.getElementById(k + '-v').textContent = P[k].toFixed(2) + unit;
     updateEcho();
   });
+});
+document.getElementById('droneType').addEventListener('change', e => {
+  P.droneType = e.target.value; syncDroneUI(); updateDrone();
+});
+document.getElementById('droneFirst').addEventListener('change', e => { P.droneFirst = e.target.value; });
+document.getElementById('droneJivari').addEventListener('input', e => {
+  P.droneJivari = +e.target.value;
+  document.getElementById('droneJivari-v').textContent = P.droneJivari.toFixed(2);
 });
 document.getElementById('droneLevel').addEventListener('input', e => {
   P.droneLevel = +e.target.value;

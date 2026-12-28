@@ -6,6 +6,19 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Tanpura drone: `drone type` in TIMBRE, `pad` (the sustained drone, default)
+  or `tanpura` (`P.droneType`). Four strings are plucked in turn, first
+  string, Sa, Sa, low Sa, about 4 s per cycle and independent of the tempo
+  (`tanpuraTick()`, called from `scheduler()`). `tanpuraFreqs()` places middle
+  Sa between 110 and 220 Hz and tunes in pure ratios; `first string`
+  (`P.droneFirst`) is `auto` (Pa 3:2 if the scale has it, else Ma 4:3, else
+  Ni 15:8), `pa`, `ma` or `ni`. `tanpuraBuffer(freq, jiv)` builds one string
+  additively: decaying harmonics plus the jivari, a band of overtones sliding
+  down through them; `jivari` slider (`P.droneJivari`, 0–1). Buffers are
+  cached per pitch and jivari value. The `drone` slider sets the level for
+  both types; `updateDrone()` rebuilds the drone when the type changes.
+  Saved in presets, morphs and sessions.
+
 - Fix: typed stratifications did not stick. `syncUI()` (called by evolve,
   morph, score and MIDI CC) rewrote the field while it was being typed in.
   `setStratField()` now leaves a field alone while it has an unsaved edit, and
