@@ -33,8 +33,6 @@ None known. Add new ones here as they are found.
 
 Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
 
-- Show when the live sound differs from the active preset (ImWeb compares by
-  value, not with an "edited" flag that every code path must remember to clear).
 - Locks: let a recall skip chosen groups, for example tempo or the voices, as
   the scale lock does for scale and tonic.
 - Keep session-level settings (volume, MIDI, fade time) out of presets

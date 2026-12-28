@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Unsaved mark: a small dot on the active preset slot (`.pslot.unsaved`) when
+  the live sound differs from that preset. `liveIsUnsaved()` compares
+  `captureState()` with the stored data by value, only on keys the preset
+  has, every 400 ms (`updateUnsavedMark()`); no "edited" flag. Not shown
+  during a preset fade.
 - Preset fade, after the states in ImWeb: a `fade` time (seconds) in the state
   bar. With a time set, `loadPreset()` glides from the live state
   (`captureState()` at the moment of the click) to the preset through
