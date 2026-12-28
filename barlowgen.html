@@ -181,6 +181,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 .pslot:hover { color: #6070b0; border-color: rgba(80,100,160,0.5); }
 .pslot.assigned { background: rgba(232,200,64,0.08); }
+.pslot { position: relative; }
+/* the live sound has been changed since this preset was loaded or saved */
+.pslot.unsaved::after {
+  content: ''; position: absolute; top: 2px; right: 2px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
 .pslot.active { border-color: rgba(232,200,64,0.6); color: var(--accent); background: rgba(232,200,64,0.06); }
 .pslot.morph-b { border-color: rgba(200,60,200,0.6); color: #e040e0; }
 .pslot.just-saved { border-color: var(--accent); box-shadow: 0 0 6px var(--accent); }
@@ -1025,7 +1031,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 <div id="state-bar">
   <button id="p-add">+</button>
   <button id="p-setb" title="Set morph target: tap B, then a preset slot" style="padding:2px 7px;font-size:11px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">B</button>
-  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — + adds a slot. Click or tap a slot to load it (A). Right-click or long-press to save the current state into it. Shift-click, or tap B and then a slot, to set the morph target (B). Double-click to name. Stores V1, V2, V3 parameters."></div>
+  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — + adds a slot. Click or tap a slot to load it (A). Right-click or long-press to save the current state into it. Shift-click, or tap B and then a slot, to set the morph target (B). Double-click to name. A dot on the active slot means the sound has been changed since the preset was loaded or saved. Stores V1, V2, V3 parameters."></div>
   <button id="btn-export-preset" title="Export all presets to .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬇ALL</button>
   <button id="btn-import-preset" title="Import all presets from .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬆</button>
   <input type="file" id="input-import-preset" accept=".barlo,.json" style="display:none">
@@ -2766,6 +2772,32 @@ function setPickB(on) {
   b.style.color = on ? '#e040e0' : '#404070';
   b.style.borderColor = on ? 'rgba(200,60,200,0.6)' : 'rgba(60,60,100,0.4)';
 }
+
+// Has the live sound moved away from the active preset? Compared by value
+// (after ImWeb) instead of with an "edited" flag, which every code path that
+// loads, saves or imports would have to remember to clear. Only keys the stored
+// preset has are compared, so presets saved before a parameter existed do not
+// read as changed.
+function liveIsUnsaved() {
+  if (presetFade || activeIdx < 0) return false; // mid-fade: on the way to a stored preset
+  const stored = presets[activeIdx] && presets[activeIdx].data;
+  if (!stored) return false;
+  const live = captureState();
+  const same = (a, b) => (typeof a === 'number' && typeof b === 'number')
+    ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+  const part = (st, lv) => {
+    if (!st || !lv) return false;
+    for (const k in st) if (!same(st[k], lv[k])) return true;
+    return false;
+  };
+  if (part(stored.v1 || stored, live.v1) || part(stored.v2, live.v2) || part(stored.v3, live.v3)) return true;
+  return !!stored.toneEnv && !same(stored.toneEnv, live.toneEnv);
+}
+function updateUnsavedMark() {
+  const unsaved = liveIsUnsaved();
+  document.querySelectorAll('.pslot').forEach((el, i) => el.classList.toggle('unsaved', unsaved && i === activeIdx));
+}
+setInterval(updateUnsavedMark, 400);
 
 function renderPresets() {
   const wrap = document.getElementById('pslots-wrap');
