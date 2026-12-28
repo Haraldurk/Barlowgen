@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Stereo placement: `stereo width` slider in TIMBRE (`P.stereoWidth`, 0 =
+  centre, as before). In `firePulse()` each note gets a `StereoPannerNode`
+  with `pan = sin(2π·idx/Q) · width`, the same horizontal position as its
+  pulse on the ring, for all three voices and every instrument. The bass, the
+  drone and the echo stay in the centre.
 - FM voice: `wave = fm` for all three voices, `playFM(freq, modFreq, amp,
   velocity, duration, t, dest, depth)`. The modulator is the tonic in the
   note's own octave (`freq * q/p`), so sidebands sit at `freq ± k·tonic`:
