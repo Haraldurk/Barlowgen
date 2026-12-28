@@ -6,6 +6,16 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Preset fade, after the states in ImWeb: a `fade` time (seconds) in the state
+  bar. With a time set, `loadPreset()` glides from the live state
+  (`captureState()` at the moment of the click) to the preset through
+  `startPresetFade()`: smoothstep curve, numbers interpolate, scale / tonic /
+  instrument switch at the midpoint, the primary stratification at the end,
+  and the fade lands exactly on the preset with `applyState()`. Recalling
+  another preset mid-fade starts a new fade from the live values. The time is
+  kept in localStorage (`barlowgen_fade`), not in presets. `applyMorph()` now
+  delegates to `applyMorphBetween(a, b, t)`, shared by the A/B fader and the
+  fade. Loading a preset also resets evolve's home values.
 - Tabla kit: `kit` in PERCUSSION, `basic` (drum, block, shaker; default) or
   `tabla` (`P.percKit`). `playPerc()` hands over to `playTabla(nr, isTop, t,
   level)`. Strongest pulse: "dha", the bayan (pitch rising about a fifth

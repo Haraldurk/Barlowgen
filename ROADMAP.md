@@ -29,6 +29,22 @@ None known. Add new ones here as they are found.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 
+## Ideas from ImWeb
+
+Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
+
+- Show when the live sound differs from the active preset (ImWeb compares by
+  value, not with an "edited" flag that every code path must remember to clear).
+- Locks: let a recall skip chosen groups, for example tempo or the voices, as
+  the scale lock does for scale and tonic.
+- Keep session-level settings (volume, MIDI, fade time) out of presets
+  altogether; today volume is stored in every preset.
+- A fade should not override a parameter that an LFO or MIDI controller is
+  driving.
+- Soft pickup for MIDI controllers after a recall, so a fader does not make
+  the value jump.
+- Banks of presets, not one flat row.
+
 ## Cleanup
 
 - IBM Plex Mono is loaded from Google Fonts via `@import`; offline the
