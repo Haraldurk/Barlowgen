@@ -6,6 +6,213 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- A control grabbed during a preset fade wins: the fade works on private
+  copies (`fadeSnaps`), and `releaseFromFade(scope, key)` removes a parameter
+  from them when its slider or dropdown is used, or a mapped MIDI controller
+  moves it. The rest of the fade continues, and the grabbed value is not
+  overwritten when the fade lands. Stored presets are untouched.
+- MIDI soft pickup: after a recall, a mapped controller is ignored until it
+  comes within 4 % of the parameter's current value (`midiPickup`), so
+  touching a hardware fader does not make the sound jump.
+- Recall locks: "preset recall keeps" in SESSION, with tempo, levels (volume
+  and the three voice levels) and voices 2 + 3. `stripLocked(snap)` returns a
+  copy of a preset without the locked groups, and every preset path uses it:
+  `loadPreset()` (snap and fade), `applyMorph()` and `liveIsUnsaved()`.
+  Session files still restore everything. Kept in localStorage
+  (`barlowgen_keep`); stored presets are not modified.
+- Unsaved mark: a small dot on the active preset slot (`.pslot.unsaved`) when
+  the live sound differs from that preset. `liveIsUnsaved()` compares
+  `captureState()` with the stored data by value, only on keys the preset
+  has, every 400 ms (`updateUnsavedMark()`); no "edited" flag. Not shown
+  during a preset fade.
+- Preset fade, after the states in ImWeb: a `fade` time (seconds) in the state
+  bar. With a time set, `loadPreset()` glides from the live state
+  (`captureState()` at the moment of the click) to the preset through
+  `startPresetFade()`: smoothstep curve, numbers interpolate, scale / tonic /
+  instrument switch at the midpoint, the primary stratification at the end,
+  and the fade lands exactly on the preset with `applyState()`. Recalling
+  another preset mid-fade starts a new fade from the live values. The time is
+  kept in localStorage (`barlowgen_fade`), not in presets. `applyMorph()` now
+  delegates to `applyMorphBetween(a, b, t)`, shared by the A/B fader and the
+  fade. Loading a preset also resets evolve's home values.
+- Tabla kit: `kit` in PERCUSSION, `basic` (drum, block, shaker; default) or
+  `tabla` (`P.percKit`). `playPerc()` hands over to `playTabla(nr, isTop, t,
+  level)`. Strongest pulse: "dha", the bayan (pitch rising about a fifth
+  after the stroke, with an octave partial and a soft click) together with a
+  bright dayan stroke. Strong pulses: the dayan, "na" (nr >= 0.75, bright) or
+  "tin" (softer, more fundamental), five nearly harmonic partials on Sa
+  (the tonic, placed between 250 and 500 Hz, so it follows tonic and tonic
+  shift). Weak pulses: "te", a dry closed stroke. The three level sliders
+  keep their parameters and are renamed `bayan`, `dayan`, `closed` while the
+  tabla kit is chosen (`syncPercKitUI()`). Saved in presets, morphs and
+  sessions.
+
+- Percussion made audible: the shaker was a 45 ms burst of noise above 6 kHz
+  at a peak of about 0.05, and the drum a sine sweep from 130 to 48 Hz that
+  tablet and phone speakers cannot reproduce. Shaker: highpass 3.8 kHz, 100 ms
+  with a soft attack, about five times the peak. Drum: sweep 190 to 62 Hz plus
+  a triangle an octave up and a short click. Block peak roughly doubled.
+  Default `percMetricity` 0.5 → 0.3 so weak pulses (the shaker) are struck
+  more often.
+
+- Percussion section: the `percussion` slider moved out of RHYTHM into its own
+  PERCUSSION section (`hdr-perc` / `body-perc`, detachable) between RHYTHM and
+  HARMONY. New controls: `stratification` (`P.percStrat`, empty = follow the
+  rhythm section), `metricity` (`P.percMetricity`), `density` (`P.percDensity`)
+  and a level each for `drum`, `block` and `shaker` (`P.percDrum`,
+  `P.percBlock`, `P.percShaker`). With its own stratification the percussion
+  runs on its own clock (`perc = { indis, pulseDur, pTime, pIdx }`, stepped in
+  `scheduler()`, rebuilt by `rebuildPerc()`): same beat as the melody, first
+  factor = beats per cycle, so 5 2 against 3 2 2 drifts and realigns. It joins
+  at voice 1's next cycle start. `percHit(nr, isTop, t)` gates each pulse:
+  density drops pulses from the weakest up, metricity uses the melody's
+  indispensability curve. The shaker's old fixed random thinning is replaced by
+  metricity (default 0.5). Saved in presets, morphs and sessions.
+
+- Tanpura drone: `drone type` in TIMBRE, `pad` (the sustained drone, default)
+  or `tanpura` (`P.droneType`). Four strings are plucked in turn, first
+  string, Sa, Sa, low Sa, about 4 s per cycle and independent of the tempo
+  (`tanpuraTick()`, called from `scheduler()`). `tanpuraFreqs()` places middle
+  Sa between 110 and 220 Hz and tunes in pure ratios; `first string`
+  (`P.droneFirst`) is `auto` (Pa 3:2 if the scale has it, else Ma 4:3, else
+  Ni 15:8), `pa`, `ma` or `ni`. `tanpuraBuffer(freq, jiv)` builds one string
+  additively: decaying harmonics plus the jivari, a band of overtones sliding
+  down through them; `jivari` slider (`P.droneJivari`, 0–1). Buffers are
+  cached per pitch and jivari value. The `drone` slider sets the level for
+  both types; `updateDrone()` rebuilds the drone when the type changes.
+  Saved in presets, morphs and sessions.
+
+- Fix: typed stratifications did not stick. `syncUI()` (called by evolve,
+  morph, score and MIDI CC) rewrote the field while it was being typed in.
+  `setStratField()` now leaves a field alone while it has an unsaved edit, and
+  `wireStratField()` handles all three fields: applies on Enter or when the
+  field is left, accepts `3 2 2`, `3x2x2`, `3×2×2` and `3,2,2`
+  (`parseStrat`), and puts the old value back with a red flash when the entry
+  is not usable (empty, or more than 64 pulses). Voice 2 and 3 get the same
+  64-pulse limit.
+- Fix: on touch screens a tap left a hover tooltip on screen for good (the
+  browser sends a fake `mouseenter` after a tap and never a `mouseleave`), so
+  the preset tooltip covered the slots. Hover tooltips are skipped while the
+  last pointer was touch (`tipTouch`); the tapped (i) tooltips are unchanged.
+- Touch screens (`@media (pointer: coarse)`): state bar 46 px high, preset
+  slots 40 × 40 px, larger state-bar buttons. `STATE_H` is measured in
+  `resize()` and positions the score timeline.
+
+- Per-voice level: a `voice level` slider (0–1.5, default 1) in TIMBRE for
+  the primary voice (`P.level`) and at the top of VOICE 2 / VOICE 3
+  (`params.level`). `updateVoiceGains()` writes them to `v1Gain` / `v2Gain` /
+  `v3Gain` (the V1 mute dot still wins) and is called from `rebuildState()`,
+  `rebuildVoiceState()` and the slider handlers. The bass follows voice 1;
+  percussion and drone keep their own sliders. Saved in presets, morphs and
+  sessions; older presets leave the levels as they are. The old `volume`
+  slider is now labelled `master volume`.
+
+- Detached panels can be dragged with a finger: `startDrag` / `onDrag` /
+  `stopDrag` use pointer events (`dhdr.onpointerdown`, `pointermove`,
+  `pointerup`, `pointercancel`) and `.detached-hdr` has `touch-action: none`.
+  `onDrag` clamps the position so the header stays on screen.
+
+- Tonality envelope works with a finger: the `#tone-env-cv` handlers use
+  pointer events (`pointerdown` / `pointermove` / `pointerup` /
+  `pointercancel`, with `setPointerCapture`) and the canvas has
+  `touch-action: none`, so dragging moves a point instead of scrolling the
+  panel. Touch grabs a point within 18 px (mouse: 10 px); holding still on
+  an inner point for 550 ms removes it, as right-click does with a mouse.
+
+- Phone layout (`@media (max-width: 600px)`): the panel starts closed and
+  opens as a drawer with the new `☰` button (`#panel-toggle`, toggles
+  `body.panel-hidden`, which also sets `--panel-w: 0px` so the keyboard
+  overlay spans the full width). The status bar hides title, pulses, strat
+  and bpm so its buttons fit; the state bar scrolls sideways instead of
+  wrapping preset slots below the screen. Wider screens are unchanged.
+- Percussion layer: `percussion` slider in RHYTHM (`P.percLevel`, 0 = off).
+  `playPerc(nr, isTop, t, level)` is called from `firePulse()` for every
+  pulse of the primary voice: the most indispensable pulse gets a low drum,
+  pulses with `nr >= 0.5` a wood block tuned to the tonic, weaker pulses a
+  shaker with probability `0.35 + nr`. Follows stratification, rotation and
+  swing; not sent over MIDI.
+- Preset names are edited in place: double-click a slot and a text field
+  appears above it (`renamePreset(i)`); Enter or clicking elsewhere keeps the
+  name, Escape cancels. Replaces the browser `prompt()`.
+- Tapping a section's (i) icon shows its tooltip until the next tap, for touch
+  screens. The tap no longer folds the section.
+- Ping-pong echo: with `stereo width` above 0 the first echo repeat leans left
+  and the second right (`echoNodes.panL` / `panR`, set in `updateEcho()`). At
+  width 0 the echo is unchanged, to the sample.
+- Fix: karplus was out of tune and unstable (a 330 Hz note sounded near
+  140 Hz and grew to thousands of times full scale). `playKarplus()` now
+  computes the plucked string sample by sample into an `AudioBuffer`: a delay
+  line of whole samples, a two-point lowpass and an allpass for the fractional
+  remainder, so the loop is exactly one period and its gain is always below 1.
+  Measured pitch error is under half a cent from 55 Hz to 2.6 kHz. Same three
+  controls; the level now matches the other instruments (it was far louder),
+  and the string is damped when the note ends.
+- Stereo placement: `stereo width` slider in TIMBRE (`P.stereoWidth`, 0 =
+  centre, as before). In `firePulse()` each note gets a `StereoPannerNode`
+  with `pan = sin(2π·idx/Q) · width`, the same horizontal position as its
+  pulse on the ring, for all three voices and every instrument. The bass, the
+  drone and the echo stay in the centre.
+- FM voice: `wave = fm` for all three voices, `playFM(freq, modFreq, amp,
+  velocity, duration, t, dest, depth)`. The modulator is the tonic in the
+  note's own octave (`freq * q/p`), so sidebands sit at `freq ± k·tonic`:
+  consonant degrees give harmonic spectra, dissonant ones inharmonic. Note
+  objects from `buildNotes()` now carry their ratio (`p`, `q`). Per-voice
+  `fm depth` slider (0–8, default 2.5; `P.fmDepth` / voice params
+  `fmDepth`), shown only for `wave = fm` via `syncFmUI()`; saved in presets
+  and morphs for the primary voice.
+- The ring is centred on the free area left of the panel instead of on the
+  whole window: `resize()` sets `FREE_W` (window width minus the panel) and
+  `CX = FREE_W / 2`, and `ringR()` sizes from `min(FREE_W, H)`. On narrow
+  windows the ring no longer sits under the panel; the score timeline uses
+  the same width.
+- Tuning over MIDI: `tuning over midi` in the MIDI section, `off` (default) |
+  `pitch bend` | `MPE`. All notes go through `midiPlay(freq, vel, chan, t,
+  dur)`, which sends the nearest note number and, when tuning is on, a pitch
+  bend for the remainder just before the note-on.
+  - pitch bend: bend on the voice's own channel, range `bend range`
+    (1–24 st, default 2). The bass is sent without a bend because it overlaps
+    the melody on the same channel.
+  - MPE: lower zone, master channel 1, each note on the member channel (2–16)
+    that has been silent longest (`mpeChannel`), bend range 48.
+  - `midiTuningSetup()` centres all bends and sends the bend-range RPN or the
+    MPE configuration; it runs on start, on device change and on mode change.
+  - The choice lives in `midiCfg` (localStorage `barlowgen_midi`), not in
+    presets.
+- Fix: the score timeline ran underneath the right-hand panel on narrower
+  windows. `drawScoreTimeline()` keeps it centred under the ring but narrows
+  it so its right end stops 12 px before the panel.
+- Presets store the tonality envelope (`captureState().toneEnv`); loading a
+  preset restores it and a morph switches from A's envelope to B's at the
+  midpoint. `setToneEnv(raw)` validates and applies saved envelope data for
+  presets, morph and sessions; presets saved earlier leave the current
+  envelope alone.
+- Fix: keyboard overlay was hidden behind the status bar (global
+  `canvas { top: 0 }` beat `bottom: 0`). It now has `top: 'auto'`, sits above
+  the state bar (`bottom: var(--state-h)`) and stops at the panel.
+  `kbNoteOn` accepts MIDI 12–120, the range the overlay draws. The score
+  timeline moved up so the state bar and keyboard no longer cover it.
+- Fix: `randomizeHarmony()` picked tonics `Bb`, `Eb`, `Ab`, which the tonic
+  dropdown and `TONICMAP` do not have; it now uses `Object.keys(TONICMAP)`.
+- Fix: `randomizeTimbre()` picked the invalid wave `'saw'`; now `'sawtooth'`.
+  It only shuffles between the basic waveforms and leaves a chosen
+  instrument (karplus, handpan, piano ...) alone.
+- Touch gestures for presets: long-press a slot to save into it; the new `B`
+  button in the state bar (`setPickB`) arms "next slot tapped becomes the
+  morph target". Right-click and shift-click still work.
+- Sessions save and restore the tonality envelope (`toneEnv.bps`).
+- `logVoiceSummary()` only runs when `window.BARLOW_DEBUG` is true.
+- Tooltips corrected: MIDI (no pitch bend is sent) and preset slots (real
+  gestures).
+- Smoke test: checks the keyboard overlay's position and that randomizing
+  never leaves the scale, tonic or wave dropdown blank.
+- `screenshot.png` halved to 1714 px wide, full colour (1.4 MB → 0.4 MB).
+- Fix: the `tonality` slider had no effect on voice 1 while playing, because
+  `firePulse` overwrote `S.tonality` every pulse from the tonality envelope.
+  The envelope now scales the slider value instead (`ton` in `firePulse`):
+  mid-height (0.5) leaves it unchanged, the top doubles it, the bottom is
+  zero. Default envelope is flat at 0.5, with a dashed neutral line in the
+  canvas. Randomizer, morph, score lane and LFO on tonality work again, and
+  evolve now walks tonality too (`EVO_WALK`).
 - Echo controls: `echo level`, `echo time` and `echo feedback` sliders in
   TIMBRE (`P.echoLevel` 0–0.6, `P.echoTime` 0.05–1.5 s, `P.echoFeedback`
   0–0.85). Level 0 is fully dry. Defaults (0.2 / 0.37 s / 0.28) reproduce the

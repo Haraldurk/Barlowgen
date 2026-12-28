@@ -27,41 +27,80 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
-- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus),
+- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus —
+  computed sample by sample into a buffer, not built from nodes),
+  fm (playFM — carrier modulated by the tonic, freq*q/p; note objects carry p and q),
   any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
   gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =
   one MODAL entry + an <option> in the three wave dropdowns
+- Percussion: P.percLevel (0=off); drum on the most indispensable pulse, wood block for
+  nr >= 0.5, shaker below (playPerc). percHit(nr, isTop, t) gates each pulse with
+  P.percMetricity / P.percDensity; P.percDrum / percBlock / percShaker are per-sound levels.
+  P.percKit = basic | tabla: playTabla() plays bayan + dayan on the top pulse, dayan (tuned
+  to Sa) on strong pulses, a closed stroke on weak ones; syncPercKitUI() renames the sliders.
+  P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
+  own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
+  from rebuildState()
+- Voice levels: P.level (V1) / params.level (V2, V3), 0–1.5; updateVoiceGains() sets
+  v1Gain/v2Gain/v3Gain (V1 mute dot wins). P.volume is the master volume
+- Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
+  pan = sin(2π·idx/Q)·width, matching the pulse's position on the ring
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in
   initAudio(), updateEcho() called from rebuildState(); notes reach it through reverbIn
 - Evolve: P.evolve (0=off), evolveTick() at each V1 cycle start (called in scheduler()),
   EVO_WALK = walked params + bounds, evoHome = values they are pulled back to
 - Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
   two most harmonic scale intervals; startDrone/updateDrone/stopDrone, updateDrone() is
-  called from rebuildState()
+  called from rebuildState(). P.droneType = pad | tanpura: tanpura plucks four strings in
+  turn (tanpuraTick() in scheduler(), tanpuraFreqs(), tanpuraBuffer(freq, jivari) cached in
+  drone.bufs); P.droneFirst = auto | pa | ma | ni, P.droneJivari 0–1
 - Piano keyboard overlay: kbActive[] {midi,voice,startAC,endAC}, kbNoteOn() called
   from firePulse, drawKeyboard() redraws each frame. initKeyboard() creates canvas
-  #kb-cv (fixed bottom:30px, height:36px, z-index:15), wires kb-toggle button.
-  VCOL = [amber(38), teal(170), purple(290)] per voice. MIDI 21–84 (A0–C6), 38
-  white keys. Black key x = wkBefore[n]*wkW − bkW*0.5. Visibility in localStorage.
+  #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
+  z-index:15), wires kb-toggle. VCOL = [amber(38), teal(170), purple(290)] per voice.
+  MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
+- MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); midiCfg.tuning =
+  off | bend | mpe (localStorage, not in presets); midiTuningSetup() sends bend range / MPE zone
+- Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
+  stored in presets and sessions, applied with setToneEnv(). Edited on #tone-env-cv
+  with pointer events (mouse and touch); right-click or long-press removes a point
+- Preset fade: presetFadeSecs (state bar, localStorage); loadPreset() → startPresetFade()
+  blends from the live state with applyMorphBetween(a, b, t), which applyMorph() also uses
+- Grabbing during a fade: fadeSnaps holds the fade's own copies; releaseFromFade() drops a
+  parameter when its control or a mapped MIDI CC is used. midiPickup = soft pickup after recall
+- Recall locks: recallKeep { tempo, levels, voices } (SESSION section, localStorage);
+  stripLocked(snap) removes locked groups; every path that applies a preset must use it
+- Unsaved mark: liveIsUnsaved() compares captureState() with the active preset by value;
+  updateUnsavedMark() toggles .pslot.unsaved every 400 ms
+- Presets: click = load, right-click or long-press = save into slot, shift-click or
+  B button (setPickB) then slot = morph target, double-click = name
 
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
 - Right panel 280px: voice tab strip (PRIMARY · VOICE 2 · VOICE 3)
-  Tab 0: RHYTHM · HARMONY · TIMBRE (PRIMARY VOICE)
+  Tab 0: RHYTHM · PERCUSSION · HARMONY · TIMBRE (PRIMARY VOICE)
   Tab 1: VOICE 2 controls
   Tab 2: VOICE 3 controls
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
-- State bar bottom: preset slots + morph fader + timed morph controls
-- Canvas: full screen behind everything, CX = W/2
+- State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
+  controls appear once a morph target (B) is set; 46px high with 40px slots on touch
+  screens (pointer: coarse), STATE_H holds the measured height
+- Canvas: full screen behind everything; drawing is centred on the area left of the panel
+  (FREE_W = W − panel width, CX = FREE_W / 2, set in resize()); on phones the panel is an
+  overlay and FREE_W = W
+- Phones (max-width 600px): panel is a drawer toggled by ☰ (#panel-toggle,
+  body.panel-hidden), closed at load; status bar shows controls only; state bar
+  scrolls sideways
 
 ## Sections in right panel (current)
 Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.
-Tab 0 (PRIMARY): RHYTHM, HARMONY, TIMBRE
+Tab 0 (PRIMARY): RHYTHM, PERCUSSION, HARMONY, TIMBRE
 Tab 1 (VOICE 2): Voice 2 controls
 Tab 2 (VOICE 3): Voice 3 controls
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
 Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicable),
-⤢ detach icon. Detached sections float as draggable panels; header
+⤢ detach icon. Detached sections float as draggable panels (pointer events:
+mouse and touch; kept on screen); header
 stays in panel with gold dot indicator. Click header to bring float to front.
 
 ## History and open work
@@ -80,7 +119,7 @@ stays in panel with gold dot indicator. Click header to bring float to front.
 - surgical str_replace edits only
 
 ## Current git state
-Main branch. Tag v1.2-working = 6eb8fd2.
-Post-prompt-3 state: session, timeline, ctx-menu complete.
+Work happens on feature branches merged to main by pull request.
+Live site: https://haraldurk.github.io/Barlowgen/ (GitHub Pages, deploys from main).
 Always check git log before editing.
 Run: grep -n "function_name" barlowgen.html to find line numbers.

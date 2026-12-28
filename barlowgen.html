@@ -158,6 +158,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   letter-spacing: 0.12em; color: #e8c840;
 }
 .detached-hdr:active { cursor: grabbing; }
+.detached-hdr { touch-action: none; } /* a finger drags the panel instead of scrolling the page */
 .detached-close { color: rgba(160,165,190,0.5); font-size: 14px; cursor: pointer; padding: 0 4px; line-height: 1; transition: color 0.1s; }
 .detached-close:hover { color: rgba(230,232,240,0.9); }
 .detached-body { padding: 10px 14px 14px; }
@@ -167,6 +168,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 
 .pslot {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   width: 28px; height: 28px;
   background: rgba(255,255,255,0.02);
   border: 0.5px solid rgba(80,100,160,0.2);
@@ -179,6 +181,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 .pslot:hover { color: #6070b0; border-color: rgba(80,100,160,0.5); }
 .pslot.assigned { background: rgba(232,200,64,0.08); }
+.pslot { position: relative; }
+/* the live sound has been changed since this preset was loaded or saved */
+.pslot.unsaved::after {
+  content: ''; position: absolute; top: 2px; right: 2px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
 .pslot.active { border-color: rgba(232,200,64,0.6); color: var(--accent); background: rgba(232,200,64,0.06); }
 .pslot.morph-b { border-color: rgba(200,60,200,0.6); color: #e040e0; }
 .pslot.just-saved { border-color: var(--accent); box-shadow: 0 0 6px var(--accent); }
@@ -221,6 +229,35 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   opacity: 0.5; transition: opacity 0.15s;
 }
 .scale-lock-btn.locked { color: var(--accent); opacity: 1.0; }
+
+/* Touch screens (iPad, phones): a taller state bar with finger-sized preset slots */
+@media (pointer: coarse) {
+  :root { --state-h: 46px; }
+  .pslot { width: 40px; height: 40px; font-size: 16px; border-radius: 5px; }
+  #pslots-wrap { gap: 6px !important; }
+  #state-bar { gap: 8px; }
+  #state-bar > button { padding: 8px 12px !important; font-size: 13px !important; }
+}
+
+/* Phones in portrait: the panel is a drawer opened with the ☰ button, the
+   status bar keeps only its controls, and the preset row scrolls sideways.
+   body.panel-hidden is set at load and only has an effect inside this query. */
+#panel-toggle { display: none; }
+@media (max-width: 600px) {
+  #panel-toggle { display: inline-block; margin-left: auto; }
+  body.panel-hidden { --panel-w: 0px; }
+  body.panel-hidden #panel { display: none; }
+  #panel { width: min(var(--panel-w), 100%); }
+  #status-bar { gap: 5px; padding: 0 8px; }
+  #status-bar > button, #audio-mute-group { margin-left: 0 !important; flex-shrink: 0; }
+  #sb-title, #sb-pulses, #sb-strat, #sb-bpm { display: none; }
+  #sb-info { flex: 0 0 auto; margin-left: 0 !important; }
+  #phrase-loop-ind { margin-left: 0 !important; }
+  #state-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  #state-bar::-webkit-scrollbar { display: none; }
+  #state-bar > * { flex-shrink: 0; }
+  #pslots-wrap { flex-wrap: nowrap !important; }
+}
 </style>
 </head>
 <body>
@@ -246,6 +283,9 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sb-mute-dot" data-vmute="2" title="Voice 3 audio">●</span>
   </span>
   <span id="sb-title" style="margin-left:8px">barlowgen</span>
+  <button id="panel-toggle" title="Show or hide the control panel"
+    style="padding:3px 8px;background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:4px;color:rgba(180,185,210,0.6);font-family:var(--mono);font-size:14px;cursor:pointer"
+    onclick="document.body.classList.toggle('panel-hidden')">&#9776;</button>
   <div id="sb-info" style="margin-left:auto; display:flex; gap:16px;">
     <span id="sb-pulses">6 pulses</span>
     <span id="sb-strat">[3&#215;2]</span>
@@ -274,7 +314,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>stratification</span></div>
       <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" id="strat" value="3 2" style="flex:1;min-width:0" spellcheck="false">
+        <input type="text" id="strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="3 2" style="flex:1;min-width:0" spellcheck="false">
         <button id="strat-rand" title="Barlowian random stratification"
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
@@ -295,6 +335,52 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
       <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
+    </div>
+  </div>
+
+  <!-- PERCUSSION -->
+  <div class="sec-hdr" id="hdr-perc" onclick="toggleSec(this)">
+    <span class="sec-icon">&#9656;</span>
+    <span class="sec-title">Percussion</span>
+    <span class="sec-help" data-tip="A drum part played by a metre. Each pulse is struck according to its indispensability: the strongest pulse of the cycle gets the low drum, strong pulses the wood block (tuned to the tonic), weak pulses the shaker. With its own stratification the drums play a second metre against the melody on the same beat. Not sent over MIDI."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <div class="sec-tooltip"></div>
+    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('perc')">&#10530;</span>
+  </div>
+  <div id="body-perc" class="sec-body">
+    <div class="row">
+      <div class="lbl"><span>level</span><span id="percLevel-v">0.00</span></div>
+      <input type="range" id="percLevel" data-param="percLevel" min="0" max="1" step="0.01" value="0" data-tip="Level of the whole percussion layer. 0 = off.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>kit</span></div>
+      <select id="percKit" data-tip="basic: low drum, wood block and shaker. tabla: the low drum (bayan) with its rising pitch on the strongest pulse, together with a ringing stroke of the high drum (dayan) tuned to Sa; ringing dayan strokes on strong pulses; dry closed strokes on weak pulses.">
+        <option value="basic" selected>basic (drum, block, shaker)</option>
+        <option value="tabla">tabla (bayan, dayan)</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="lbl"><span>stratification</span></div>
+      <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.30</span></div>
+      <input type="range" id="percMetricity" min="0" max="1" step="0.01" value="0.3" data-tip="How strongly indispensability decides which pulses are struck. 0 = every pulse equally likely, 1 = only the strongest pulses sound.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>density</span><span id="percDensity-v">1.00</span></div>
+      <input type="range" id="percDensity" min="0" max="1" step="0.01" value="1" data-tip="Thins the part out from the weakest pulses upward. 1 = all pulses may sound, 0.5 = only the stronger half, near 0 = just the downbeat.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span id="percDrum-l">drum</span><span id="percDrum-v">1.00</span></div>
+      <input type="range" id="percDrum" min="0" max="1" step="0.01" value="1" data-tip="Level of the low drum on the strongest pulse of the cycle.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span id="percBlock-l">block</span><span id="percBlock-v">1.00</span></div>
+      <input type="range" id="percBlock" min="0" max="1" step="0.01" value="1" data-tip="Level of the wood block on strong pulses.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span id="percShaker-l">shaker</span><span id="percShaker-v">1.00</span></div>
+      <input type="range" id="percShaker" min="0" max="1" step="0.01" value="1" data-tip="Level of the shaker on weak pulses.">
     </div>
   </div>
 
@@ -394,6 +480,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -402,6 +489,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-primary" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-primary">2.50</span></div>
+        <input type="range" id="sl-fmDepth-primary" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-primary" style="display:none">
       <div class="row">
@@ -418,7 +511,11 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       </div>
     </div>
     <div class="row">
-      <div class="lbl"><span>volume</span><span id="vv">0.50</span></div>
+      <div class="lbl"><span>voice level</span><span id="level-v">1.00</span></div>
+      <input type="range" id="level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>master volume</span><span id="vv">0.50</span></div>
       <input type="range" id="volume" data-param="volume" min="0" max="1" step="0.01" value="0.5">
     </div>
     <div class="row">
@@ -435,7 +532,29 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
-      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
+      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off. With drone type tanpura the same slider sets the level of the plucked strings.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>drone type</span></div>
+      <select id="droneType" data-tip="pad: sustained tonic plus the two most harmonic intervals. tanpura: four strings plucked in turn (first string, Sa, Sa, low Sa), slowly and independent of the tempo, in pure ratios from the tonic.">
+        <option value="pad" selected>pad (sustained)</option>
+        <option value="tanpura">tanpura (plucked)</option>
+      </select>
+    </div>
+    <div id="drone-tanpura" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>first string</span></div>
+        <select id="droneFirst" data-tip="The tanpura's first string. auto picks Pa (fifth, 3:2) when the scale has it, otherwise Ma (fourth, 4:3), otherwise Ni (seventh, 15:8). The other three strings are always Sa, Sa and low Sa.">
+          <option value="auto" selected>auto (from the scale)</option>
+          <option value="pa">Pa — fifth 3:2</option>
+          <option value="ma">Ma — fourth 4:3</option>
+          <option value="ni">Ni — seventh 15:8</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lbl"><span>jivari</span><span id="droneJivari-v">0.60</span></div>
+        <input type="range" id="droneJivari" min="0" max="1" step="0.05" value="0.6" data-tip="The buzzing shimmer of the tanpura's curved bridge: a band of overtones that sweeps down through each note after the pluck. 0 = plain plucked string, 1 = strong buzz.">
+      </div>
     </div>
     <div class="row">
       <div class="lbl"><span>echo level</span><span id="echoLevel-v">0.20</span></div>
@@ -448,6 +567,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>echo feedback</span><span id="echoFeedback-v">0.28</span></div>
       <input type="range" id="echoFeedback" data-param="echoFeedback" min="0" max="0.85" step="0.01" value="0.28" data-tip="How many times the echo repeats. 0 = one repeat, high = long trails that build up.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>stereo width</span><span id="stereoWidth-v">0.00</span></div>
+      <input type="range" id="stereoWidth" data-param="stereoWidth" min="0" max="1" step="0.01" value="0" data-tip="Places each note left or right according to where its pulse sits on the ring: top and bottom in the middle, the right half to the right, the left half to the left. 0 = everything in the middle. Best on headphones.">
     </div>
     <div style="text-align:right;margin-bottom:4px"><span class="sec-rand inline" data-sec="expression" title="randomize expression">⚄ expression</span></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="swing-v">0.00</span></div><input type="range" id="swing" data-param="swing" min="0" max="1" step="0.01" value="0"></div>
@@ -476,8 +599,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       </label>
     </div>
     <div class="row">
+      <div class="lbl"><span>voice level</span><span id="v2-level-v">1.00</span></div>
+      <input type="range" id="v2-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
+    </div>
+    <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v2-strat" value="2 3" spellcheck="false">
+      <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v2mv">0.50</span></div>
@@ -557,6 +684,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -565,6 +693,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-v2" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v2">2.50</span></div>
+        <input type="range" id="sl-fmDepth-v2" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-v2" style="display:none">
       <div class="row">
@@ -613,8 +747,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       </label>
     </div>
     <div class="row">
+      <div class="lbl"><span>voice level</span><span id="v3-level-v">1.00</span></div>
+      <input type="range" id="v3-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
+    </div>
+    <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v3-strat" value="2 2" spellcheck="false">
+      <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v3mv">0.50</span></div>
@@ -694,6 +832,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -702,6 +841,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-v3" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v3">2.50</span></div>
+        <input type="range" id="sl-fmDepth-v3" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-v3" style="display:none">
       <div class="row">
@@ -737,7 +882,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   <div class="sec-hdr" id="hdr-midi" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
     <span class="sec-title">MIDI</span>
-    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Tonic shift is transmitted as pitch bend in real time."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <span class="sec-help" data-tip="WebMIDI output with sample-accurate scheduling. Each voice sends on its own channel. Tuning is not sent unless you choose pitch bend or MPE under tuning over midi."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('midi')">&#10530;</span>
   </div>
@@ -762,6 +907,18 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span data-tip="0 = all notes equal velocity (Barlow-faithful). 1 = indispensability drives dynamics — strong beats louder.">velocity depth</span><span id="velocityDepth-v">0.70</span></div>
       <input type="range" id="velocityDepth" data-param="velocityDepth" min="0" max="1" step="0.01" value="0.7">
+    </div>
+    <div class="row">
+      <div class="lbl"><span data-tip="How just intonation reaches the receiving synth.&#10;off: nearest ordinary note, no tuning.&#10;pitch bend: each note is preceded by a pitch bend on its voice's channel. Works with most synths; notes that overlap on one channel share the latest bend, so it suits short notes.&#10;MPE: every note gets its own channel (2-16) and its own bend, so overlapping notes stay in tune. Needs an MPE synth; all voices then play that one instrument.">tuning over midi</span></div>
+      <select id="midi-tuning">
+        <option value="off" selected>off</option>
+        <option value="bend">pitch bend</option>
+        <option value="mpe">MPE</option>
+      </select>
+    </div>
+    <div class="row" id="midi-bend-row" style="display:none">
+      <div class="lbl"><span data-tip="Pitch bend range in semitones. Barlowgen asks the synth to use this range, but many synths ignore the request: set the same value in the synth. 2 is the usual default.">bend range</span><span id="midi-bend-v">2 st</span></div>
+      <input type="range" id="midi-bend-range" min="1" max="24" step="1" value="2">
     </div>
   </div>
 
@@ -850,9 +1007,9 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div id="sc-time" style="font-size:9px;color:#303060;margin-top:8px;text-align:center">t = 0.0s</div>
     <div style="margin-top:12px">
-      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(loop · drag · right-click removes)</span></div>
+      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(× slider · middle = unchanged · drag · right-click or long-press removes)</span></div>
       <canvas id="tone-env-cv" width="240" height="72"
-        style="width:100%;height:72px;display:block;cursor:crosshair;border-radius:3px;border:0.5px solid #181828"></canvas>
+        style="width:100%;height:72px;display:block;cursor:crosshair;touch-action:none;border-radius:3px;border:0.5px solid #181828"></canvas>
     </div>
   </div>
 </div>
@@ -868,15 +1025,27 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <button id="btn-load-session" style="flex:1;padding:6px;background:rgba(40,80,160,0.12);border:0.5px solid rgba(80,120,220,0.3);border-radius:5px;color:rgba(140,170,240,0.9);font-family:var(--mono);font-size:10px;cursor:pointer">&#11014; Load JSON</button>
   </div>
   <input type="file" id="input-load-session" accept=".barlo,.json" style="display:none">
+  <div style="margin:4px 0 8px;font-size:10px;color:rgba(160,165,190,0.65)">
+    <div style="margin-bottom:5px;letter-spacing:0.04em" data-tip="Things a preset should leave alone when you load it, fade to it or morph to it. Tick tempo to keep the current speed across presets, levels to keep your mix (volume and the three voice levels), voices 2 + 3 to change only the primary voice. Loading a session file ignores these.">preset recall keeps</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-tempo"> tempo</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-levels"> levels</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-voices"> voices 2 + 3</label>
+    </div>
+  </div>
   <div id="session-status" style="font-size:10px;color:#888;min-height:14px;text-align:center"></div>
 </div>
 
 <div id="state-bar">
   <button id="p-add">+</button>
-  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — click + to save current state. Left-click to load (A). Right-click to set as morph target (B). Stores V1, V2, V3 parameters."></div>
+  <button id="p-setb" title="Set morph target: tap B, then a preset slot" style="padding:2px 7px;font-size:11px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">B</button>
+  <div id="pslots-wrap" style="display:flex;gap:3px;flex-wrap:wrap" data-tip="Preset slots — + adds a slot. Click or tap a slot to load it (A). Right-click or long-press to save the current state into it. Shift-click, or tap B and then a slot, to set the morph target (B). Double-click to name. A dot on the active slot means the sound has been changed since the preset was loaded or saved. Stores V1, V2, V3 parameters."></div>
   <button id="btn-export-preset" title="Export all presets to .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬇ALL</button>
   <button id="btn-import-preset" title="Import all presets from .barlo file" style="padding:2px 6px;font-size:10px;font-family:var(--mono);background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:3px;color:#404070;cursor:pointer">⬆</button>
   <input type="file" id="input-import-preset" accept=".barlo,.json" style="display:none">
+  <span style="margin-left:6px;font-size:10px;color:rgba(160,165,190,0.6)" data-tip="Fade time between presets, in seconds. With a time set, tapping a preset glides from whatever is sounding now to that preset: sliders move smoothly, while scale, tonic and instrument switch halfway. Tapping another preset during a fade starts a new fade from where the sound is at that moment. 0 = switch at once.">fade</span>
+  <input type="number" id="preset-fade" value="0" min="0" max="120" step="0.5" style="width:44px;background:rgba(20,20,30,0.8);border:1px solid rgba(100,105,130,0.3);color:rgba(225,228,240,0.85);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 4px;border-radius:3px;text-align:right">
+  <span style="font-size:10px;color:rgba(160,165,190,0.6)">s</span>
   <div id="morph-row" class="hidden">
     <span data-tip="Drag to interpolate between preset A (left-click active) and preset B (right-click active). All numeric parameters blend continuously; scale/tonic snap at midpoint.">A</span><input type="range" id="morph-fader" min="0" max="1" step="0.001" value="0">B
     <span style="color:rgba(160,165,190,0.6);font-size:10px;margin-left:8px">fade</span><span class="sec-help" data-tip="Timed morph: set duration in seconds then press ▶ to animate the fader from its current position to B over that time."><svg width="11" height="11" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
@@ -1090,7 +1259,7 @@ function buildNotes(scaleName, tonic, octave, ambitus, tonicShiftSemitones) {
     for (let oct = -ambitus; oct <= ambitus; oct++) {
       for (const [p, q] of ratios) {
         const freq = root * Math.pow(2, oct) * p / q;
-        if (freq <= top) notes.push({ freq, h: absHarm(p, q) });
+        if (freq <= top) notes.push({ freq, h: absHarm(p, q), p, q });
       }
     }
     notes.sort((a, b) => a.freq - b.freq);
@@ -1113,6 +1282,16 @@ function buildNotes(scaleName, tonic, octave, ambitus, tonicShiftSemitones) {
 // ═══════════════════════════════════════════════════════════
 
 const midi={out:null,chan:1,perfOffset:0};
+// How tuning is carried over MIDI. A setup choice, not part of a preset: kept in localStorage.
+const midiCfg = (() => {
+  const cfg = { tuning: 'off', bendRange: 2 };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('barlowgen_midi') || '{}')); } catch (e) {}
+  if (!['off', 'bend', 'mpe'].includes(cfg.tuning)) cfg.tuning = 'off';
+  cfg.bendRange = Math.max(1, Math.min(24, Math.round(+cfg.bendRange) || 2));
+  return cfg;
+})();
+const MPE_BEND_RANGE = 48;                 // semitones, the MPE default for member channels
+const mpeBusy = new Array(17).fill(0);     // audio time until which each member channel (2-16) is sounding
 let AC=null,master=null,reverbIn=null,midiOut=null,midiAccess=null;
 let v1Gain=null,v2Gain=null,v3Gain=null;
 let echoNodes = null; // { d1, d2, fb1, fb2, wet } — the echo, set in initAudio()
@@ -1121,6 +1300,8 @@ let voiceMuted = [false, false, false]; // V1, V2, V3
 
 // ── DRONE LAYER ─────────────────────────────────────────────
 // Sustained tonic + the two most harmonic scale intervals (by absHarm).
+// Percussion layer's own clock, used when P.percStrat is set (otherwise it rides on voice 1)
+const perc = { indis: [], pulseDur: 0.4, pTime: null, pIdx: 0 };
 let drone = null; // { out, voices: [{ a, b, lfo }] }
 
 function droneFreqs() {
@@ -1134,9 +1315,96 @@ function droneFreqs() {
   return [root, ...best.map(([p, q]) => root * 2 * p / q)];
 }
 
+// ── Tanpura drone ─────────────────────────────────────────────────────────
+// Four strings plucked in turn: first string (Pa, Ma or Ni below Sa), Sa, Sa, low Sa.
+// tanpuraFreqs() returns those four frequencies in pure ratios from the tonic.
+function tanpuraFreqs() {
+  let sa = droneFreqs()[0];
+  while (sa < 110) sa *= 2;
+  while (sa >= 220) sa /= 2;
+  let first = P.droneFirst || 'auto';
+  if (first === 'auto') {
+    const def = SCALES[P.scale] || SCALES.major;
+    const ratios = def.aroha || def;
+    const has = x => ratios.some(([a, b]) => Math.abs(a / b - x) < 0.012);
+    first = has(3 / 2) ? 'pa' : has(4 / 3) ? 'ma' : has(15 / 8) ? 'ni' : 'pa';
+  }
+  const r = first === 'ma' ? 2 / 3 : first === 'ni' ? 15 / 16 : 3 / 4; // below middle Sa
+  return [sa * r, sa, sa, sa / 2];
+}
+// One plucked tanpura string as a buffer: harmonics of freq, each with its own decay,
+// plus the jivari — a band of emphasised overtones that slides down through the
+// harmonics after the pluck. Built once per pitch and jivari setting, then reused.
+function tanpuraBuffer(freq, jiv) {
+  const sr = AC.sampleRate, secs = 6, len = Math.floor(secs * sr);
+  const buf = AC.createBuffer(1, len, sr), out = buf.getChannelData(0);
+  const K = Math.max(4, Math.min(28, Math.floor(7000 / freq)));
+  const BLOCK = 128;
+  const amp = (k, t) => {
+    const plain = Math.pow(k, -1.15) * Math.exp(-t * (0.32 + 0.07 * k));
+    const centre = 2 + K * 0.8 * Math.exp(-t / 1.2);          // sweeps from high to low
+    const d = (k - centre) / 2.4;
+    const buzz = Math.exp(-d * d) * Math.exp(-t * 0.5) / Math.sqrt(k);
+    return plain + jiv * 0.9 * buzz;
+  };
+  for (let k = 1; k <= K; k++) {
+    const w = 2 * Math.PI * k * freq / sr, cw = Math.cos(w), sw = Math.sin(w);
+    let c = Math.cos(k * k * 0.7), sn = Math.sin(k * k * 0.7);   // fixed, spread phases
+    for (let n0 = 0; n0 < len; n0 += BLOCK) {
+      const n1 = Math.min(len, n0 + BLOCK);
+      let a = amp(k, n0 / sr);
+      const da = (amp(k, n1 / sr) - a) / (n1 - n0);
+      for (let n = n0; n < n1; n++) {
+        out[n] += a * sn; a += da;
+        const c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2;
+      }
+    }
+  }
+  const att = Math.floor(0.012 * sr), rel = Math.floor(0.4 * sr);
+  let pk = 1e-6;
+  for (let n = 0; n < len; n++) {
+    if (n < att) out[n] *= n / att;
+    if (n > len - rel) out[n] *= (len - n) / rel;
+    pk = Math.max(pk, Math.abs(out[n]));
+  }
+  for (let n = 0; n < len; n++) out[n] /= pk;
+  return buf;
+}
+// Called from scheduler(): plucks the next string when its time has come.
+// The cycle keeps its own pace (about 4 s for four strings), whatever the tempo.
+function tanpuraTick() {
+  if (!drone || drone.type !== 'tanpura') return;
+  const now = AC.currentTime;
+  if (drone.next < now - 0.5) drone.next = now + 0.05;
+  while (drone.next < now + 0.3) {
+    const i = drone.step % 4;
+    const f = tanpuraFreqs()[i];
+    const jiv = Math.round((P.droneJivari ?? 0.6) * 20) / 20;
+    const key = f.toFixed(2) + '|' + jiv;
+    if (!drone.bufs[key]) {
+      if (Object.keys(drone.bufs).length > 8) drone.bufs = {};
+      drone.bufs[key] = tanpuraBuffer(f, jiv);
+    }
+    const src = AC.createBufferSource(); src.buffer = drone.bufs[key];
+    // the two Sa strings are never quite in unison: that slow beating is part of the sound
+    src.playbackRate.value = i === 2 ? 1.0012 : 1;
+    const g = AC.createGain(); g.gain.value = (i === 3 ? 1.0 : 0.8) * (0.9 + Math.random() * 0.2);
+    src.connect(g); g.connect(drone.out);
+    src.start(drone.next);
+    drone.next += (i === 3 ? 1.25 : 0.95) * (0.97 + Math.random() * 0.06);
+    drone.step++;
+  }
+}
+
 function startDrone() {
   if (!AC || drone) return;
   const out = AC.createGain(); out.gain.value = 0;
+  if ((P.droneType || 'pad') === 'tanpura') {
+    out.connect(master);
+    drone = { out, voices: [], type: 'tanpura', bufs: {}, next: AC.currentTime + 0.05, step: 0 };
+    updateDrone();
+    return;
+  }
   const lp = AC.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
   lp.connect(out); out.connect(master);
@@ -1153,14 +1421,17 @@ function startDrone() {
     a.start(); b.start(); lfo.start();
     return { a, b, lfo };
   });
-  drone = { out, voices };
+  drone = { out, voices, type: 'pad' };
   updateDrone();
 }
 
 function updateDrone() {
   if (!drone || !AC) return;
+  // drone type changed (control, preset or morph): rebuild as the other kind
+  if (drone.type !== (P.droneType || 'pad')) { stopDrone(); if (playing && (P.droneLevel || 0) > 0) startDrone(); return; }
   const t = AC.currentTime;
-  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * 0.16, t, 0.4);
+  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * (drone.type === 'tanpura' ? 0.3 : 0.16), t, 0.4);
+  if (drone.type === 'tanpura') return; // strings read their pitch at each pluck
   const fs = droneFreqs();
   drone.voices.forEach((v, i) => {
     if (!fs[i]) return;
@@ -1175,6 +1446,7 @@ function stopDrone() {
   const t = AC.currentTime;
   d.out.gain.setTargetAtTime(0, t, 0.15);
   d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
+  setTimeout(() => { try { d.out.disconnect(); } catch (e) {} }, 1500); // also drops ringing tanpura strings
 }
 
 // Echo: level, time and feedback. The second delay line keeps its original
@@ -1188,6 +1460,21 @@ function updateEcho() {
   echoNodes.d2.delayTime.setTargetAtTime(time * 0.56 / 0.37, t, 0.05);
   echoNodes.fb1.gain.setTargetAtTime(fb, t, 0.03);
   echoNodes.fb2.gain.setTargetAtTime(fb * 0.24 / 0.28, t, 0.03);
+  if (echoNodes.panL) {
+    const w = P.stereoWidth || 0;
+    echoNodes.panL.pan.setTargetAtTime(-w, t, 0.03);
+    echoNodes.panR.pan.setTargetAtTime(w, t, 0.03);
+  }
+}
+
+// Per-voice level: P.level (V1) and params.level (V2, V3) set the three voice gains.
+// The V1 mute dot wins over its level. Called from rebuildState() and rebuildVoiceState().
+function updateVoiceGains() {
+  if (!AC || !v1Gain) return;
+  const t = AC.currentTime;
+  v1Gain.gain.setTargetAtTime(voiceMuted[0] ? 0 : (P.level ?? 1), t, 0.02);
+  v2Gain.gain.setTargetAtTime(voiceExts[0].params.level ?? 1, t, 0.02);
+  v3Gain.gain.setTargetAtTime(voiceExts[1].params.level ?? 1, t, 0.02);
 }
 
 function initAudio() {
@@ -1200,6 +1487,7 @@ function initAudio() {
   v2Gain = AC.createGain(); v2Gain.gain.value = 1;
   v3Gain = AC.createGain(); v3Gain.gain.value = 1;
   v1Gain.connect(master); v2Gain.connect(master); v3Gain.connect(master);
+  updateVoiceGains();
 
   // Lush ping-pong delay reverb
   const d1 = AC.createDelay(3); d1.delayTime.value = 0.37;
@@ -1210,7 +1498,18 @@ function initAudio() {
 
   d1.connect(fb1); fb1.connect(d1);
   d2.connect(fb2); fb2.connect(d2);
-  d1.connect(d2); d1.connect(wet); d2.connect(wet);
+  d1.connect(d2);
+  // Ping-pong: with stereo width above 0 the first repeat leans left and the second right.
+  // The x√2 gain makes a centred (pan 0) repeat exactly as loud as the old direct connection.
+  let panL = null, panR = null;
+  if (AC.createStereoPanner) {
+    panL = AC.createStereoPanner(); panR = AC.createStereoPanner();
+    const ppGain = AC.createGain(); ppGain.gain.value = Math.SQRT2;
+    d1.connect(panL); d2.connect(panR);
+    panL.connect(ppGain); panR.connect(ppGain); ppGain.connect(wet);
+  } else {
+    d1.connect(wet); d2.connect(wet);
+  }
   wet.connect(master);
 
   const comp = AC.createDynamicsCompressor();
@@ -1222,7 +1521,7 @@ function initAudio() {
   master.connect(comp);
   comp.connect(AC.destination);
   reverbIn = d1;
-  echoNodes = { d1, d2, fb1, fb2, wet };
+  echoNodes = { d1, d2, fb1, fb2, wet, panL, panR };
   updateEcho();
 
   if (navigator.requestMIDIAccess && !midiAccess) {
@@ -1266,62 +1565,73 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
       const vel = Math.max(1, Math.min(127,
         Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
       ));
-      midiNoteOn(mn, vel, chan, t);
-      midiNoteOff(mn, chan, t + dur);
+      midiPlay(freq, vel, chan, t, dur);
     }
   }
 }
 
+// Plucked string (Karplus-Strong), computed sample by sample into a buffer.
+// A delay line one period long is filled with noise and fed back through a
+// gentle lowpass, so high overtones die first, as on a real string.
+// It is computed directly, not built from audio nodes: a DelayNode inside a
+// feedback loop gets an extra block of delay in Chrome (wrong pitch), and a
+// resonant filter in the loop can make the note grow instead of decay.
+//   kDecay  0.90–0.999  loop gain per period: short pluck … long sustain
+//   kBright 0.1–2.0     dark … bright (how little the loop filter smooths)
+//   kPluck  0–1         soft fingertip … hard pick (how raw the starting noise is)
 function playKarplus(freq, velocity, duration, startTime, voiceGainNode,
                      kDecay, kBright, kPluck) {
   kDecay  = kDecay  !== undefined ? kDecay  : 0.98;
   kBright = kBright !== undefined ? kBright : 0.5;
   kPluck  = kPluck  !== undefined ? kPluck  : 0.5;
-  const sampleRate = AC.sampleRate;
-  const delayTime = 1 / freq;
+  const sr = AC.sampleRate;
+  const g = Math.max(0.5, Math.min(0.9995, kDecay));
+  // Loop lowpass y = (1-b)·x + b·x[-1]; b = 0.5 is the classic dark average, 0 is unfiltered
+  const b = 0.5 * (1 - Math.max(0, Math.min(1, (kBright - 0.1) / 1.9)));
+  // The loop must be exactly one period long: N whole samples in the delay line,
+  // b samples from the lowpass, and the remainder d from an allpass filter
+  const period = sr / Math.min(freq, sr / 6);
+  const N = Math.max(2, Math.floor(period - b - 0.1));
+  const d = period - b - N;
+  const C = (1 - d) / (1 + d);
 
-  // noise burst: 1–5 cycles depending on pluck hardness
-  const pluckCycles = 1 + kPluck * 4;
-  const burstLen = Math.max(256, Math.ceil(sampleRate * delayTime * pluckCycles));
+  // Starting noise, smoothed for a soft pluck, with no DC offset, peak 1
+  const line = new Float32Array(N);
+  const soft = 0.15 + 0.85 * Math.max(0, Math.min(1, kPluck));
+  let lp = 0, mean = 0;
+  for (let i = 0; i < N; i++) { lp += soft * ((Math.random() * 2 - 1) - lp); line[i] = lp; mean += lp; }
+  mean /= N;
+  let pk = 1e-6;
+  for (let i = 0; i < N; i++) { line[i] -= mean; pk = Math.max(pk, Math.abs(line[i])); }
+  for (let i = 0; i < N; i++) line[i] /= pk;
 
-  // white noise buffer
-  const buf = AC.createBuffer(1, burstLen, sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < burstLen; i++) data[i] = Math.random() * 2 - 1;
+  // Long enough to ring out (-60 dB), but never beyond the note plus its release
+  const ring = Math.log(0.001) / Math.log(g) * period / sr;
+  const seconds = Math.min(6, Math.max(0.05, Math.min(duration + 0.3, ring + 0.05)));
+  const len = Math.ceil(seconds * sr);
+  const buf = AC.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+  const damp = Math.floor(duration * sr);        // the string is stopped when the note ends
+  const dampK = Math.exp(-1 / (0.06 * sr));
+  const fade = Math.min(len, Math.floor(0.005 * sr));
+  let idx = 0, prev = 0, apX = 0, apY = 0, env = 1;
+  for (let n = 0; n < len; n++) {
+    const x = line[idx];
+    const smooth = (1 - b) * x + b * prev; prev = x;
+    const ap = C * smooth + apX - C * apY; apX = smooth; apY = ap;
+    line[idx] = ap * g;
+    idx = idx + 1 === N ? 0 : idx + 1;
+    if (n >= damp) env *= dampK;
+    out[n] = x * env * (n > len - fade ? (len - n) / fade : 1);
+  }
 
-  const noise = AC.createBufferSource();
-  noise.buffer = buf;
-
-  const delay = AC.createDelay(1.0);
-  delay.delayTime.value = delayTime;
-
-  const lp = AC.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = freq * kBright;
-  lp.Q.value = 0.5;
-
-  const fb = AC.createGain();
-  fb.gain.value = kDecay;
-
+  const src = AC.createBufferSource();
+  src.buffer = buf;
   const velGain = AC.createGain();
-  velGain.gain.value = (velocity / 127) * 0.7;
-
-  // signal flow: noise → delay → lp → fb → delay (loop)
-  //                              lp → velGain → voiceGainNode
-  noise.connect(delay);
-  delay.connect(lp);
-  lp.connect(fb);
-  fb.connect(delay);
-  lp.connect(velGain);
+  velGain.gain.value = (velocity / 127) * 0.28; // in line with the other instruments
+  src.connect(velGain);
   velGain.connect(voiceGainNode);
-
-  noise.start(startTime);
-  noise.stop(startTime + (burstLen / sampleRate));
-
-  // fade out feedback at end of duration
-  const fadeStart = startTime + duration * 0.85;
-  fb.gain.setTargetAtTime(0, fadeStart, 0.05);
-  velGain.gain.setTargetAtTime(0, fadeStart, 0.05);
+  src.start(startTime);
 }
 
 // Built-in instruments, synthesized from sine partials (no samples).
@@ -1379,6 +1689,171 @@ function modalNoiseBuf() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   return modalNoise;
+}
+
+// FM voice. Every note is frequency-modulated by the tonic (modFreq), so the
+// sidebands sit at freq ± k·tonic: consonant scale degrees give smooth, harmonic
+// spectra and dissonant ones rougher, denser spectra. The timbre follows the harmony.
+// The modulation index starts high and decays, like a struck electric piano.
+function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
+  const v = Math.max(0.05, velocity / 127);
+  // less modulation for high notes, so the sidebands stay below the audible limit
+  const index = Math.max(0, depth) * (0.45 + 0.55 * v) * Math.min(1, 1400 / freq);
+  const car = AC.createOscillator(); car.type = 'sine'; car.frequency.value = freq;
+  const mod = AC.createOscillator(); mod.type = 'sine'; mod.frequency.value = modFreq;
+  const dev = AC.createGain(); // modulation depth in Hz = index × modulator frequency
+  dev.gain.setValueAtTime(index * modFreq, t);
+  dev.gain.setTargetAtTime(index * modFreq * 0.25, t, Math.max(0.05, duration * 0.35));
+  mod.connect(dev); dev.connect(car.frequency);
+
+  const env = AC.createGain();
+  const peak = amp * 1.15;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(peak, t + 0.006);
+  env.gain.setTargetAtTime(peak * 0.55, t + 0.006, Math.max(0.04, duration * 0.3));
+  env.gain.setTargetAtTime(0, t + duration, 0.08);
+  car.connect(env);
+  env.connect(dest || master);
+  env.connect(reverbIn);
+  const end = t + duration + 0.6;
+  car.start(t); mod.start(t); car.stop(end); mod.stop(end);
+}
+
+// ── PERCUSSION LAYER ─────────────────────────────────────────
+// The drum part is the metre itself. Every pulse of the primary voice is struck
+// according to its indispensability:
+//   the most indispensable pulse   low drum
+//   strong pulses (nr >= 0.5)      wood block tuned to the tonic
+//   weak pulses                    soft shaker, more likely the stronger the pulse
+// Own metre for the percussion? Rebuilt from rebuildState().
+function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0; }
+function rebuildPerc() {
+  if (!percOwn()) { perc.pTime = null; return; }
+  const key = P.percStrat.join(' ');
+  if (perc.key !== key) { perc.indis = barlowIndis(P.percStrat); perc.key = key; perc.pTime = null; }
+  // same convention as the voices: bpm is the beat, inner factors subdivide it
+  perc.pulseDur = 60 / (P.bpm * (P.percStrat.slice(1).reduce((a, b) => a * b, 1) || 1));
+}
+// Decides whether a pulse is struck, then plays it. Density drops pulses from the
+// weakest upward; metricity is the same indispensability gate the melody uses.
+function percHit(nr, isTop, t) {
+  const level = P.percLevel || 0;
+  if (level <= 0) return;
+  const d = P.percDensity ?? 1, m = P.percMetricity ?? 0.3;
+  if (d <= 0 || nr < 1 - d - 1e-9) return;
+  if (Math.random() >= Math.pow(1 - m * (1 - nr), 1.5)) return;
+  playPerc(nr, isTop, t, level);
+}
+// Tabla kit. The three level sliders keep their roles: low drum, ringing stroke, dry stroke.
+//   strongest pulse: "dha" = bayan (ge) + dayan (na) together
+//   strong pulses:   dayan, "na" (bright rim stroke) or "tin" (softer, more fundamental)
+//   weak pulses:     "te", a closed, dry stroke
+function playTabla(nr, isTop, t, level) {
+  let sa = droneFreqs()[0];
+  while (sa < 250) sa *= 2;
+  while (sa >= 500) sa /= 2;
+  const tone = (type, f0, f1, glide, peak, dec) => {
+    if (peak <= 0.0005) return;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dec + 0.03);
+  };
+  const click = (freq, q, peak, dec) => {
+    if (peak <= 0.0005) return;
+    const src = AC.createBufferSource(); src.buffer = modalNoiseBuf();
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t, Math.random()); src.stop(t + dec + 0.02);
+  };
+  // Dayan: the loaded skin gives nearly harmonic partials, so it rings at a clear pitch (Sa)
+  const dayan = (lv, bright) => {
+    const amps = bright ? [0.3, 1, 0.7, 0.35, 0.2] : [1, 0.55, 0.25, 0.1, 0.05];
+    const decs = bright ? [0.22, 0.34, 0.26, 0.16, 0.1] : [0.42, 0.3, 0.2, 0.12, 0.08];
+    [1, 2, 3.01, 4, 5.03].forEach((r, i) => tone('sine', sa * r, sa * r, 0, 0.2 * lv * amps[i], decs[i]));
+    click(bright ? 3200 : 2200, 1, 0.22 * lv, 0.012);
+  };
+  if (isTop) {
+    const lb = level * (P.percDrum ?? 1);
+    // Bayan: the heel of the hand presses the skin after the stroke and the pitch rises
+    let b = sa / 4; if (b < 80) b *= 1.5;
+    tone('sine', b * 0.92, b * 1.35, 0.16, 0.7 * lb, 0.55);
+    tone('triangle', b * 1.84, b * 2.7, 0.16, 0.22 * lb, 0.3);   // audible on small speakers
+    click(500, 0.7, 0.3 * lb, 0.02);
+    dayan(level * (P.percBlock ?? 1), true);
+  } else if (nr >= 0.5) {
+    dayan(level * (P.percBlock ?? 1) * (0.7 + 0.3 * nr), nr >= 0.75);
+  } else {
+    const lv = level * (P.percShaker ?? 1) * (0.6 + 0.8 * nr);
+    click(1900, 1.4, 1.2 * lv, 0.04);
+    tone('sine', 330, 230, 0.03, 0.3 * lv, 0.05);
+  }
+}
+function playPerc(nr, isTop, t, level) {
+  if ((P.percKit || 'basic') === 'tabla') return playTabla(nr, isTop, t, level);
+  level *= isTop ? (P.percDrum ?? 1) : nr >= 0.5 ? (P.percBlock ?? 1) : (P.percShaker ?? 1);
+  if (level <= 0) return;
+  if (isTop) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(190, t);
+    o.frequency.exponentialRampToValueAtTime(62, t + 0.12);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.7 * level, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.37);
+    // Skin tone an octave up plus a short stick click: small speakers (tablets,
+    // phones) cannot reproduce the low sweep, and without these the drum vanishes
+    const o2 = AC.createOscillator(), g2 = AC.createGain();
+    o2.type = 'triangle';
+    o2.frequency.setValueAtTime(380, t);
+    o2.frequency.exponentialRampToValueAtTime(150, t + 0.09);
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.3 * level, t + 0.003);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o2.connect(g2); g2.connect(master);
+    o2.start(t); o2.stop(t + 0.18);
+    const ck = AC.createBufferSource(); ck.buffer = modalNoiseBuf();
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8;
+    const gc = AC.createGain();
+    gc.gain.setValueAtTime(0.35 * level, t);
+    gc.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+    ck.connect(bp); bp.connect(gc); gc.connect(master);
+    ck.start(t, Math.random()); ck.stop(t + 0.04);
+  } else if (nr >= 0.5) {
+    let f = droneFreqs()[0] * 4;
+    while (f < 300) f *= 2;
+    while (f > 900) f /= 2;
+    const peak = 0.34 * level * (0.6 + 0.4 * nr);
+    for (const [ratio, amp, dec] of [[1, 1, 0.09], [2.76, 0.35, 0.04]]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = f * ratio;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * amp, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dec + 0.02);
+    }
+  } else {
+    const src = AC.createBufferSource(); src.buffer = modalNoiseBuf(); src.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3800;
+    const g = AC.createGain();
+    // soft attack then a short tail, like seeds landing; louder on the stronger pulses
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4 * level * (0.6 + 0.8 * nr), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    src.connect(hp); hp.connect(g); g.connect(master);
+    src.start(t, Math.random()); src.stop(t + 0.12);
+  }
 }
 
 function playModal(kind, freq, velocity, duration, t, dest) {
@@ -1464,7 +1939,7 @@ let kbVisible = (() => {
 })();
 let drawKeyboard = () => {};
 function kbNoteOn(midi, voice, startAC, endAC) {
-  if (midi < 21 || midi > 84) return;
+  if (midi < 12 || midi > 120) return; // same range as the overlay (KB_LO–KB_HI)
   kbActive.push({ midi, voice, startAC, endAC });
   if (kbActive.length > 240) kbActive.splice(0, kbActive.length - 240);
 }
@@ -1509,10 +1984,20 @@ function firePulse(idx, t, S, voiceIdx) {
   const rank = S.indis[idx];
   const nr = Q > 1 ? rank / (Q - 1) : 1;
 
-  // Tonality envelope — override voice-1 tonality each pulse from loop position
+  // Percussion layer: the primary voice's metre, struck by indispensability
+  if (voiceIdx === 0 && (P.percLevel || 0) > 0 && !percOwn()) {
+    const sw = (idx % 2 === 1) ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
+    percHit(nr, rank === Q - 1, t + sw);
+  }
+
+  // Tonality envelope — shapes voice-1 tonality over the loop
+  let ton = S.tonality;
   if (voiceIdx === 0) {
     const loopPos = (idx % Q) / Q;
-    S.tonality = scoreInterp(toneEnv.bps, loopPos);
+    // The envelope scales the slider value: mid-height (0.5) = unchanged,
+    // top = doubled, bottom = zero. S.tonality itself is left alone so the
+    // slider, randomizer, morph, score, LFO and evolve keep working.
+    ton = Math.max(0, Math.min(1, S.tonality * scoreInterp(toneEnv.bps, loopPos) * 2));
   }
 
   // Metricity gates probability — power curve for more natural hierarchy
@@ -1531,11 +2016,11 @@ function firePulse(idx, t, S, voiceIdx) {
     if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length >= phraseLoop.len) {
       const bufNote = phraseLoop.buf[phraseLoop.pos];
       note = (bufNote && Math.random() >= 0.2) ? bufNote
-        : weightedPick(pool, nr, S.tonality, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+        : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
       phraseLoop.buf[phraseLoop.pos] = note;
       phraseLoop.pos = (phraseLoop.pos + 1) % phraseLoop.len;
     } else if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length < phraseLoop.len) {
-      note = weightedPick(pool, nr, S.tonality, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+      note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
       phraseLoop.buf.push(note);
     }
     if (note === null) {
@@ -1543,7 +2028,7 @@ function firePulse(idx, t, S, voiceIdx) {
       if (ep > 0 && S.lastNote && Math.random() < ep) {
         note = S.lastNote;
       } else {
-        note = weightedPick(pool, nr, S.tonality,
+        note = weightedPick(pool, nr, ton,
           S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0),
           S.driftBias || 0,
           S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0));
@@ -1551,6 +2036,16 @@ function firePulse(idx, t, S, voiceIdx) {
     }
     const tonicMult = S.tonicMult || 1;
     if (note) {
+      // Stereo placement: the note sits where its pulse is drawn on the ring
+      // (top and bottom centre, right half right, left half left).
+      let nDest = vDest;
+      const width = P.stereoWidth || 0;
+      if (width > 0 && AC.createStereoPanner) {
+        const panner = AC.createStereoPanner();
+        panner.pan.value = Math.sin(2 * Math.PI * idx / Q) * width;
+        panner.connect(vDest);
+        nDest = panner;
+      }
       if (S.lastFreq) {
         if (note.freq > S.lastFreq) S.direction = 1;
         else if (note.freq < S.lastFreq) S.direction = -1;
@@ -1572,26 +2067,38 @@ function firePulse(idx, t, S, voiceIdx) {
         const kVel = Math.max(1, Math.min(127,
           Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
         ));
-        playKarplus(playFreq, kVel, dur, tFire, vDest,
+        playKarplus(playFreq, kVel, dur, tFire, nDest,
           S.karplusDecay ?? 0.98,
           S.karplusBrightness ?? 0.5,
           S.karplusPluck ?? 0.5);
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, kVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, kVel, S.midiChan, tFire, dur);
+        }
+      } else if (S.wave === 'fm') {
+        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+        const fVel = Math.max(1, Math.min(127,
+          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+        ));
+        // The modulator is the tonic in the note's own octave: freq * q/p
+        const modFreq = (note.p && note.q) ? playFreq * note.q / note.p : playFreq;
+        playFM(playFreq, modFreq, amp, fVel, dur, tFire, nDest, S.fmDepth ?? 2.5);
+        if (S.midiChan) {
+          const mn = freqToMidi(playFreq);
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, fVel, S.midiChan, tFire, dur);
         }
       } else if (MODAL[S.wave]) {
         const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
         const mVel = Math.max(1, Math.min(127,
           Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
         ));
-        playModal(S.wave, playFreq, mVel, dur, tFire, vDest);
+        playModal(S.wave, playFreq, mVel, dur, tFire, nDest);
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) { midiNoteOn(mn, mVel, S.midiChan, tFire); midiNoteOff(mn, S.midiChan, tFire + dur); }
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur);
         }
       } else {
-        playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, vDest);
+        playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest);
       }
       kbNoteOn(freqToMidi(playFreq), voiceIdx, tFire, tFire + dur);
       vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
@@ -1602,7 +2109,7 @@ function firePulse(idx, t, S, voiceIdx) {
   // Bass on strong pulses (coupled to harmonic field)
   if (nr > 0.68 && P.bassVel > 0 && Math.random() < 0.78) {
     const tonicMult = S.tonicMult || 1;
-    const bn = weightedPick((S.notes.aroha || S.notes).slice(0, 6), nr, S.tonality,
+    const bn = weightedPick((S.notes.aroha || S.notes).slice(0, 6), nr, ton,
       S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0),
       S.driftBias || 0,
       S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0));
@@ -1618,8 +2125,9 @@ function firePulse(idx, t, S, voiceIdx) {
         if (voiceIdx === 0 && midiOut) {
           const bmn = Math.max(0, Math.min(127, freqToMidi(bassFreq)));
           const bvel = Math.max(1, Math.min(80, Math.round(P.bassVel * 64)));
-          midiNoteOn(bmn, bvel, S.midiChan, tFire);
-          midiNoteOff(bmn, S.midiChan, tFire + bassDur);
+          // In pitch-bend mode the bass shares the melody's channel and overlaps it,
+          // so it is sent without a bend of its own; in MPE mode it gets its own channel.
+          midiPlay(bassFreq, bvel, S.midiChan, tFire, bassDur, midiCfg.tuning === 'mpe');
         }
         vQueue.push({ idx, t: tFire, nh: bn.nh, nr: nr * 0.65, bass: true, vi: voiceIdx });
       }
@@ -1632,7 +2140,7 @@ function firePulse(idx, t, S, voiceIdx) {
 // random walk that is pulled back toward "home" (where the user left them);
 // occasional structural events change voices, metre, scale or rotation.
 const EVO_WALK = {
-  metricity: [0.1, 0.95], density: [0.3, 1], complexity: [0.35, 1],
+  metricity: [0.1, 0.95], tonality: [0.15, 0.95], density: [0.3, 1], complexity: [0.35, 1],
   synnefism: [0, 0.6], gate: [0.25, 1], swing: [0, 0.5],
   restCluster: [0, 0.5], echoProbability: [0, 0.4], droneLevel: [0, 1]
 };
@@ -1716,6 +2224,21 @@ function scheduler() {
     pTime += state.pulseDur;
     if (pIdx === 0) evolveTick();
   }
+  tanpuraTick();
+  if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
+    // (Re)join at the start of voice 1's next cycle so both metres share a downbeat
+    if (perc.pTime === null || perc.pTime < AC.currentTime - 0.2) {
+      const Q1 = state.indis.length || 1;
+      perc.pTime = pTime + ((Q1 - pIdx) % Q1) * state.pulseDur; perc.pIdx = 0;
+    }
+    while (perc.pTime < AC.currentTime + 0.15) {
+      const Qp = perc.indis.length, rank = perc.indis[perc.pIdx];
+      const sw = (perc.pIdx % 2 === 1) ? (P.swing || 0) * 0.33 * perc.pulseDur : 0;
+      percHit(Qp > 1 ? rank / (Qp - 1) : 1, rank === Qp - 1, perc.pTime + sw);
+      perc.pIdx = (perc.pIdx + 1) % Qp;
+      perc.pTime += perc.pulseDur;
+    }
+  } else if (perc.pTime !== null) perc.pTime = null;
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
@@ -1795,12 +2318,14 @@ function startEngine() {
   if (AC.state === 'suspended') AC.resume();
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
-  logVoiceSummary();
+  if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = AC.currentTime + 0.06; pIdx = 0;
+  perc.pTime = null;
   for (const ve of voiceExts) { ve.pTime = AC.currentTime + 0.06; ve.pIdx = 0; }
   scheduler();
   schedTick = setInterval(scheduler, 48);
   playing = true;
+  midiTuningSetup();
   if ((P.droneLevel || 0) > 0) startDrone();
 }
 function stopEngine() {
@@ -1830,17 +2355,21 @@ const P = {
   synnefism: 0,
   jitter: 0,
   bassVel: 0.5,
-  droneLevel: 0,
+  droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
+  stereoWidth: 0,
   evolve: 0,
+  percLevel: 0, percKit: 'basic', percStrat: [], percMetricity: 0.3, percDensity: 1,
+  percDrum: 1, percBlock: 1, percShaker: 1,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
   swing: 0, restCluster: 0,
   echoProbability: 0, complexity: 1.0,
   driftRate: 0, driftDepth: 0.5,
-  bpm: 72, scale: 'major', wave: 'triangle', volume: 0.5,
-  karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5
+  bpm: 72, scale: 'major', wave: 'triangle', volume: 0.5, level: 1,
+  karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
+  fmDepth: 2.5
   };
   const state = {
   indis: [], notes: [], pulseDur: 0.4,
@@ -1858,9 +2387,10 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
-    karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5
+    karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
+  fmDepth: 2.5
   };
 }
 function makeVoiceState() {
@@ -1887,6 +2417,8 @@ function rebuildVoiceState(ve) {
   vs.density = vp.density;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
+  vs.fmDepth = vp.fmDepth ?? 2.5;
+  updateVoiceGains();
   vs.karplusDecay = vp.karplusDecay ?? 0.98;
   vs.karplusBrightness = vp.karplusBrightness ?? 0.5;
   vs.karplusPluck = vp.karplusPluck ?? 0.5;
@@ -1919,7 +2451,8 @@ function captureState() {
   return {
     v1: JSON.parse(JSON.stringify(P)),
     v2: voiceExts[0] ? JSON.parse(JSON.stringify(voiceExts[0].params)) : null,
-    v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null
+    v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null,
+    toneEnv: toneEnv.bps.map(bp => [bp[0], bp[1]])
   };
 }
 
@@ -1927,6 +2460,8 @@ function applyState(snap) {
   if (!snap) return;
   const v1 = snap.v1 || snap;
   Object.assign(P, v1);
+  evoHome = null; // evolve wanders around the newly loaded values, not the old ones
+  setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
     Object.assign(voiceExts[0].params, snap.v2);
     rebuildVoiceState(voiceExts[0]);
@@ -1938,8 +2473,46 @@ function applyState(snap) {
   syncUI(); syncVoiceUI(); rebuildState();
 }
 
+// Show the fm depth slider only for wave = fm, and keep it in step with the value
+function syncFmUI(suffix, wave, depth) {
+  const box = document.getElementById('fc-' + suffix);
+  if (!box) return;
+  box.style.display = wave === 'fm' ? 'block' : 'none';
+  const d = depth ?? 2.5;
+  document.getElementById('sl-fmDepth-' + suffix).value = d;
+  document.getElementById('val-fmDepth-' + suffix).textContent = d.toFixed(2);
+}
+
+// Drone type, first string and jivari controls; the last two show only for tanpura
+const PERC_SLIDERS = [['percMetricity', 0.3], ['percDensity', 1], ['percDrum', 1], ['percBlock', 1], ['percShaker', 1]];
+// Kit selector, and the names of the three level sliders for the chosen kit
+const PERC_KIT_LABELS = {
+  basic: [['drum', 'Level of the low drum on the strongest pulse of the cycle.'],
+          ['block', 'Level of the wood block on strong pulses.'],
+          ['shaker', 'Level of the shaker on weak pulses.']],
+  tabla: [['bayan', 'Level of the low drum (bayan) on the strongest pulse of the cycle.'],
+          ['dayan', 'Level of the ringing high drum (dayan), tuned to Sa, on strong pulses and with the bayan on the strongest.'],
+          ['closed', 'Level of the dry closed strokes (te) on weak pulses.']],
+};
+function syncPercKitUI() {
+  const kit = PERC_KIT_LABELS[P.percKit] ? P.percKit : 'basic';
+  document.getElementById('percKit').value = kit;
+  ['percDrum', 'percBlock', 'percShaker'].forEach((id, i) => {
+    document.getElementById(id + '-l').textContent = PERC_KIT_LABELS[kit][i][0];
+    document.getElementById(id).dataset.tip = PERC_KIT_LABELS[kit][i][1];
+  });
+}
+function syncDroneUI() {
+  const type = P.droneType || 'pad';
+  document.getElementById('droneType').value = type;
+  document.getElementById('droneFirst').value = P.droneFirst || 'auto';
+  document.getElementById('droneJivari').value = P.droneJivari ?? 0.6;
+  document.getElementById('droneJivari-v').textContent = (P.droneJivari ?? 0.6).toFixed(2);
+  document.getElementById('drone-tanpura').style.display = type === 'tanpura' ? 'block' : 'none';
+}
+
 function syncUI() {
-  document.getElementById('strat').value = P.strat.join(' ');
+  setStratField('strat', P.strat);
   document.getElementById('metricity').value = P.metricity;
   document.getElementById('mv').textContent = P.metricity.toFixed(2);
   document.getElementById('density').value = P.density;
@@ -1957,6 +2530,7 @@ function syncUI() {
   document.getElementById('wave').value = P.wave;
   const kcPrim = document.getElementById('kc-primary');
   if (kcPrim) kcPrim.style.display = P.wave === 'karplus' ? 'block' : 'none';
+  syncFmUI('primary', P.wave, P.fmDepth);
   const skd = document.getElementById('sl-kDecay'); if (skd) { skd.value = P.karplusDecay??0.98; document.getElementById('val-kDecay').textContent = (P.karplusDecay??0.98).toFixed(3); }
   const skb = document.getElementById('sl-kBright'); if (skb) { skb.value = P.karplusBrightness??0.5; document.getElementById('val-kBright').textContent = (P.karplusBrightness??0.5).toFixed(2); }
   const skp = document.getElementById('sl-kPluck'); if (skp) { skp.value = P.karplusPluck??0.5; document.getElementById('val-kPluck').textContent = (P.karplusPluck??0.5).toFixed(2); }
@@ -1968,13 +2542,25 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  document.getElementById('level').value = P.level ?? 1;
+  document.getElementById('level-v').textContent = (P.level ?? 1).toFixed(2);
+  const pcEl = document.getElementById('percLevel');
+  if (pcEl) { pcEl.value = P.percLevel||0; document.getElementById('percLevel-v').textContent = (P.percLevel||0).toFixed(2); }
+  if (!Array.isArray(P.percStrat)) P.percStrat = [];
+  setStratField('percStrat', P.percStrat);
+  syncPercKitUI();
+  PERC_SLIDERS.forEach(([k, def]) => {
+    document.getElementById(k).value = P[k] ?? def;
+    document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(2);
+  });
   const evEl = document.getElementById('evolve');
   if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
-  [['echoLevel', 0.2, 2, ''], ['echoTime', 0.37, 2, ' s'], ['echoFeedback', 0.28, 2, '']].forEach(([k, def, dp, unit]) => {
+  [['echoLevel', 0.2, 2, ''], ['echoTime', 0.37, 2, ' s'], ['echoFeedback', 0.28, 2, ''], ['stereoWidth', 0, 2, '']].forEach(([k, def, dp, unit]) => {
     const el = document.getElementById(k); if (!el) return;
     el.value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
+  syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
@@ -2005,7 +2591,7 @@ function syncVoiceUI() {
     if (!vp) return;
     const g = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    g(pfx+'-strat', vp.strat.join(' '));
+    setStratField(pfx+'-strat', vp.strat);
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-scale', vp.scale);
@@ -2016,10 +2602,12 @@ function syncVoiceUI() {
     g(pfx+'-wave', vp.wave);
     const kcEl = document.getElementById(pfx === 'v2' ? 'kc-v2' : 'kc-v3');
     if (kcEl) kcEl.style.display = vp.wave === 'karplus' ? 'block' : 'none';
+    syncFmUI(pfx, vp.wave, vp.fmDepth);
     const vkd = document.getElementById('sl-kDecay-'+pfx); if (vkd) { vkd.value = vp.karplusDecay??0.98; document.getElementById('val-kDecay-'+pfx).textContent = (vp.karplusDecay??0.98).toFixed(3); }
     const vkb = document.getElementById('sl-kBright-'+pfx); if (vkb) { vkb.value = vp.karplusBrightness??0.5; document.getElementById('val-kBright-'+pfx).textContent = (vp.karplusBrightness??0.5).toFixed(2); }
     const vkp = document.getElementById('sl-kPluck-'+pfx); if (vkp) { vkp.value = vp.karplusPluck??0.5; document.getElementById('val-kPluck-'+pfx).textContent = (vp.karplusPluck??0.5).toFixed(2); }
     g(pfx+'-chan', vp.midiChan);
+    g(pfx+'-level', vp.level ?? 1); s(pfx+'-level-v', (vp.level ?? 1).toFixed(2));
     const enCb = document.getElementById(pfx+'-en');
     if (enCb) enCb.checked = vp.enabled;
     const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
@@ -2040,9 +2628,91 @@ function savePreset(idx) {
   }
 }
 
-function loadPreset(idx) {
+// ── RECALL LOCKS ─────────────────────────────────────────────
+// Groups a preset recall leaves alone (after the locks in ImWeb). A setup
+// choice kept in localStorage, not part of any preset.
+const recallKeep = (() => {
+  const k = { tempo: false, levels: false, voices: false };
+  try { Object.assign(k, JSON.parse(localStorage.getItem('barlowgen_keep') || '{}')); } catch (e) {}
+  return k;
+})();
+
+// A copy of a preset snapshot without the locked groups. Every way of applying
+// a preset goes through this: load, fade, the A/B morph and the unsaved mark.
+// A new one must too. Session files do not: they restore everything.
+function stripLocked(snap) {
+  if (!snap) return snap;
+  const out = { v1: Object.assign({}, snap.v1 || snap), v2: snap.v2, v3: snap.v3, toneEnv: snap.toneEnv };
+  if (recallKeep.tempo) delete out.v1.bpm;
+  if (recallKeep.levels) {
+    delete out.v1.volume; delete out.v1.level;
+    if (out.v2) { out.v2 = Object.assign({}, out.v2); delete out.v2.level; }
+    if (out.v3) { out.v3 = Object.assign({}, out.v3); delete out.v3.level; }
+  }
+  if (recallKeep.voices) { out.v2 = null; out.v3 = null; }
+  return out;
+}
+
+// ── PRESET FADE ──────────────────────────────────────────────
+// Recalling a preset can glide instead of jump (after the states in ImWeb):
+// the fade starts from whatever is sounding now, not from a stored preset,
+// follows a smooth ease-in/ease-out curve, and a new recall during a fade
+// starts again from the live values. The time is a setup choice kept in
+// localStorage, not part of any preset. 0 = switch at once.
+let presetFadeSecs = (() => {
+  try { return Math.max(0, Math.min(120, +localStorage.getItem('barlowgen_fade') || 0)); } catch (e) { return 0; }
+})();
+let presetFade = null; // interval id while a fade is running
+
+function cancelPresetFade() {
+  if (presetFade) { clearInterval(presetFade); presetFade = null; }
+  fadeSnaps = null;
+}
+
+// A control you take hold of during a fade is yours: the fade lets go of that
+// one parameter and carries on with the rest. Without this the fade would pull
+// a slider back every 50 ms while you move it.
+let fadeSnaps = null; // { from, target }: private copies the running fade blends between
+function releaseFromFade(scope, key) {
+  if (!fadeSnaps) return;
+  for (const snap of [fadeSnaps.from, fadeSnaps.target]) {
+    if (snap && snap[scope]) delete snap[scope][key];
+  }
+}
+['input', 'change'].forEach(type => document.addEventListener(type, e => {
+  const el = e.target;
+  if (!fadeSnaps || !el || !el.id) return;
+  const key = (el.dataset && el.dataset.param) || el.id;
+  if (fadeSnaps.target.v1 && key in fadeSnaps.target.v1) { releaseFromFade('v1', key); return; }
+  const m = /^v([23])-(.+)$/.exec(el.id);
+  if (m) releaseFromFade('v' + m[1], { chan: 'midiChan', en: 'enabled' }[m[2]] || m[2]);
+}, true));
+
+// MIDI soft pickup: after a preset is recalled, a mapped hardware fader is in
+// the wrong place. Its messages are ignored until it reaches the current value,
+// so touching it does not make the sound jump. (After ImWeb.)
+const midiPickup = {};
+
+function startPresetFade(target) {
+  if (morphTween) { clearInterval(morphTween); morphTween = null; }
+  const snaps = { from: captureState(), target: JSON.parse(JSON.stringify(target)) };
+  if (!snaps.target.v1) snaps.target = { v1: snaps.target }; // very old presets are a bare parameter list
+  const started = performance.now(), ms = presetFadeSecs * 1000;
+  presetFade = setInterval(() => {
+    const x = Math.min(1, (performance.now() - started) / ms);
+    if (x >= 1) { cancelPresetFade(); applyState(snaps.target); return; } // land on the preset, minus what was grabbed
+    applyMorphBetween(snaps.from, snaps.target, x * x * (3 - 2 * x));
+  }, 50);
+  fadeSnaps = snaps;
+}
+
+function loadPreset(idx, snap) {
   if (!presets[idx] || !presets[idx].data) return;
-  applyState(presets[idx].data);
+  cancelPresetFade();
+  const target = stripLocked(presets[idx].data);
+  if (presetFadeSecs > 0 && !snap) startPresetFade(target);
+  else applyState(target);
+  Object.values(ccMap).forEach(name => { midiPickup[name] = true; });
   activeIdx = idx;
   renderPresets();
   const titleEl = document.getElementById('sb-title');
@@ -2055,14 +2725,22 @@ function loadPreset(idx) {
 
 function applyMorph(t) {
   if (activeIdx < 0 || morphBIdx < 0) return;
-  const a = presets[activeIdx] && presets[activeIdx].data;
-  const b = presets[morphBIdx] && presets[morphBIdx].data;
+  cancelPresetFade(); // the A/B fader takes over from a running preset fade
+  applyMorphBetween(stripLocked(presets[activeIdx] && presets[activeIdx].data),
+                    stripLocked(presets[morphBIdx] && presets[morphBIdx].data), t);
+}
+
+// Blend between two snapshots (as made by captureState): numbers interpolate,
+// choices such as scale, tonic and instrument switch at the midpoint.
+function applyMorphBetween(a, b, t) {
   if (!a || !b) return;
-  const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','droneLevel','echoLevel','echoTime','echoFeedback','swing','restCluster','echoProbability',
+  // The envelope has no fixed number of points, so it switches at the midpoint
+  setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
+  const NUMERIC = ['metricity','tonality','density','bpm','volume','level',
+    'gate','jitter','bassVel','percLevel','percMetricity','percDensity','percDrum','percBlock','percShaker','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
-  const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
+  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst','percStrat','percKit'];
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
@@ -2070,7 +2748,7 @@ function applyMorph(t) {
   rebuildState();
   const VOICE_NUMERIC = [
     'metricity','tonality','density','gate','gateMin','gateMax',
-    'octave','ambitus','velocityMin','velocityMax'
+    'octave','ambitus','velocityMin','velocityMax','level'
   ];
   const VOICE_DISCRETE = ['scale','tonic','wave','midiChan','enabled'];
   [0, 1].forEach(vi => {
@@ -2107,6 +2785,82 @@ function startTimedMorph(durationSecs) {
   }, 50);
 }
 
+// Name a preset in place: a small text field appears above the slot.
+// Enter or tapping elsewhere keeps the name, Escape cancels. (A browser
+// prompt() was used before; it is suppressed in some embedded views.)
+function renamePreset(i) {
+  const old = document.getElementById('preset-rename');
+  if (old) old.remove();
+  // Look the slot up afresh: the first click of a double-click loads the preset,
+  // which redraws the slots, so the element that received the click is gone.
+  const slot = document.querySelectorAll('.pslot')[i];
+  if (!slot) return;
+  const r = slot.getBoundingClientRect();
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.id = 'preset-rename'; inp.maxLength = 24;
+  inp.value = presets[i].name || '';
+  inp.placeholder = 'name for preset ' + (i + 1);
+  inp.spellcheck = false;
+  Object.assign(inp.style, {
+    position: 'fixed', zIndex: '600', width: '170px',
+    left: Math.max(6, Math.min(window.innerWidth - 176, r.left)) + 'px',
+    top: (r.top - 32) + 'px',
+    border: '1px solid rgba(232,200,64,0.6)', background: 'rgba(8,8,18,0.98)'
+  });
+  let done = false;
+  const finish = keep => {
+    if (done) return;
+    done = true;
+    if (keep) { presets[i].name = inp.value.trim(); savePresets(); }
+    inp.remove();
+    renderPresets();
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation(); // typing r, l or v here must not trigger the shortcuts
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  });
+  inp.addEventListener('blur', () => finish(true));
+  document.body.appendChild(inp);
+  inp.focus(); inp.select();
+}
+
+// Touch-friendly way to choose the morph target: tap B, then a slot
+let pickB = false;
+function setPickB(on) {
+  pickB = on;
+  const b = document.getElementById('p-setb');
+  if (!b) return;
+  b.style.color = on ? '#e040e0' : '#404070';
+  b.style.borderColor = on ? 'rgba(200,60,200,0.6)' : 'rgba(60,60,100,0.4)';
+}
+
+// Has the live sound moved away from the active preset? Compared by value
+// (after ImWeb) instead of with an "edited" flag, which every code path that
+// loads, saves or imports would have to remember to clear. Only keys the stored
+// preset has are compared, so presets saved before a parameter existed do not
+// read as changed.
+function liveIsUnsaved() {
+  if (presetFade || activeIdx < 0) return false; // mid-fade: on the way to a stored preset
+  const stored = stripLocked(presets[activeIdx] && presets[activeIdx].data); // locked groups are not the preset's business
+  if (!stored) return false;
+  const live = captureState();
+  const same = (a, b) => (typeof a === 'number' && typeof b === 'number')
+    ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+  const part = (st, lv) => {
+    if (!st || !lv) return false;
+    for (const k in st) if (!same(st[k], lv[k])) return true;
+    return false;
+  };
+  if (part(stored.v1 || stored, live.v1) || part(stored.v2, live.v2) || part(stored.v3, live.v3)) return true;
+  return !!stored.toneEnv && !same(stored.toneEnv, live.toneEnv);
+}
+function updateUnsavedMark() {
+  const unsaved = liveIsUnsaved();
+  document.querySelectorAll('.pslot').forEach((el, i) => el.classList.toggle('unsaved', unsaved && i === activeIdx));
+}
+setInterval(updateUnsavedMark, 400);
+
 function renderPresets() {
   const wrap = document.getElementById('pslots-wrap');
   if (!wrap) return;
@@ -2118,7 +2872,8 @@ function renderPresets() {
     const name = (p.name && !/^P\d+$/.test(p.name)) ? p.name : '';
     slot.title = name || String(i + 1);
     slot.addEventListener('click', e => {
-      if (e.shiftKey) {
+      if (e.shiftKey || pickB) {
+        setPickB(false);
         morphBIdx = i;
         renderPresets();
         document.getElementById('morph-row').classList.remove('hidden');
@@ -2130,10 +2885,17 @@ function renderPresets() {
       e.preventDefault();
       savePreset(i);
     });
-    slot.addEventListener('dblclick', () => {
-      const n = prompt('Preset name:', p.name);
-      if (n) { p.name = n; savePresets(); renderPresets(); }
+    // Touch: long-press saves, since there is no right-click
+    let press = null;
+    slot.addEventListener('touchstart', () => {
+      press = setTimeout(() => { press = 'saved'; savePreset(i); }, 550);
+    }, { passive: true });
+    slot.addEventListener('touchmove', () => { if (press !== 'saved') clearTimeout(press); }, { passive: true });
+    slot.addEventListener('touchend', e => {
+      if (press === 'saved') e.preventDefault(); else clearTimeout(press);
+      press = null;
     });
+    slot.addEventListener('dblclick', () => renamePreset(i));
     wrap.appendChild(slot);
   });
 }
@@ -2157,7 +2919,13 @@ function onMidiMessage(e) {
       const el = document.getElementById(pName);
       const min = el ? parseFloat(el.min) : 0;
       const max = el ? parseFloat(el.max) : 1;
-      P[pName] = min + (data[2] / 127) * (max - min);
+      const val = min + (data[2] / 127) * (max - min);
+      if (midiPickup[pName]) {
+        if (Math.abs(val - P[pName]) > (max - min) * 0.04) return; // fader has not reached the value yet
+        delete midiPickup[pName];
+      }
+      releaseFromFade('v1', pName);
+      P[pName] = val;
       syncUI();
       rebuildState();
     }
@@ -2180,6 +2948,60 @@ function populateMidiDevices() {
   // Wire MIDI inputs for CC learn
   for (const input of midiAccess.inputs.values()) {
     input.onmidimessage = onMidiMessage;
+  }
+}
+
+// Send one note with its tuning. `freq` is the exact pitch; the note number is
+// the nearest semitone and, unless tuning is off, a pitch bend carries the rest.
+function midiPlay(freq, vel, chan, t, dur, allowBend) {
+  if (!midiOut) return;
+  const exact = 69 + 12 * Math.log2(freq / 440);
+  const note = Math.round(exact);
+  if (note < 0 || note > 127) return;
+  let ch = chan;
+  const mode = midiCfg.tuning;
+  if (mode === 'mpe') ch = mpeChannel(t, dur);
+  if (mode !== 'off' && allowBend !== false) {
+    const range = mode === 'mpe' ? MPE_BEND_RANGE : midiCfg.bendRange;
+    const bend = Math.max(0, Math.min(16383, Math.round(8192 + (exact - note) / range * 8192)));
+    // Same timestamp as the note-on and sent first, so it arrives first
+    midiOut.send([0xE0 | ((ch - 1) & 0xF), bend & 0x7F, (bend >> 7) & 0x7F], t * 1000 + midi.perfOffset);
+  }
+  midiNoteOn(note, vel, ch, t);
+  midiNoteOff(note, ch, t + dur);
+}
+
+// MPE: the member channel that has been silent longest
+function mpeChannel(t, dur) {
+  let best = 2;
+  for (let c = 3; c <= 16; c++) if (mpeBusy[c] < mpeBusy[best]) best = c;
+  mpeBusy[best] = t + dur + 0.3;
+  return best;
+}
+
+function midiRPN(ch, msb, lsb, value) {
+  const status = 0xB0 | ((ch - 1) & 0xF);
+  [[101, msb], [100, lsb], [6, value], [38, 0], [101, 127], [100, 127]]
+    .forEach(([cc, v]) => midiOut.send([status, cc, v]));
+}
+
+// Tell the synth what to expect: centre every channel's bend, then either set the
+// bend range on the voice channels, or declare an MPE lower zone (master 1, members 2-16).
+let mpeDeclared = false;
+function midiTuningSetup() {
+  if (!midiOut) return;
+  for (let c = 1; c <= 16; c++) midiOut.send([0xE0 | (c - 1), 0, 64]);
+  mpeBusy.fill(0);
+  if (midiCfg.tuning === 'mpe') {
+    midiRPN(1, 0, 6, 15);
+    for (let c = 2; c <= 16; c++) midiRPN(c, 0, 0, MPE_BEND_RANGE);
+    mpeDeclared = true;
+    return;
+  }
+  if (mpeDeclared) { midiRPN(1, 0, 6, 0); mpeDeclared = false; } // switch the MPE zone off again
+  if (midiCfg.tuning === 'bend') {
+    const chans = new Set([P.midiChan, voiceExts[0].params.midiChan, voiceExts[1].params.midiChan]);
+    chans.forEach(c => midiRPN(c, 0, 0, midiCfg.bendRange));
   }
 }
 
@@ -2240,7 +3062,7 @@ function detachSec(name) {
 
   const dhdr = document.createElement('div');
   dhdr.className = 'detached-hdr';
-  dhdr.onmousedown = (e) => startDrag(e, dp);
+  dhdr.onpointerdown = (e) => startDrag(e, dp);
   dhdr.innerHTML = `<span>${title}</span><span class="detached-close" onclick="reattachSec('${name}')">&times;</span>`;
 
   // move the actual body element into the float; make it visible
@@ -2290,18 +3112,24 @@ function startDrag(e, el) {
   el.style.right = 'auto';
   dragOffX = e.clientX - el.offsetLeft;
   dragOffY = e.clientY - el.offsetTop;
-  document.addEventListener('mousemove', onDrag);
-  document.addEventListener('mouseup', stopDrag);
+  // Pointer events: mouse, finger and pen all drag
+  document.addEventListener('pointermove', onDrag);
+  document.addEventListener('pointerup', stopDrag);
+  document.addEventListener('pointercancel', stopDrag);
 }
 function onDrag(e) {
   if (!dragObj) return;
-  dragObj.style.left = (e.clientX - dragOffX) + 'px';
-  dragObj.style.top = (e.clientY - dragOffY) + 'px';
+  // Keep the header on screen so the panel can always be grabbed again
+  const x = Math.max(40 - dragObj.offsetWidth, Math.min(window.innerWidth - 40, e.clientX - dragOffX));
+  const y = Math.max(0, Math.min(window.innerHeight - 30, e.clientY - dragOffY));
+  dragObj.style.left = x + 'px';
+  dragObj.style.top = y + 'px';
 }
 function stopDrag() {
   dragObj = null;
-  document.removeEventListener('mousemove', onDrag);
-  document.removeEventListener('mouseup', stopDrag);
+  document.removeEventListener('pointermove', onDrag);
+  document.removeEventListener('pointerup', stopDrag);
+  document.removeEventListener('pointercancel', stopDrag);
 }
 
 const scoreAuto = {
@@ -2317,9 +3145,24 @@ const scoreAuto = {
 
 // Tonality envelope — draggable breakpoints over one loop cycle (pos 0–1)
 const toneEnv = {
-  bps: [[0, 0.7], [1, 0.7]],  // [loopPos, tonality] pairs, always sorted by pos
+  bps: [[0, 0.5], [1, 0.5]],  // [loopPos, factor/2] pairs sorted by pos; 0.5 = slider value unchanged
   _drag: null                  // index of bp being dragged
 };
+
+// Replace the tonality envelope from saved data (preset, morph, session).
+// Anything that is not a usable list of [pos, value] pairs is ignored, so
+// data saved before the envelope was stored leaves the current one alone.
+function setToneEnv(raw) {
+  if (!Array.isArray(raw)) return false;
+  const bps = raw
+    .filter(bp => Array.isArray(bp) && isFinite(bp[0]) && isFinite(bp[1]))
+    .map(bp => [Math.max(0, Math.min(1, +bp[0])), Math.max(0, Math.min(1, +bp[1]))])
+    .sort((a, b) => a[0] - b[0]);
+  if (bps.length < 2) return false;
+  toneEnv.bps = bps;
+  toneEnv._drag = null;
+  return true;
+}
 
 function parseBreakpoints(str) {
   if (!str || !str.trim()) return [];
@@ -2382,6 +3225,7 @@ function rebuildState() {
   // pulseDur: bpm controls top-level beat; inner factors set subdivision
   const innerQ = s.slice(1).reduce((a, b) => a * b, 1) || 1;
   state.pulseDur = 60 / (P.bpm * innerQ);
+  rebuildPerc();
   state.metricity = P.metricity;
   state.tonality = P.tonality;
   state.density = P.density;
@@ -2396,6 +3240,7 @@ function rebuildState() {
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
   state.velocityDepth = P.velocityDepth;
+  state.fmDepth = P.fmDepth ?? 2.5;
   state.karplusDecay = P.karplusDecay ?? 0.98;
   state.karplusBrightness = P.karplusBrightness ?? 0.5;
   state.karplusPluck = P.karplusPluck ?? 0.5;
@@ -2404,6 +3249,7 @@ function rebuildState() {
   if (master && !audioMuted) master.gain.value = P.volume;
   if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
   updateDrone();
+  updateVoiceGains();
   updateEcho();
   updateStatus();
 }
@@ -2416,15 +3262,25 @@ rebuildState();
 
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
-let W, H, CX, CY;
+let STATE_H = 30; // height of the state bar, measured in resize()
+let W, H, CX, CY, FREE_W; // FREE_W = canvas width not covered by the right-hand panel
 
 function resize() {
   W = cv.width = window.innerWidth;
   H = cv.height = window.innerHeight;
-  CX = W / 2; CY = H / 2;
+  const stateBarEl = document.getElementById('state-bar');
+  if (stateBarEl) STATE_H = stateBarEl.offsetHeight || 30;
+  // Centre on the area left of the panel, not on the whole window
+  // On phones the panel is a drawer that overlays the canvas, so it takes no width
+  const panelEl = document.getElementById('panel');
+  const drawer = window.matchMedia('(max-width: 600px)').matches;
+  FREE_W = Math.max(200, W - (panelEl && !drawer ? panelEl.offsetWidth : 0));
+  CX = FREE_W / 2; CY = H / 2;
 }
 window.addEventListener('resize', resize);
 resize();
+// Narrow screens start with the panel closed (see the max-width media query).
+document.body.classList.add('panel-hidden');
 
 // Color: harmonicity nh=0 → amber/gold, nh=1 → cool blue
 function hcolor(nh, alpha, hoff, hdir) {
@@ -2434,7 +3290,7 @@ function hcolor(nh, alpha, hoff, hdir) {
   return `hsla(${hue},${sat}%,${lit}%,${(alpha).toFixed(3)})`;
 }
 
-function ringR() { return Math.min(W, H) * 0.30; }
+function ringR() { return Math.min(FREE_W, H) * 0.30; }
 const VOICE_RING_SCALES = [1.0, 0.73, 0.50]; // radii as fraction of ringR()
 const VOICE_HUE_OFFSETS = [0, 100, -80];     // V1 amber-blue, V2 green-magenta, V3 red-teal
 
@@ -2820,7 +3676,7 @@ function randomizeRhythm() {
 
 function randomizeHarmony() {
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
-  const TONICS = ['A','Bb','B','C','C#','D','Eb','E','F','F#','G','Ab'];
+  const TONICS = Object.keys(TONICMAP); // the same spellings the tonic dropdown uses
   P.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
   P.tonic = TONICS[Math.floor(Math.random() * TONICS.length)];
   P.tonality = 0.20 + Math.random() * 0.75;
@@ -2830,8 +3686,10 @@ function randomizeHarmony() {
 }
 
 function randomizeTimbre() {
-  const WAVES = ['triangle','triangle','sine','saw'];
-  P.wave = WAVES[Math.floor(Math.random() * WAVES.length)];
+  // Only shuffle between the basic waveforms; a chosen instrument (karplus,
+  // handpan, piano ...) is the user's choice and is left alone.
+  const WAVES = ['triangle','triangle','sine','sawtooth'];
+  if (WAVES.includes(P.wave)) P.wave = WAVES[Math.floor(Math.random() * WAVES.length)];
   const gMin = 0.08 + Math.random() * 0.27;
   const gMax = gMin + 0.3 + Math.random() * 0.55;
   P.gateMin = gMin; P.gateMax = Math.min(gMax, 0.98);
@@ -2957,7 +3815,7 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
       // V1: audio mute only (no enable checkbox)
       voiceMuted[0] = !voiceMuted[0];
       dot.classList.toggle('muted', voiceMuted[0]);
-      if (v1Gain) v1Gain.gain.setTargetAtTime(voiceMuted[0] ? 0 : 1.0, AC.currentTime, 0.02);
+      updateVoiceGains();
     } else {
       // V2/V3: toggle voice enable
       const ve = voiceExts[i - 1];
@@ -2970,9 +3828,40 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
   });
 });
 
+// Accepts "3 2 2", "3x2x2", "3×2×2" or "3,2,2": anything that is not a digit separates
 function parseStrat(s) {
-  return s.trim().split(/\s+/).map(Number)
+  return s.split(/[^0-9]+/).filter(Boolean).map(Number)
     .filter(n => Number.isFinite(n) && n >= 2 && Number.isInteger(n));
+}
+// Write a stratification into its text field, unless the user is typing in it:
+// syncUI() runs from evolve, morph, score and MIDI and would wipe the half-typed entry.
+function setStratField(id, strat) {
+  const el = document.getElementById(id);
+  if (el && !el.dataset.editing) el.value = strat.join(' ');
+}
+// Shared by the three stratification fields. get() returns the current strat,
+// apply(s) takes a valid new one. An entry that cannot be used is put back and
+// the field flashes red, instead of staying on screen while the old metre plays.
+function wireStratField(id, get, apply, emptyOk) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { el.dataset.editing = '1'; });
+  const commit = () => {
+    if (!el.dataset.editing) return;
+    delete el.dataset.editing;
+    const s = parseStrat(el.value);
+    if (emptyOk && !el.value.trim()) {
+      apply([]);
+    } else if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
+      apply(s);
+    } else {
+      el.style.borderColor = 'rgba(220,70,70,0.9)';
+      setTimeout(() => { el.style.borderColor = ''; }, 900);
+    }
+    el.value = get().join(' ');
+  };
+  el.addEventListener('change', commit);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); el.blur(); } });
 }
 
 function updateStatus() {
@@ -2986,12 +3875,9 @@ function updateStatus() {
   if (sbb) sbb.textContent = Math.round(P.bpm) + ' bpm';
 }
 
-document.getElementById('strat').addEventListener('change', e => {
-  const s = parseStrat(e.target.value);
-  if (s.length && s.reduce((a,b)=>a*b,1) <= 64) {
-    P.strat = s; rebuildState();
-    if (playing) { stopEngine(); startEngine(); }
-  }
+wireStratField('strat', () => P.strat, s => {
+  P.strat = s; rebuildState();
+  if (playing) { stopEngine(); startEngine(); }
 });
 
 document.getElementById('metricity').addEventListener('input', e => {
@@ -3046,6 +3932,16 @@ document.getElementById('ambitus').addEventListener('input', e => {
 document.getElementById('wave').addEventListener('change', e => {
   P.wave = e.target.value; state.wave = P.wave;
   document.getElementById('kc-primary').style.display = P.wave === 'karplus' ? 'block' : 'none';
+  syncFmUI('primary', P.wave, P.fmDepth);
+});
+document.getElementById('level').addEventListener('input', function() {
+  P.level = parseFloat(this.value);
+  document.getElementById('level-v').textContent = P.level.toFixed(2);
+  updateVoiceGains();
+});
+document.getElementById('sl-fmDepth-primary').addEventListener('input', function() {
+  P.fmDepth = parseFloat(this.value); state.fmDepth = P.fmDepth;
+  document.getElementById('val-fmDepth-primary').textContent = P.fmDepth.toFixed(2);
 });
 document.getElementById('sl-kDecay').addEventListener('input', function() {
   P.karplusDecay = parseFloat(this.value); state.karplusDecay = P.karplusDecay;
@@ -3077,17 +3973,37 @@ document.getElementById('bassVel').addEventListener('input', e => {
   P.bassVel = +e.target.value;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
 });
+document.getElementById('percLevel').addEventListener('input', e => {
+  P.percLevel = +e.target.value;
+  document.getElementById('percLevel-v').textContent = P.percLevel.toFixed(2);
+});
+PERC_SLIDERS.forEach(([k]) => {
+  document.getElementById(k).addEventListener('input', e => {
+    P[k] = +e.target.value;
+    document.getElementById(k + '-v').textContent = P[k].toFixed(2);
+  });
+});
+document.getElementById('percKit').addEventListener('change', e => { P.percKit = e.target.value; syncPercKitUI(); });
+wireStratField('percStrat', () => P.percStrat || [], s => { P.percStrat = s; rebuildPerc(); }, true);
 document.getElementById('evolve').addEventListener('input', e => {
   P.evolve = +e.target.value;
   document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
   if (P.evolve <= 0) evoHome = null;
 });
-[['echoLevel', ''], ['echoTime', ' s'], ['echoFeedback', '']].forEach(([k, unit]) => {
+[['echoLevel', ''], ['echoTime', ' s'], ['echoFeedback', ''], ['stereoWidth', '']].forEach(([k, unit]) => {
   document.getElementById(k).addEventListener('input', e => {
     P[k] = +e.target.value;
     document.getElementById(k + '-v').textContent = P[k].toFixed(2) + unit;
     updateEcho();
   });
+});
+document.getElementById('droneType').addEventListener('change', e => {
+  P.droneType = e.target.value; syncDroneUI(); updateDrone();
+});
+document.getElementById('droneFirst').addEventListener('change', e => { P.droneFirst = e.target.value; });
+document.getElementById('droneJivari').addEventListener('input', e => {
+  P.droneJivari = +e.target.value;
+  document.getElementById('droneJivari-v').textContent = P.droneJivari.toFixed(2);
 });
 document.getElementById('droneLevel').addEventListener('input', e => {
   P.droneLevel = +e.target.value;
@@ -3096,8 +4012,27 @@ document.getElementById('droneLevel').addEventListener('input', e => {
   updateDrone();
 });
 
+function syncMidiTuningUI() {
+  document.getElementById('midi-tuning').value = midiCfg.tuning;
+  document.getElementById('midi-bend-range').value = midiCfg.bendRange;
+  document.getElementById('midi-bend-v').textContent = midiCfg.bendRange + ' st';
+  document.getElementById('midi-bend-row').style.display = midiCfg.tuning === 'bend' ? '' : 'none';
+}
+function saveMidiCfg() {
+  try { localStorage.setItem('barlowgen_midi', JSON.stringify(midiCfg)); } catch (e) {}
+}
+document.getElementById('midi-tuning').addEventListener('change', e => {
+  midiCfg.tuning = e.target.value;
+  saveMidiCfg(); syncMidiTuningUI(); midiTuningSetup();
+});
+document.getElementById('midi-bend-range').addEventListener('input', e => {
+  midiCfg.bendRange = +e.target.value;
+  saveMidiCfg(); syncMidiTuningUI(); midiTuningSetup();
+});
+syncMidiTuningUI();
 document.getElementById('midi-dev').addEventListener('change', e => {
   midiOut = midiAccess ? midiAccess.outputs.get(e.target.value) || null : null;
+  midiTuningSetup();
 });
 document.getElementById('midi-chan').addEventListener('change', e => {
   P.midiChan = +e.target.value;
@@ -3193,6 +4128,20 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     document.getElementById('driftDepth-v').textContent = P.driftDepth.toFixed(2);
   });
 
+[['keep-tempo', 'tempo'], ['keep-levels', 'levels'], ['keep-voices', 'voices']].forEach(([id, key]) => {
+  const box = document.getElementById(id);
+  box.checked = !!recallKeep[key];
+  box.addEventListener('change', () => {
+    recallKeep[key] = box.checked;
+    try { localStorage.setItem('barlowgen_keep', JSON.stringify(recallKeep)); } catch (err) {}
+  });
+});
+document.getElementById('preset-fade').value = presetFadeSecs;
+document.getElementById('preset-fade').addEventListener('input', e => {
+  presetFadeSecs = Math.max(0, Math.min(120, +e.target.value || 0));
+  try { localStorage.setItem('barlowgen_fade', String(presetFadeSecs)); } catch (err) {}
+});
+document.getElementById('p-setb').addEventListener('click', () => setPickB(!pickB));
 document.getElementById('p-add').addEventListener('click', () => {
   presets.push({ name: '', data: null });
   savePresets();
@@ -3247,10 +4196,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
     if (dot) dot.classList.toggle('muted', !ve.params.enabled);
   });
-  document.getElementById(pfx+'-strat').addEventListener('change', e => {
-    const s = e.target.value.trim().split(/\s+/).map(Number).filter(n => n >= 2);
-    if (s.length) { ve.params.strat = s; rebuildVoiceState(ve); }
-  });
+  wireStratField(pfx+'-strat', () => ve.params.strat, s => { ve.params.strat = s; rebuildVoiceState(ve); });
   document.getElementById(pfx+'-metricity').addEventListener('input', e => {
     ve.params.metricity = +e.target.value;
     ve.state.metricity = ve.params.metricity;
@@ -3296,10 +4242,20 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.wave = e.target.value; ve.state.wave = e.target.value;
     const kcId = vi === 0 ? 'kc-v2' : 'kc-v3';
     document.getElementById(kcId).style.display = ve.params.wave === 'karplus' ? 'block' : 'none';
+    syncFmUI(pfx, ve.params.wave, ve.params.fmDepth);
   });
   document.getElementById(pfx+'-chan').addEventListener('change', e => {
     ve.params.midiChan = +e.target.value;
     ve.state.midiChan = ve.params.midiChan;
+  });
+  document.getElementById(pfx+'-level').addEventListener('input', function() {
+    ve.params.level = parseFloat(this.value);
+    document.getElementById(pfx+'-level-v').textContent = ve.params.level.toFixed(2);
+    updateVoiceGains();
+  });
+  document.getElementById('sl-fmDepth-'+pfx).addEventListener('input', function() {
+    ve.params.fmDepth = parseFloat(this.value); ve.state.fmDepth = ve.params.fmDepth;
+    document.getElementById('val-fmDepth-'+pfx).textContent = ve.params.fmDepth.toFixed(2);
   });
   document.getElementById('sl-kDecay-'+pfx).addEventListener('input', function() {
     ve.params.karplusDecay = parseFloat(this.value); ve.state.karplusDecay = ve.params.karplusDecay;
@@ -3364,10 +4320,12 @@ function drawScoreTimeline() {
   let totalDur = 30;
   parsed.forEach(p => p.bps.forEach(([t]) => { if (t > totalDur) totalDur = t; }));
 
-  const barW = W * 0.55;
+  // Centred under the ring, with a 12 px margin to the window edge and to the panel
+  const barW = Math.max(120, Math.min(W * 0.55, FREE_W - 24));
   const barX = CX - barW * 0.5;
   const barH = 36;
-  const barY = H - 44;
+  // above the state bar, and above the keyboard overlay (36px) when it is shown
+  const barY = H - 44 - STATE_H - (kbVisible ? 36 : 0);
 
   cx.fillStyle = 'rgba(10,10,14,0.82)';
   cx.fillRect(barX, barY, barW, barH);
@@ -3445,6 +4403,13 @@ function drawToneEnv() {
     cc.beginPath(); cc.moveTo(0, gy); cc.lineTo(cW, gy); cc.stroke();
   }
 
+  // Neutral line: at mid-height the envelope leaves the slider value unchanged
+  cc.strokeStyle = '#2a2a44';
+  cc.lineWidth = 1;
+  cc.setLineDash([3, 3]);
+  cc.beginPath(); cc.moveTo(0, cH / 2); cc.lineTo(cW, cH / 2); cc.stroke();
+  cc.setLineDash([]);
+
   // Envelope line
   const bps = toneEnv.bps;
   if (bps.length > 1) {
@@ -3493,15 +4458,17 @@ function initKeyboard() {
     wkBefore[n] = wc;
     if (WHITE_PC.has(n % 12)) wc++;
   }
-  const TOTAL_WHITE = wc; // 38 (A0–C6)
+  const TOTAL_WHITE = wc; // 64 white keys, C0–C9
 
   // Create overlay canvas
   const cv = document.createElement('canvas');
   cv.id = 'kb-cv';
   cv.height = WH;
   Object.assign(cv.style, {
-    position: 'fixed', bottom: '0', left: '0',
-    width: '100%', height: WH + 'px',
+    // top:'auto' is required: the global `canvas { top: 0 }` rule would win otherwise.
+    // Sits above the state bar and stops at the right-hand panel.
+    position: 'fixed', top: 'auto', bottom: 'var(--state-h)', left: '0',
+    width: 'calc(100% - var(--panel-w))', height: WH + 'px',
     zIndex: '15', pointerEvents: 'none',
     display: kbVisible ? 'block' : 'none'
   });
@@ -3669,7 +4636,8 @@ function saveSession() {
     v3: Object.assign({}, voiceExts[1].params),
     presets: presets.map(p => Object.assign({}, p)),
     score: scoreData,
-    scaleLock: scaleLock
+    scaleLock: scaleLock,
+    toneEnv: toneEnv.bps
   };
   const blob = new Blob([JSON.stringify(session, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
@@ -3710,6 +4678,7 @@ function loadSession(file) {
         if (el) el.value = val;
       });
     }
+    setToneEnv(data.toneEnv);
     scaleLock = data.scaleLock ?? false;
     document.querySelectorAll('.scale-lock-btn').forEach(b => {
       b.classList.toggle('locked', scaleLock);
@@ -3753,7 +4722,7 @@ function importPreset() {
           data.presets.forEach(p => presets.push(p));
           savePresets();
           renderPresets();
-          loadPreset(0);
+          loadPreset(0, true);
         } else {
           alert('Not a valid Barlowgen presets file.');
         }
@@ -3877,9 +4846,9 @@ document.addEventListener('DOMContentLoaded', () => {
         y: Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height))
       };
     };
-    const nearBpIdx = (nx) => {
+    const nearBpIdx = (nx, px) => {
       const r = teCv.getBoundingClientRect();
-      const thresh = 10 / r.width;
+      const thresh = (px || 10) / r.width;
       let idx = -1, best = Infinity;
       toneEnv.bps.forEach((bp, i) => {
         const d = Math.abs(bp[0] - nx);
@@ -3888,12 +4857,26 @@ document.addEventListener('DOMContentLoaded', () => {
       return idx;
     };
 
-    teCv.addEventListener('mousedown', e => {
+    // Pointer events cover mouse, finger and pen. The canvas has touch-action:none
+    // so a finger drags a point instead of scrolling the panel.
+    let teTouch = false, tePress = null, teDownX = 0, teDownY = 0;
+    teCv.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      teTouch = e.pointerType === 'touch';
+      try { teCv.setPointerCapture(e.pointerId); } catch (err) {}
       const n = toNorm(e);
-      const i = nearBpIdx(n.x);
+      const i = nearBpIdx(n.x, teTouch ? 18 : 10);
+      clearTimeout(tePress);
       if (i >= 0) {
         toneEnv._drag = i;
+        // Touch has no right-click: holding still on an inner point removes it
+        if (teTouch && i > 0 && i < toneEnv.bps.length - 1) {
+          teDownX = e.clientX; teDownY = e.clientY;
+          tePress = setTimeout(() => {
+            if (toneEnv._drag === i && toneEnv.bps.length > 2) toneEnv.bps.splice(i, 1);
+            toneEnv._drag = null;
+          }, 550);
+        }
       } else {
         // Insert new bp sorted by position
         toneEnv.bps.push([n.x, n.y]);
@@ -3903,8 +4886,9 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
     });
 
-    teCv.addEventListener('mousemove', e => {
+    teCv.addEventListener('pointermove', e => {
       if (toneEnv._drag === null) return;
+      if (Math.abs(e.clientX - teDownX) + Math.abs(e.clientY - teDownY) > 8) clearTimeout(tePress);
       const n = toNorm(e);
       const i = toneEnv._drag;
       // First and last bps are pinned at x=0 and x=1
@@ -3920,12 +4904,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    const stopDrag = () => { toneEnv._drag = null; };
-    teCv.addEventListener('mouseup', stopDrag);
-    teCv.addEventListener('mouseleave', stopDrag);
+    const stopDrag = () => { clearTimeout(tePress); toneEnv._drag = null; };
+    teCv.addEventListener('pointerup', stopDrag);
+    teCv.addEventListener('pointercancel', stopDrag);
 
     teCv.addEventListener('contextmenu', e => {
       e.preventDefault();
+      if (teTouch) return;            // a long-press already removed the point
       if (toneEnv.bps.length <= 2) return;
       const n = toNorm(e);
       const i = nearBpIdx(n.x);
@@ -3938,20 +4923,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Hover tooltips
 const tipEl = document.getElementById('tip');
+// On a touch screen there is no hover: tapping a section's (i) shows its text
+// until the next tap anywhere. The tap no longer folds the section.
+let tipPinned = false;
+document.querySelectorAll('.sec-help[data-tip]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    tipEl.textContent = el.dataset.tip;
+    tipEl.style.left = Math.max(8, Math.min(r.left - 250, window.innerWidth - 276)) + 'px';
+    tipEl.style.top  = Math.min(r.bottom + 8, window.innerHeight - 120) + 'px';
+    tipEl.style.opacity = '1';
+    tipPinned = true;
+  });
+});
+// A tap makes the browser send a fake mouseenter but never a mouseleave, so a
+// hover tooltip would stay up for good. Touch therefore shows no hover tooltips.
+let tipTouch = false;
+document.addEventListener('pointerdown', e => {
+  tipTouch = e.pointerType === 'touch';
+  if (tipPinned && !e.target.closest('.sec-help')) { tipPinned = false; tipEl.style.opacity = '0'; }
+  else if (tipTouch && !tipPinned) tipEl.style.opacity = '0';
+}, true);
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tipTouch = false; }, true);
 document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('mouseenter', e => {
+    if (tipTouch) return;
     tipEl.textContent = el.dataset.tip;
     tipEl.style.left = Math.min(e.clientX + 14, window.innerWidth - 240) + 'px';
     tipEl.style.top  = Math.min(e.clientY + 14, window.innerHeight - 80) + 'px';
     tipEl.style.opacity = '1';
   });
   el.addEventListener('mousemove', e => {
+    if (tipTouch) return;
     const x = Math.min(e.clientX + 14, window.innerWidth - 240);
     const y = Math.min(e.clientY + 14, window.innerHeight - 80);
     tipEl.style.left = x + 'px';
     tipEl.style.top = y + 'px';
   });
-  el.addEventListener('mouseleave', () => { tipEl.style.opacity = '0'; });
+  el.addEventListener('mouseleave', () => { if (!tipPinned) tipEl.style.opacity = '0'; });
 });
 </script>
 <div id="ctx-menu" style="display:none;position:fixed;z-index:9999;background:#18181c;border:1px solid #2a2a2a;border-radius:4px;font-family:var(--mono);font-size:11px;color:#ccc;min-width:164px;box-shadow:0 4px 20px rgba(0,0,0,0.7)">

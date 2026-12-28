@@ -103,11 +103,37 @@ Voice 2 and Voice 3 are off until you enable them, with the dots next to
   Barlowgen itself.
 - **The `wave` setting does not matter** for MIDI. It only changes
   Barlowgen's own sound.
-- **Tuning is not sent.** MIDI carries note numbers, so Barlowgen's just
-  intonation is rounded to the nearest note of the synth's own tuning. If the
-  synth has a tuning or microtuning panel, set the scale there.
+- **Tuning is sent only if you switch it on**, with `tuning over midi` in the
+  MIDI section. See "Keeping the tuning" below.
 - **Pressing `stop`** sends "all notes off" on every channel, so nothing
   hangs.
+
+### Keeping the tuning
+
+MIDI carries note numbers, so by default the synth plays the nearest ordinary
+note and Barlowgen's just intonation is lost. `tuning over midi` in the MIDI
+section changes that:
+
+| Setting | What it does | Use it when |
+|---|---|---|
+| `off` | Nearest ordinary note. | The synth has its own tuning panel, or you want equal temperament. |
+| `pitch bend` | Bends each note to its exact pitch on the voice's channel. | Almost any synth. Best with short notes. |
+| `MPE` | Gives every note its own channel and its own bend. | The synth supports MPE. |
+
+**Pitch bend.** Set the synth's pitch-bend range to the same value as
+`bend range` in Barlowgen (2 semitones unless you change it). Barlowgen also
+asks the synth to use that range, but many synths ignore the request. Notes
+that sound at the same time on one channel share the most recent bend, so
+long overlapping notes can shift slightly when the next note starts; lower
+`gate` if you hear that. The bass line is not tuned in this mode; set
+`bass vel` to 0 if it clashes.
+
+**MPE.** Switch MPE on in the synth. Barlowgen then uses channels 2 to 16, one
+per note, so overlapping notes each keep their own tuning. All three voices
+play the same instrument in this mode, and the per-voice channels are not used.
+
+If the notes sound badly out of tune after switching a mode on, the synth's
+bend range does not match.
 
 ### On a computer
 

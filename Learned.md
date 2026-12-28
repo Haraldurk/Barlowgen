@@ -6,11 +6,18 @@ the same commit as the fix; keep entries short.
 
 ## Layout and DOM
 
+**An element captured in a handler may already be gone.**
+The first click of a double-click loads the preset, which redraws the slots;
+the `dblclick` handler then measured a detached element and got an empty
+rectangle, so the name field was placed off screen.
+Rule: when a handler can run after a redraw, look the element up again by
+index or id; do not keep the one from the closure.
+
 **Global CSS rules also hit elements created in JavaScript.**
 The keyboard overlay canvas was given `bottom: 0` in `initKeyboard()`, but the
 global rule `canvas { position: fixed; top: 0 }` still applied, so it rendered
-at the top of the window behind the status bar (commit `2e10b4d`, open in
-ROADMAP.md).
+at the top of the window behind the status bar (commit `2e10b4d`; fixed later
+with `top: 'auto'`, and the smoke test now checks the position).
 Rule: when positioning a new canvas, override every property the global rule
 sets (`top: 'auto'`), and confirm the result on screen or with
 `getBoundingClientRect()`.
@@ -25,6 +32,34 @@ The keyboard bug throws nothing; the smoke test passes while the keyboard is
 invisible.
 Rule: after a visual change, look at a screenshot. Use the smoke test only to
 catch crashes.
+
+**Inline `style` attributes beat a media query.**
+Many status-bar and state-bar elements carry inline `margin-left` or
+`flex-wrap`. A rule in `@media (max-width: 600px)` cannot change those
+without `!important`, and nothing warns when it is ignored.
+Rule: when a responsive rule seems to do nothing, check the element for an
+inline style; measure the result at 360–412 px wide, not only on desktop.
+
+**Mouse events do not give you a drag on a touch screen.**
+The tonality envelope listened to `mousedown` / `mousemove`. A tap produced
+one emulated `mousedown` (so a point appeared), but a finger drag scrolled the
+panel and no `mousemove` arrived.
+Rule: use pointer events for anything dragged, put `touch-action: none` on
+the element, capture the pointer, and give touch a replacement for
+right-click (long-press). The detached panels had the same fault and the
+same fix; clamp a dragged panel so its header cannot leave the screen.
+
+**A sync function must not write into a field the user is typing in.**
+`syncUI()` runs from evolve, morph, score and MIDI, several times a second.
+It reset the stratification text field mid-entry, so on a playing instrument
+with evolve on, numbers "did not stick".
+Rule: text fields are written through a setter that skips a field with an
+unsaved edit (`dataset.editing`); commit on change/blur/Enter, and put the
+old value back when the entry is rejected so the field never lies.
+
+**A tap sends `mouseenter` but never `mouseleave`.**
+Hover handlers therefore open on touch and stay open. Track the last
+`pointerType` and ignore hover while it is `touch`.
 
 ## Pitch and harmony
 
@@ -50,6 +85,20 @@ The bass shadow voice produced inaudible "ghost" notes below 40 Hz; it is now
 skipped under that frequency. Clamp or skip at the edges of any derived pitch.
 
 ## State and voices
+
+**A rule about presets must sit where every path passes.**
+A preset reaches the instrument four ways: load, fade, the A/B morph and the
+unsaved-mark comparison. A lock applied in only one of them would leak through
+the others. `stripLocked()` is the single gate (the idea and the warning come
+from ImWeb's `_stripLocked`).
+Rule: when adding a way to apply a preset, route it through `stripLocked()`.
+
+**A modulator must not overwrite the value it modulates.**
+The tonality envelope wrote its result into `S.tonality` on every pulse. That
+silently killed the slider, the randomizer, morph, the score lane and the LFO
+for that parameter, and nothing looked broken.
+Rule: compute the modulated value into a local (`ton`) and leave the stored
+parameter alone. A modulator scales or offsets; it never replaces.
 
 **A voice that was skipped by the scheduler has a stale clock.**
 Disabled voices keep their old `pTime`. Enabling one mid-play made the
@@ -78,15 +127,40 @@ to read and write the same value (`ec4c65c`).
 
 ## Debugging and process
 
+**A feedback loop built from audio nodes is not the loop you drew.**
+In Chrome a `DelayNode` inside a cycle gets one extra render block (128
+samples, 2.9 ms) of delay, so a Karplus loop tuned with `delayTime = 1/freq`
+sounds far too low; and any filter in the loop with even a small resonance can
+push the loop gain above 1, so the note grows instead of decaying. Nothing
+throws; it is only audible, or measurable in an offline render.
+Rule: render new sound code offline and check peak level and pitch before
+trusting it. For tight loops, compute the samples directly, as `playKarplus()`
+now does.
+
 **A diagnostic must use the same formula as the code it reports on.**
 `logVoiceSummary` computed note weights differently from `weightedPick` and
 printed misleading probabilities (fixed in `5cb835c`).
 Rule: call the real function, or copy the formula exactly and say so.
 
 **Remove debug logging when the hunt is over.**
-`logVoiceSummary` still prints on every play press (open in ROADMAP.md).
+`logVoiceSummary` printed on every play press for months. It is now behind
+`window.BARLOW_DEBUG`.
+
+**A list of values written by hand drifts from the list the UI uses.**
+The harmony randomizer had its own tonic names (`Bb`, `Eb`, `Ab`) and the
+timbre randomizer its own wave names (`saw`); neither matched the dropdowns,
+so the dropdown went blank and the sound silently fell back to a default.
+Rule: derive such lists from the one source (`Object.keys(TONICMAP)`), and
+let the smoke test check that no dropdown is blank after randomizing.
 
 **Update the docs in the commit that changes the behaviour.**
 The keyboard's position and range changed in code while `CLAUDE.md` kept the
 old values, and a second brief (`GEMINI.md`) fell a month behind before it was
 deleted. Keep one brief.
+
+**A sound that passes a headless test can still be inaudible on the device.**
+The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
+burst above 6 kHz at a tenth of a note's level. The timing test passed; on an
+iPad the drum and shaker could not be heard. Rule: give every low sound some
+energy above 150 Hz (an octave partial or a click), and compare each new
+sound's measured peak with a melody note before shipping it.

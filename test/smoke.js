@@ -34,9 +34,23 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   for (let i = 0; i < 5; i++) {                  // master randomize ×5
     await page.keyboard.press('r');
     await page.waitForTimeout(600);
+    const blank = await page.evaluate(() =>
+      ['scale', 'tonic', 'wave'].filter(id => !document.getElementById(id).value));
+    if (blank.length) problems.push('randomize left a dropdown blank: ' + blank.join(', '));
   }
   await page.click('#kb-toggle');                // keyboard overlay on
   await page.waitForTimeout(1000);
+  const kb = await page.evaluate(() => {
+    const r = document.getElementById('kb-cv').getBoundingClientRect();
+    const sb = document.getElementById('status-bar').getBoundingClientRect();
+    const st = document.getElementById('state-bar').getBoundingClientRect();
+    const pn = document.getElementById('panel').getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, right: r.right, h: r.height,
+             statusBottom: sb.bottom, stateTop: st.top, panelLeft: pn.left };
+  });
+  if (kb.h < 10 || kb.top < kb.statusBottom || kb.bottom > kb.stateTop + 0.5 || kb.right > kb.panelLeft + 0.5) {
+    problems.push('keyboard overlay is misplaced or covered: ' + JSON.stringify(kb));
+  }
   await page.click('#kb-toggle');                // ...and off again
   await page.click('#play-btn');                 // stop
   await page.waitForTimeout(300);
@@ -51,6 +65,26 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   const pulses = await page.evaluate(() =>
     typeof state !== 'undefined' && state && Array.isArray(state.notes) ? state.notes.length : -1);
   if (pulses === 0) problems.push('state.notes is empty after randomize');
+
+  // Phone portrait: panel starts closed, ☰ opens it, nothing sticks out.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 664 } });
+  await phone.goto(FILE);
+  await phone.waitForTimeout(300);
+  const ph = await phone.evaluate(() => {
+    const out = [...document.querySelectorAll('#status-bar button, #state-bar > button')]
+      .filter(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > innerWidth + 0.5)
+      .map(e => e.id);
+    const lastSlot = [...document.querySelectorAll('.pslot')].pop();
+    return { out, panelShown: document.getElementById('panel').offsetWidth > 0,
+             slotBottom: lastSlot ? lastSlot.getBoundingClientRect().bottom : 0, h: innerHeight };
+  });
+  if (ph.panelShown) problems.push('phone: panel should start closed');
+  if (ph.out.length) problems.push('phone: buttons off screen: ' + ph.out.join(', '));
+  if (ph.slotBottom > ph.h + 0.5) problems.push('phone: preset slots wrap below the screen');
+  await phone.click('#panel-toggle');
+  if (!(await phone.evaluate(() => document.getElementById('panel').offsetWidth > 0))) {
+    problems.push('phone: panel toggle does not open the panel');
+  }
 
   await browser.close();
 
