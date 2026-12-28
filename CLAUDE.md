@@ -36,6 +36,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Percussion: P.percLevel (0=off); drum on the most indispensable pulse, wood block for
   nr >= 0.5, shaker below (playPerc). percHit(nr, isTop, t) gates each pulse with
   P.percMetricity / P.percDensity; P.percDrum / percBlock / percShaker are per-sound levels.
+  P.percKit = basic | tabla: playTabla() plays bayan + dayan on the top pulse, dayan (tuned
+  to Sa) on strong pulses, a closed stroke on weak ones; syncPercKitUI() renames the sliders.
   P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
   own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
   from rebuildState()

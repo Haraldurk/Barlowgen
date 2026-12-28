@@ -14,8 +14,9 @@ None known. Add new ones here as they are found.
 - Tuning over MIDI, next steps: in MPE mode all three voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): more than 3 voices.
-- Percussion, next steps: send it over MIDI (channel 10), a choice of kits,
-  and stereo placement.
+- Percussion, next steps: more sounds by rank (five bands), ghost notes and
+  fills, stereo placement and an echo send, MIDI out on channel 10, tap pads
+  and a mute per sound.
 - Stereo, next steps: a per-voice width.
 - FM voice, next steps: a choice of modulator (tonic, octave, fifth) and a
   control for how fast the brightness decays.

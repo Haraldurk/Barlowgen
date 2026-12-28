@@ -6,6 +6,18 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Tabla kit: `kit` in PERCUSSION, `basic` (drum, block, shaker; default) or
+  `tabla` (`P.percKit`). `playPerc()` hands over to `playTabla(nr, isTop, t,
+  level)`. Strongest pulse: "dha", the bayan (pitch rising about a fifth
+  after the stroke, with an octave partial and a soft click) together with a
+  bright dayan stroke. Strong pulses: the dayan, "na" (nr >= 0.75, bright) or
+  "tin" (softer, more fundamental), five nearly harmonic partials on Sa
+  (the tonic, placed between 250 and 500 Hz, so it follows tonic and tonic
+  shift). Weak pulses: "te", a dry closed stroke. The three level sliders
+  keep their parameters and are renamed `bayan`, `dayan`, `closed` while the
+  tabla kit is chosen (`syncPercKitUI()`). Saved in presets, morphs and
+  sessions.
+
 - Percussion made audible: the shaker was a 45 ms burst of noise above 6 kHz
   at a peak of about 0.05, and the drum a sine sweep from 130 to 48 Hz that
   tablet and phone speakers cannot reproduce. Shaker: highpass 3.8 kHz, 100 ms
