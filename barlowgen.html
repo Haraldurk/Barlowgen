@@ -1320,56 +1320,68 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
   }
 }
 
+// Plucked string (Karplus-Strong), computed sample by sample into a buffer.
+// A delay line one period long is filled with noise and fed back through a
+// gentle lowpass, so high overtones die first, as on a real string.
+// It is computed directly, not built from audio nodes: a DelayNode inside a
+// feedback loop gets an extra block of delay in Chrome (wrong pitch), and a
+// resonant filter in the loop can make the note grow instead of decay.
+//   kDecay  0.90–0.999  loop gain per period: short pluck … long sustain
+//   kBright 0.1–2.0     dark … bright (how little the loop filter smooths)
+//   kPluck  0–1         soft fingertip … hard pick (how raw the starting noise is)
 function playKarplus(freq, velocity, duration, startTime, voiceGainNode,
                      kDecay, kBright, kPluck) {
   kDecay  = kDecay  !== undefined ? kDecay  : 0.98;
   kBright = kBright !== undefined ? kBright : 0.5;
   kPluck  = kPluck  !== undefined ? kPluck  : 0.5;
-  const sampleRate = AC.sampleRate;
-  const delayTime = 1 / freq;
+  const sr = AC.sampleRate;
+  const g = Math.max(0.5, Math.min(0.9995, kDecay));
+  // Loop lowpass y = (1-b)·x + b·x[-1]; b = 0.5 is the classic dark average, 0 is unfiltered
+  const b = 0.5 * (1 - Math.max(0, Math.min(1, (kBright - 0.1) / 1.9)));
+  // The loop must be exactly one period long: N whole samples in the delay line,
+  // b samples from the lowpass, and the remainder d from an allpass filter
+  const period = sr / Math.min(freq, sr / 6);
+  const N = Math.max(2, Math.floor(period - b - 0.1));
+  const d = period - b - N;
+  const C = (1 - d) / (1 + d);
 
-  // noise burst: 1–5 cycles depending on pluck hardness
-  const pluckCycles = 1 + kPluck * 4;
-  const burstLen = Math.max(256, Math.ceil(sampleRate * delayTime * pluckCycles));
+  // Starting noise, smoothed for a soft pluck, with no DC offset, peak 1
+  const line = new Float32Array(N);
+  const soft = 0.15 + 0.85 * Math.max(0, Math.min(1, kPluck));
+  let lp = 0, mean = 0;
+  for (let i = 0; i < N; i++) { lp += soft * ((Math.random() * 2 - 1) - lp); line[i] = lp; mean += lp; }
+  mean /= N;
+  let pk = 1e-6;
+  for (let i = 0; i < N; i++) { line[i] -= mean; pk = Math.max(pk, Math.abs(line[i])); }
+  for (let i = 0; i < N; i++) line[i] /= pk;
 
-  // white noise buffer
-  const buf = AC.createBuffer(1, burstLen, sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < burstLen; i++) data[i] = Math.random() * 2 - 1;
+  // Long enough to ring out (-60 dB), but never beyond the note plus its release
+  const ring = Math.log(0.001) / Math.log(g) * period / sr;
+  const seconds = Math.min(6, Math.max(0.05, Math.min(duration + 0.3, ring + 0.05)));
+  const len = Math.ceil(seconds * sr);
+  const buf = AC.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+  const damp = Math.floor(duration * sr);        // the string is stopped when the note ends
+  const dampK = Math.exp(-1 / (0.06 * sr));
+  const fade = Math.min(len, Math.floor(0.005 * sr));
+  let idx = 0, prev = 0, apX = 0, apY = 0, env = 1;
+  for (let n = 0; n < len; n++) {
+    const x = line[idx];
+    const smooth = (1 - b) * x + b * prev; prev = x;
+    const ap = C * smooth + apX - C * apY; apX = smooth; apY = ap;
+    line[idx] = ap * g;
+    idx = idx + 1 === N ? 0 : idx + 1;
+    if (n >= damp) env *= dampK;
+    out[n] = x * env * (n > len - fade ? (len - n) / fade : 1);
+  }
 
-  const noise = AC.createBufferSource();
-  noise.buffer = buf;
-
-  const delay = AC.createDelay(1.0);
-  delay.delayTime.value = delayTime;
-
-  const lp = AC.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = freq * kBright;
-  lp.Q.value = 0.5;
-
-  const fb = AC.createGain();
-  fb.gain.value = kDecay;
-
+  const src = AC.createBufferSource();
+  src.buffer = buf;
   const velGain = AC.createGain();
-  velGain.gain.value = (velocity / 127) * 0.7;
-
-  // signal flow: noise → delay → lp → fb → delay (loop)
-  //                              lp → velGain → voiceGainNode
-  noise.connect(delay);
-  delay.connect(lp);
-  lp.connect(fb);
-  fb.connect(delay);
-  lp.connect(velGain);
+  velGain.gain.value = (velocity / 127) * 0.28; // in line with the other instruments
+  src.connect(velGain);
   velGain.connect(voiceGainNode);
-
-  noise.start(startTime);
-  noise.stop(startTime + (burstLen / sampleRate));
-
-  // fade out feedback at end of duration
-  const fadeStart = startTime + duration * 0.85;
-  fb.gain.setTargetAtTime(0, fadeStart, 0.05);
-  velGain.gain.setTargetAtTime(0, fadeStart, 0.05);
+  src.start(startTime);
 }
 
 // Built-in instruments, synthesized from sine partials (no samples).

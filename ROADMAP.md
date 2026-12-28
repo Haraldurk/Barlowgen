@@ -5,14 +5,7 @@ move an item to CHANGELOG.md when it lands.
 
 ## Bugs
 
-- **Karplus is unstable and out of tune.** Measured with an offline render:
-  a 330 Hz note sounds at about 140 Hz, and its level grows without limit
-  (peak 12 after 0.47 s, 15 800 after 0.87 s, where full scale is 1). Two
-  causes: a `DelayNode` inside a feedback loop gets an extra 128-sample block
-  of delay in Chrome, so the loop is longer than `1/freq`; and the lowpass
-  (`Q = 0.5` dB) lifts the loop gain above 1 near its cutoff. Fix: compute the
-  plucked string sample by sample into an `AudioBuffer` (exact delay length,
-  loop gain below 1) instead of building it from nodes.
+None known. Add new ones here as they are found.
 
 ## Features
 

@@ -27,7 +27,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
-- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus),
+- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus —
+  computed sample by sample into a buffer, not built from nodes),
   fm (playFM — carrier modulated by the tonic, freq*q/p; note objects carry p and q),
   any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
   gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =

@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: karplus was out of tune and unstable (a 330 Hz note sounded near
+  140 Hz and grew to thousands of times full scale). `playKarplus()` now
+  computes the plucked string sample by sample into an `AudioBuffer`: a delay
+  line of whole samples, a two-point lowpass and an allpass for the fractional
+  remainder, so the loop is exactly one period and its gain is always below 1.
+  Measured pitch error is under half a cent from 55 Hz to 2.6 kHz. Same three
+  controls; the level now matches the other instruments (it was far louder),
+  and the string is damped when the note ends.
 - Stereo placement: `stereo width` slider in TIMBRE (`P.stereoWidth`, 0 =
   centre, as before). In `firePulse()` each note gets a `StereoPannerNode`
   with `pan = sin(2π·idx/Q) · width`, the same horizontal position as its

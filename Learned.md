@@ -92,7 +92,8 @@ sounds far too low; and any filter in the loop with even a small resonance can
 push the loop gain above 1, so the note grows instead of decaying. Nothing
 throws; it is only audible, or measurable in an offline render.
 Rule: render new sound code offline and check peak level and pitch before
-trusting it. For tight loops, compute the samples directly.
+trusting it. For tight loops, compute the samples directly, as `playKarplus()`
+now does.
 
 **A diagnostic must use the same formula as the code it reports on.**
 `logVoiceSummary` computed note weights differently from `weightedPick` and
