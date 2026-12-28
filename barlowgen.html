@@ -158,6 +158,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   letter-spacing: 0.12em; color: #e8c840;
 }
 .detached-hdr:active { cursor: grabbing; }
+.detached-hdr { touch-action: none; } /* a finger drags the panel instead of scrolling the page */
 .detached-close { color: rgba(160,165,190,0.5); font-size: 14px; cursor: pointer; padding: 0 4px; line-height: 1; transition: color 0.1s; }
 .detached-close:hover { color: rgba(230,232,240,0.9); }
 .detached-body { padding: 10px 14px 14px; }
@@ -222,6 +223,26 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   opacity: 0.5; transition: opacity 0.15s;
 }
 .scale-lock-btn.locked { color: var(--accent); opacity: 1.0; }
+
+/* Phones in portrait: the panel is a drawer opened with the ☰ button, the
+   status bar keeps only its controls, and the preset row scrolls sideways.
+   body.panel-hidden is set at load and only has an effect inside this query. */
+#panel-toggle { display: none; }
+@media (max-width: 600px) {
+  #panel-toggle { display: inline-block; margin-left: auto; }
+  body.panel-hidden { --panel-w: 0px; }
+  body.panel-hidden #panel { display: none; }
+  #panel { width: min(var(--panel-w), 100%); }
+  #status-bar { gap: 5px; padding: 0 8px; }
+  #status-bar > button, #audio-mute-group { margin-left: 0 !important; flex-shrink: 0; }
+  #sb-title, #sb-pulses, #sb-strat, #sb-bpm { display: none; }
+  #sb-info { flex: 0 0 auto; margin-left: 0 !important; }
+  #phrase-loop-ind { margin-left: 0 !important; }
+  #state-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  #state-bar::-webkit-scrollbar { display: none; }
+  #state-bar > * { flex-shrink: 0; }
+  #pslots-wrap { flex-wrap: nowrap !important; }
+}
 </style>
 </head>
 <body>
@@ -247,6 +268,9 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sb-mute-dot" data-vmute="2" title="Voice 3 audio">●</span>
   </span>
   <span id="sb-title" style="margin-left:8px">barlowgen</span>
+  <button id="panel-toggle" title="Show or hide the control panel"
+    style="padding:3px 8px;background:rgba(40,40,80,0.5);border:0.5px solid rgba(60,60,100,0.4);border-radius:4px;color:rgba(180,185,210,0.6);font-family:var(--mono);font-size:14px;cursor:pointer"
+    onclick="document.body.classList.toggle('panel-hidden')">&#9776;</button>
   <div id="sb-info" style="margin-left:auto; display:flex; gap:16px;">
     <span id="sb-pulses">6 pulses</span>
     <span id="sb-strat">[3&#215;2]</span>
@@ -892,9 +916,9 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div id="sc-time" style="font-size:9px;color:#303060;margin-top:8px;text-align:center">t = 0.0s</div>
     <div style="margin-top:12px">
-      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(× slider · middle = unchanged · drag · right-click removes)</span></div>
+      <div style="font-size:9px;color:#404060;margin-bottom:4px;letter-spacing:0.04em">tonality envelope  <span style="color:#303050">(× slider · middle = unchanged · drag · right-click or long-press removes)</span></div>
       <canvas id="tone-env-cv" width="240" height="72"
-        style="width:100%;height:72px;display:block;cursor:crosshair;border-radius:3px;border:0.5px solid #181828"></canvas>
+        style="width:100%;height:72px;display:block;cursor:crosshair;touch-action:none;border-radius:3px;border:0.5px solid #181828"></canvas>
     </div>
   </div>
 </div>
@@ -2560,7 +2584,7 @@ function detachSec(name) {
 
   const dhdr = document.createElement('div');
   dhdr.className = 'detached-hdr';
-  dhdr.onmousedown = (e) => startDrag(e, dp);
+  dhdr.onpointerdown = (e) => startDrag(e, dp);
   dhdr.innerHTML = `<span>${title}</span><span class="detached-close" onclick="reattachSec('${name}')">&times;</span>`;
 
   // move the actual body element into the float; make it visible
@@ -2610,18 +2634,24 @@ function startDrag(e, el) {
   el.style.right = 'auto';
   dragOffX = e.clientX - el.offsetLeft;
   dragOffY = e.clientY - el.offsetTop;
-  document.addEventListener('mousemove', onDrag);
-  document.addEventListener('mouseup', stopDrag);
+  // Pointer events: mouse, finger and pen all drag
+  document.addEventListener('pointermove', onDrag);
+  document.addEventListener('pointerup', stopDrag);
+  document.addEventListener('pointercancel', stopDrag);
 }
 function onDrag(e) {
   if (!dragObj) return;
-  dragObj.style.left = (e.clientX - dragOffX) + 'px';
-  dragObj.style.top = (e.clientY - dragOffY) + 'px';
+  // Keep the header on screen so the panel can always be grabbed again
+  const x = Math.max(40 - dragObj.offsetWidth, Math.min(window.innerWidth - 40, e.clientX - dragOffX));
+  const y = Math.max(0, Math.min(window.innerHeight - 30, e.clientY - dragOffY));
+  dragObj.style.left = x + 'px';
+  dragObj.style.top = y + 'px';
 }
 function stopDrag() {
   dragObj = null;
-  document.removeEventListener('mousemove', onDrag);
-  document.removeEventListener('mouseup', stopDrag);
+  document.removeEventListener('pointermove', onDrag);
+  document.removeEventListener('pointerup', stopDrag);
+  document.removeEventListener('pointercancel', stopDrag);
 }
 
 const scoreAuto = {
@@ -2758,12 +2788,16 @@ function resize() {
   W = cv.width = window.innerWidth;
   H = cv.height = window.innerHeight;
   // Centre on the area left of the panel, not on the whole window
+  // On phones the panel is a drawer that overlays the canvas, so it takes no width
   const panelEl = document.getElementById('panel');
-  FREE_W = Math.max(200, W - (panelEl ? panelEl.offsetWidth : 0));
+  const drawer = window.matchMedia('(max-width: 600px)').matches;
+  FREE_W = Math.max(200, W - (panelEl && !drawer ? panelEl.offsetWidth : 0));
   CX = FREE_W / 2; CY = H / 2;
 }
 window.addEventListener('resize', resize);
 resize();
+// Narrow screens start with the panel closed (see the max-width media query).
+document.body.classList.add('panel-hidden');
 
 // Color: harmonicity nh=0 → amber/gold, nh=1 → cool blue
 function hcolor(nh, alpha, hoff, hdir) {
@@ -4265,9 +4299,9 @@ document.addEventListener('DOMContentLoaded', () => {
         y: Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height))
       };
     };
-    const nearBpIdx = (nx) => {
+    const nearBpIdx = (nx, px) => {
       const r = teCv.getBoundingClientRect();
-      const thresh = 10 / r.width;
+      const thresh = (px || 10) / r.width;
       let idx = -1, best = Infinity;
       toneEnv.bps.forEach((bp, i) => {
         const d = Math.abs(bp[0] - nx);
@@ -4276,12 +4310,26 @@ document.addEventListener('DOMContentLoaded', () => {
       return idx;
     };
 
-    teCv.addEventListener('mousedown', e => {
+    // Pointer events cover mouse, finger and pen. The canvas has touch-action:none
+    // so a finger drags a point instead of scrolling the panel.
+    let teTouch = false, tePress = null, teDownX = 0, teDownY = 0;
+    teCv.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      teTouch = e.pointerType === 'touch';
+      try { teCv.setPointerCapture(e.pointerId); } catch (err) {}
       const n = toNorm(e);
-      const i = nearBpIdx(n.x);
+      const i = nearBpIdx(n.x, teTouch ? 18 : 10);
+      clearTimeout(tePress);
       if (i >= 0) {
         toneEnv._drag = i;
+        // Touch has no right-click: holding still on an inner point removes it
+        if (teTouch && i > 0 && i < toneEnv.bps.length - 1) {
+          teDownX = e.clientX; teDownY = e.clientY;
+          tePress = setTimeout(() => {
+            if (toneEnv._drag === i && toneEnv.bps.length > 2) toneEnv.bps.splice(i, 1);
+            toneEnv._drag = null;
+          }, 550);
+        }
       } else {
         // Insert new bp sorted by position
         toneEnv.bps.push([n.x, n.y]);
@@ -4291,8 +4339,9 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
     });
 
-    teCv.addEventListener('mousemove', e => {
+    teCv.addEventListener('pointermove', e => {
       if (toneEnv._drag === null) return;
+      if (Math.abs(e.clientX - teDownX) + Math.abs(e.clientY - teDownY) > 8) clearTimeout(tePress);
       const n = toNorm(e);
       const i = toneEnv._drag;
       // First and last bps are pinned at x=0 and x=1
@@ -4308,12 +4357,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    const stopDrag = () => { toneEnv._drag = null; };
-    teCv.addEventListener('mouseup', stopDrag);
-    teCv.addEventListener('mouseleave', stopDrag);
+    const stopDrag = () => { clearTimeout(tePress); toneEnv._drag = null; };
+    teCv.addEventListener('pointerup', stopDrag);
+    teCv.addEventListener('pointercancel', stopDrag);
 
     teCv.addEventListener('contextmenu', e => {
       e.preventDefault();
+      if (teTouch) return;            // a long-press already removed the point
       if (toneEnv.bps.length <= 2) return;
       const n = toNorm(e);
       const i = nearBpIdx(n.x);

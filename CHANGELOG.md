@@ -6,6 +6,24 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Detached panels can be dragged with a finger: `startDrag` / `onDrag` /
+  `stopDrag` use pointer events (`dhdr.onpointerdown`, `pointermove`,
+  `pointerup`, `pointercancel`) and `.detached-hdr` has `touch-action: none`.
+  `onDrag` clamps the position so the header stays on screen.
+
+- Tonality envelope works with a finger: the `#tone-env-cv` handlers use
+  pointer events (`pointerdown` / `pointermove` / `pointerup` /
+  `pointercancel`, with `setPointerCapture`) and the canvas has
+  `touch-action: none`, so dragging moves a point instead of scrolling the
+  panel. Touch grabs a point within 18 px (mouse: 10 px); holding still on
+  an inner point for 550 ms removes it, as right-click does with a mouse.
+
+- Phone layout (`@media (max-width: 600px)`): the panel starts closed and
+  opens as a drawer with the new `☰` button (`#panel-toggle`, toggles
+  `body.panel-hidden`, which also sets `--panel-w: 0px` so the keyboard
+  overlay spans the full width). The status bar hides title, pulses, strat
+  and bpm so its buttons fit; the state bar scrolls sideways instead of
+  wrapping preset slots below the screen. Wider screens are unchanged.
 - Percussion layer: `percussion` slider in RHYTHM (`P.percLevel`, 0 = off).
   `playPerc(nr, isTop, t, level)` is called from `firePulse()` for every
   pulse of the primary voice: the most indispensable pulse gets a low drum,

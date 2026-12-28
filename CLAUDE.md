@@ -52,7 +52,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); midiCfg.tuning =
   off | bend | mpe (localStorage, not in presets); midiTuningSetup() sends bend range / MPE zone
 - Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
-  stored in presets and sessions, applied with setToneEnv()
+  stored in presets and sessions, applied with setToneEnv(). Edited on #tone-env-cv
+  with pointer events (mouse and touch); right-click or long-press removes a point
 - Presets: click = load, right-click or long-press = save into slot, shift-click or
   B button (setPickB) then slot = morph target, double-click = name
 
@@ -66,7 +67,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set
 - Canvas: full screen behind everything; drawing is centred on the area left of the panel
-  (FREE_W = W − panel width, CX = FREE_W / 2, set in resize())
+  (FREE_W = W − panel width, CX = FREE_W / 2, set in resize()); on phones the panel is an
+  overlay and FREE_W = W
+- Phones (max-width 600px): panel is a drawer toggled by ☰ (#panel-toggle,
+  body.panel-hidden), closed at load; status bar shows controls only; state bar
+  scrolls sideways
 
 ## Sections in right panel (current)
 Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.
@@ -75,7 +80,8 @@ Tab 1 (VOICE 2): Voice 2 controls
 Tab 2 (VOICE 3): Voice 3 controls
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
 Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicable),
-⤢ detach icon. Detached sections float as draggable panels; header
+⤢ detach icon. Detached sections float as draggable panels (pointer events:
+mouse and touch; kept on screen); header
 stays in panel with gold dot indicator. Click header to bring float to front.
 
 ## History and open work

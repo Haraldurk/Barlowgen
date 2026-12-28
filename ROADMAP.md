@@ -23,7 +23,8 @@ None known. Add new ones here as they are found.
   tempo-synced echo time.
 - Touch: slider tooltips, MIDI learn and LFO assign still need hover or
   right-click. Preset slots show only their number; the name is in the
-  tooltip and flashes in the top bar on load.
+  tooltip and flashes in the top bar on load. Many tap targets (ⓘ, ⚄, ⤢,
+  mute dots) are under 24 px.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 
