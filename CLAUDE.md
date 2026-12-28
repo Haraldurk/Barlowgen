@@ -64,6 +64,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
   stored in presets and sessions, applied with setToneEnv(). Edited on #tone-env-cv
   with pointer events (mouse and touch); right-click or long-press removes a point
+- Preset fade: presetFadeSecs (state bar, localStorage); loadPreset() → startPresetFade()
+  blends from the live state with applyMorphBetween(a, b, t), which applyMorph() also uses
 - Presets: click = load, right-click or long-press = save into slot, shift-click or
   B button (setPickB) then slot = morph target, double-click = name
 
