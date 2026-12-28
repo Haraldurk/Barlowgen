@@ -395,6 +395,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -403,6 +404,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-primary" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-primary">2.50</span></div>
+        <input type="range" id="sl-fmDepth-primary" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-primary" style="display:none">
       <div class="row">
@@ -558,6 +565,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -566,6 +574,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-v2" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v2">2.50</span></div>
+        <input type="range" id="sl-fmDepth-v2" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-v2" style="display:none">
       <div class="row">
@@ -695,6 +709,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
         <option value="karplus">karplus</option>
+        <option value="fm">fm (tonic-modulated)</option>
         <option value="handpan">handpan</option>
         <option value="piano">piano</option>
         <option value="steinharpa">steinharpa (stone harp)</option>
@@ -703,6 +718,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="glass">glass harmonica</option>
         <option value="waterphone">waterphone</option>
       </select>
+    </div>
+    <div class="fm-controls" id="fc-v3" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v3">2.50</span></div>
+        <input type="range" id="sl-fmDepth-v3" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+      </div>
     </div>
     <div class="karplus-controls" id="kc-v3" style="display:none">
       <div class="row">
@@ -1104,7 +1125,7 @@ function buildNotes(scaleName, tonic, octave, ambitus, tonicShiftSemitones) {
     for (let oct = -ambitus; oct <= ambitus; oct++) {
       for (const [p, q] of ratios) {
         const freq = root * Math.pow(2, oct) * p / q;
-        if (freq <= top) notes.push({ freq, h: absHarm(p, q) });
+        if (freq <= top) notes.push({ freq, h: absHarm(p, q), p, q });
       }
     }
     notes.sort((a, b) => a.freq - b.freq);
@@ -1404,6 +1425,34 @@ function modalNoiseBuf() {
   return modalNoise;
 }
 
+// FM voice. Every note is frequency-modulated by the tonic (modFreq), so the
+// sidebands sit at freq ± k·tonic: consonant scale degrees give smooth, harmonic
+// spectra and dissonant ones rougher, denser spectra. The timbre follows the harmony.
+// The modulation index starts high and decays, like a struck electric piano.
+function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
+  const v = Math.max(0.05, velocity / 127);
+  // less modulation for high notes, so the sidebands stay below the audible limit
+  const index = Math.max(0, depth) * (0.45 + 0.55 * v) * Math.min(1, 1400 / freq);
+  const car = AC.createOscillator(); car.type = 'sine'; car.frequency.value = freq;
+  const mod = AC.createOscillator(); mod.type = 'sine'; mod.frequency.value = modFreq;
+  const dev = AC.createGain(); // modulation depth in Hz = index × modulator frequency
+  dev.gain.setValueAtTime(index * modFreq, t);
+  dev.gain.setTargetAtTime(index * modFreq * 0.25, t, Math.max(0.05, duration * 0.35));
+  mod.connect(dev); dev.connect(car.frequency);
+
+  const env = AC.createGain();
+  const peak = amp * 1.15;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(peak, t + 0.006);
+  env.gain.setTargetAtTime(peak * 0.55, t + 0.006, Math.max(0.04, duration * 0.3));
+  env.gain.setTargetAtTime(0, t + duration, 0.08);
+  car.connect(env);
+  env.connect(dest || master);
+  env.connect(reverbIn);
+  const end = t + duration + 0.6;
+  car.start(t); mod.start(t); car.stop(end); mod.stop(end);
+}
+
 function playModal(kind, freq, velocity, duration, t, dest) {
   const M = MODAL[kind] || MODAL.piano;
   const v = Math.max(0.05, velocity / 127);
@@ -1606,6 +1655,18 @@ function firePulse(idx, t, S, voiceIdx) {
         if (S.midiChan) {
           const mn = freqToMidi(playFreq);
           if (mn >= 0 && mn <= 127) midiPlay(playFreq, kVel, S.midiChan, tFire, dur);
+        }
+      } else if (S.wave === 'fm') {
+        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+        const fVel = Math.max(1, Math.min(127,
+          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+        ));
+        // The modulator is the tonic in the note's own octave: freq * q/p
+        const modFreq = (note.p && note.q) ? playFreq * note.q / note.p : playFreq;
+        playFM(playFreq, modFreq, amp, fVel, dur, tFire, vDest, S.fmDepth ?? 2.5);
+        if (S.midiChan) {
+          const mn = freqToMidi(playFreq);
+          if (mn >= 0 && mn <= 127) midiPlay(playFreq, fVel, S.midiChan, tFire, dur);
         }
       } else if (MODAL[S.wave]) {
         const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
@@ -1869,7 +1930,8 @@ const P = {
   echoProbability: 0, complexity: 1.0,
   driftRate: 0, driftDepth: 0.5,
   bpm: 72, scale: 'major', wave: 'triangle', volume: 0.5,
-  karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5
+  karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
+  fmDepth: 2.5
   };
   const state = {
   indis: [], notes: [], pulseDur: 0.4,
@@ -1889,7 +1951,8 @@ function makeVoiceParams(strat, chan) {
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
     wave: 'triangle', gate: 0.8, midiChan: chan,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
-    karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5
+    karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
+  fmDepth: 2.5
   };
 }
 function makeVoiceState() {
@@ -1916,6 +1979,7 @@ function rebuildVoiceState(ve) {
   vs.density = vp.density;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
+  vs.fmDepth = vp.fmDepth ?? 2.5;
   vs.karplusDecay = vp.karplusDecay ?? 0.98;
   vs.karplusBrightness = vp.karplusBrightness ?? 0.5;
   vs.karplusPluck = vp.karplusPluck ?? 0.5;
@@ -1969,6 +2033,16 @@ function applyState(snap) {
   syncUI(); syncVoiceUI(); rebuildState();
 }
 
+// Show the fm depth slider only for wave = fm, and keep it in step with the value
+function syncFmUI(suffix, wave, depth) {
+  const box = document.getElementById('fc-' + suffix);
+  if (!box) return;
+  box.style.display = wave === 'fm' ? 'block' : 'none';
+  const d = depth ?? 2.5;
+  document.getElementById('sl-fmDepth-' + suffix).value = d;
+  document.getElementById('val-fmDepth-' + suffix).textContent = d.toFixed(2);
+}
+
 function syncUI() {
   document.getElementById('strat').value = P.strat.join(' ');
   document.getElementById('metricity').value = P.metricity;
@@ -1988,6 +2062,7 @@ function syncUI() {
   document.getElementById('wave').value = P.wave;
   const kcPrim = document.getElementById('kc-primary');
   if (kcPrim) kcPrim.style.display = P.wave === 'karplus' ? 'block' : 'none';
+  syncFmUI('primary', P.wave, P.fmDepth);
   const skd = document.getElementById('sl-kDecay'); if (skd) { skd.value = P.karplusDecay??0.98; document.getElementById('val-kDecay').textContent = (P.karplusDecay??0.98).toFixed(3); }
   const skb = document.getElementById('sl-kBright'); if (skb) { skb.value = P.karplusBrightness??0.5; document.getElementById('val-kBright').textContent = (P.karplusBrightness??0.5).toFixed(2); }
   const skp = document.getElementById('sl-kPluck'); if (skp) { skp.value = P.karplusPluck??0.5; document.getElementById('val-kPluck').textContent = (P.karplusPluck??0.5).toFixed(2); }
@@ -2047,6 +2122,7 @@ function syncVoiceUI() {
     g(pfx+'-wave', vp.wave);
     const kcEl = document.getElementById(pfx === 'v2' ? 'kc-v2' : 'kc-v3');
     if (kcEl) kcEl.style.display = vp.wave === 'karplus' ? 'block' : 'none';
+    syncFmUI(pfx, vp.wave, vp.fmDepth);
     const vkd = document.getElementById('sl-kDecay-'+pfx); if (vkd) { vkd.value = vp.karplusDecay??0.98; document.getElementById('val-kDecay-'+pfx).textContent = (vp.karplusDecay??0.98).toFixed(3); }
     const vkb = document.getElementById('sl-kBright-'+pfx); if (vkb) { vkb.value = vp.karplusBrightness??0.5; document.getElementById('val-kBright-'+pfx).textContent = (vp.karplusBrightness??0.5).toFixed(2); }
     const vkp = document.getElementById('sl-kPluck-'+pfx); if (vkp) { vkp.value = vp.karplusPluck??0.5; document.getElementById('val-kPluck-'+pfx).textContent = (vp.karplusPluck??0.5).toFixed(2); }
@@ -2092,7 +2168,7 @@ function applyMorph(t) {
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume',
-    'gate','jitter','bassVel','droneLevel','echoLevel','echoTime','echoFeedback','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
   const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
@@ -2519,6 +2595,7 @@ function rebuildState() {
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
   state.velocityDepth = P.velocityDepth;
+  state.fmDepth = P.fmDepth ?? 2.5;
   state.karplusDecay = P.karplusDecay ?? 0.98;
   state.karplusBrightness = P.karplusBrightness ?? 0.5;
   state.karplusPluck = P.karplusPluck ?? 0.5;
@@ -3174,6 +3251,11 @@ document.getElementById('ambitus').addEventListener('input', e => {
 document.getElementById('wave').addEventListener('change', e => {
   P.wave = e.target.value; state.wave = P.wave;
   document.getElementById('kc-primary').style.display = P.wave === 'karplus' ? 'block' : 'none';
+  syncFmUI('primary', P.wave, P.fmDepth);
+});
+document.getElementById('sl-fmDepth-primary').addEventListener('input', function() {
+  P.fmDepth = parseFloat(this.value); state.fmDepth = P.fmDepth;
+  document.getElementById('val-fmDepth-primary').textContent = P.fmDepth.toFixed(2);
 });
 document.getElementById('sl-kDecay').addEventListener('input', function() {
   P.karplusDecay = parseFloat(this.value); state.karplusDecay = P.karplusDecay;
@@ -3444,10 +3526,15 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.wave = e.target.value; ve.state.wave = e.target.value;
     const kcId = vi === 0 ? 'kc-v2' : 'kc-v3';
     document.getElementById(kcId).style.display = ve.params.wave === 'karplus' ? 'block' : 'none';
+    syncFmUI(pfx, ve.params.wave, ve.params.fmDepth);
   });
   document.getElementById(pfx+'-chan').addEventListener('change', e => {
     ve.params.midiChan = +e.target.value;
     ve.state.midiChan = ve.params.midiChan;
+  });
+  document.getElementById('sl-fmDepth-'+pfx).addEventListener('input', function() {
+    ve.params.fmDepth = parseFloat(this.value); ve.state.fmDepth = ve.params.fmDepth;
+    document.getElementById('val-fmDepth-'+pfx).textContent = ve.params.fmDepth.toFixed(2);
   });
   document.getElementById('sl-kDecay-'+pfx).addEventListener('input', function() {
     ve.params.karplusDecay = parseFloat(this.value); ve.state.karplusDecay = ve.params.karplusDecay;

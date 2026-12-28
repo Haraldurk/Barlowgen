@@ -13,8 +13,10 @@ None known. Add new ones here as they are found.
   needs a first build in Xcode. Then: remember the chosen instruments.
 - Tuning over MIDI, next steps: in MPE mode all three voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
-- Sound layers (requested): FM voice, stereo placement by ring position,
-  percussion layer driven by indispensability, more than 3 voices.
+- Sound layers (requested): stereo placement by ring position, percussion
+  layer driven by indispensability, more than 3 voices.
+- FM voice, next steps: a choice of modulator (tonic, octave, fifth) and a
+  control for how fast the brightness decays.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
 - Rename preset slot inline (double-click currently uses a browser prompt,
