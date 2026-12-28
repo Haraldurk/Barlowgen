@@ -224,6 +224,15 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 }
 .scale-lock-btn.locked { color: var(--accent); opacity: 1.0; }
 
+/* Touch screens (iPad, phones): a taller state bar with finger-sized preset slots */
+@media (pointer: coarse) {
+  :root { --state-h: 46px; }
+  .pslot { width: 40px; height: 40px; font-size: 16px; border-radius: 5px; }
+  #pslots-wrap { gap: 6px !important; }
+  #state-bar { gap: 8px; }
+  #state-bar > button { padding: 8px 12px !important; font-size: 13px !important; }
+}
+
 /* Phones in portrait: the panel is a drawer opened with the ☰ button, the
    status bar keeps only its controls, and the preset row scrolls sideways.
    body.panel-hidden is set at load and only has an effect inside this query. */
@@ -299,7 +308,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>stratification</span></div>
       <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" id="strat" value="3 2" style="flex:1;min-width:0" spellcheck="false">
+        <input type="text" id="strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="3 2" style="flex:1;min-width:0" spellcheck="false">
         <button id="strat-rand" title="Barlowian random stratification"
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
@@ -475,7 +484,29 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>drone</span><span id="droneLevel-v">0.00</span></div>
-      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off.">
+      <input type="range" id="droneLevel" data-param="droneLevel" min="0" max="1" step="0.01" value="0" data-tip="Drone layer — sustained tonic plus the two most harmonic intervals of the scale (highest Barlow harmonicity). Follows scale, tonic, octave and tonic shift. 0 = off. With drone type tanpura the same slider sets the level of the plucked strings.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>drone type</span></div>
+      <select id="droneType" data-tip="pad: sustained tonic plus the two most harmonic intervals. tanpura: four strings plucked in turn (first string, Sa, Sa, low Sa), slowly and independent of the tempo, in pure ratios from the tonic.">
+        <option value="pad" selected>pad (sustained)</option>
+        <option value="tanpura">tanpura (plucked)</option>
+      </select>
+    </div>
+    <div id="drone-tanpura" style="display:none">
+      <div class="row">
+        <div class="lbl"><span>first string</span></div>
+        <select id="droneFirst" data-tip="The tanpura's first string. auto picks Pa (fifth, 3:2) when the scale has it, otherwise Ma (fourth, 4:3), otherwise Ni (seventh, 15:8). The other three strings are always Sa, Sa and low Sa.">
+          <option value="auto" selected>auto (from the scale)</option>
+          <option value="pa">Pa — fifth 3:2</option>
+          <option value="ma">Ma — fourth 4:3</option>
+          <option value="ni">Ni — seventh 15:8</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lbl"><span>jivari</span><span id="droneJivari-v">0.60</span></div>
+        <input type="range" id="droneJivari" min="0" max="1" step="0.05" value="0.6" data-tip="The buzzing shimmer of the tanpura's curved bridge: a band of overtones that sweeps down through each note after the pluck. 0 = plain plucked string, 1 = strong buzz.">
+      </div>
     </div>
     <div class="row">
       <div class="lbl"><span>echo level</span><span id="echoLevel-v">0.20</span></div>
@@ -525,7 +556,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v2-strat" value="2 3" spellcheck="false">
+      <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v2mv">0.50</span></div>
@@ -673,7 +704,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v3-strat" value="2 2" spellcheck="false">
+      <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" spellcheck="false">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v3mv">0.50</span></div>
@@ -1223,9 +1254,96 @@ function droneFreqs() {
   return [root, ...best.map(([p, q]) => root * 2 * p / q)];
 }
 
+// ── Tanpura drone ─────────────────────────────────────────────────────────
+// Four strings plucked in turn: first string (Pa, Ma or Ni below Sa), Sa, Sa, low Sa.
+// tanpuraFreqs() returns those four frequencies in pure ratios from the tonic.
+function tanpuraFreqs() {
+  let sa = droneFreqs()[0];
+  while (sa < 110) sa *= 2;
+  while (sa >= 220) sa /= 2;
+  let first = P.droneFirst || 'auto';
+  if (first === 'auto') {
+    const def = SCALES[P.scale] || SCALES.major;
+    const ratios = def.aroha || def;
+    const has = x => ratios.some(([a, b]) => Math.abs(a / b - x) < 0.012);
+    first = has(3 / 2) ? 'pa' : has(4 / 3) ? 'ma' : has(15 / 8) ? 'ni' : 'pa';
+  }
+  const r = first === 'ma' ? 2 / 3 : first === 'ni' ? 15 / 16 : 3 / 4; // below middle Sa
+  return [sa * r, sa, sa, sa / 2];
+}
+// One plucked tanpura string as a buffer: harmonics of freq, each with its own decay,
+// plus the jivari — a band of emphasised overtones that slides down through the
+// harmonics after the pluck. Built once per pitch and jivari setting, then reused.
+function tanpuraBuffer(freq, jiv) {
+  const sr = AC.sampleRate, secs = 6, len = Math.floor(secs * sr);
+  const buf = AC.createBuffer(1, len, sr), out = buf.getChannelData(0);
+  const K = Math.max(4, Math.min(28, Math.floor(7000 / freq)));
+  const BLOCK = 128;
+  const amp = (k, t) => {
+    const plain = Math.pow(k, -1.15) * Math.exp(-t * (0.32 + 0.07 * k));
+    const centre = 2 + K * 0.8 * Math.exp(-t / 1.2);          // sweeps from high to low
+    const d = (k - centre) / 2.4;
+    const buzz = Math.exp(-d * d) * Math.exp(-t * 0.5) / Math.sqrt(k);
+    return plain + jiv * 0.9 * buzz;
+  };
+  for (let k = 1; k <= K; k++) {
+    const w = 2 * Math.PI * k * freq / sr, cw = Math.cos(w), sw = Math.sin(w);
+    let c = Math.cos(k * k * 0.7), sn = Math.sin(k * k * 0.7);   // fixed, spread phases
+    for (let n0 = 0; n0 < len; n0 += BLOCK) {
+      const n1 = Math.min(len, n0 + BLOCK);
+      let a = amp(k, n0 / sr);
+      const da = (amp(k, n1 / sr) - a) / (n1 - n0);
+      for (let n = n0; n < n1; n++) {
+        out[n] += a * sn; a += da;
+        const c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2;
+      }
+    }
+  }
+  const att = Math.floor(0.012 * sr), rel = Math.floor(0.4 * sr);
+  let pk = 1e-6;
+  for (let n = 0; n < len; n++) {
+    if (n < att) out[n] *= n / att;
+    if (n > len - rel) out[n] *= (len - n) / rel;
+    pk = Math.max(pk, Math.abs(out[n]));
+  }
+  for (let n = 0; n < len; n++) out[n] /= pk;
+  return buf;
+}
+// Called from scheduler(): plucks the next string when its time has come.
+// The cycle keeps its own pace (about 4 s for four strings), whatever the tempo.
+function tanpuraTick() {
+  if (!drone || drone.type !== 'tanpura') return;
+  const now = AC.currentTime;
+  if (drone.next < now - 0.5) drone.next = now + 0.05;
+  while (drone.next < now + 0.3) {
+    const i = drone.step % 4;
+    const f = tanpuraFreqs()[i];
+    const jiv = Math.round((P.droneJivari ?? 0.6) * 20) / 20;
+    const key = f.toFixed(2) + '|' + jiv;
+    if (!drone.bufs[key]) {
+      if (Object.keys(drone.bufs).length > 8) drone.bufs = {};
+      drone.bufs[key] = tanpuraBuffer(f, jiv);
+    }
+    const src = AC.createBufferSource(); src.buffer = drone.bufs[key];
+    // the two Sa strings are never quite in unison: that slow beating is part of the sound
+    src.playbackRate.value = i === 2 ? 1.0012 : 1;
+    const g = AC.createGain(); g.gain.value = (i === 3 ? 1.0 : 0.8) * (0.9 + Math.random() * 0.2);
+    src.connect(g); g.connect(drone.out);
+    src.start(drone.next);
+    drone.next += (i === 3 ? 1.25 : 0.95) * (0.97 + Math.random() * 0.06);
+    drone.step++;
+  }
+}
+
 function startDrone() {
   if (!AC || drone) return;
   const out = AC.createGain(); out.gain.value = 0;
+  if ((P.droneType || 'pad') === 'tanpura') {
+    out.connect(master);
+    drone = { out, voices: [], type: 'tanpura', bufs: {}, next: AC.currentTime + 0.05, step: 0 };
+    updateDrone();
+    return;
+  }
   const lp = AC.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
   lp.connect(out); out.connect(master);
@@ -1242,14 +1360,17 @@ function startDrone() {
     a.start(); b.start(); lfo.start();
     return { a, b, lfo };
   });
-  drone = { out, voices };
+  drone = { out, voices, type: 'pad' };
   updateDrone();
 }
 
 function updateDrone() {
   if (!drone || !AC) return;
+  // drone type changed (control, preset or morph): rebuild as the other kind
+  if (drone.type !== (P.droneType || 'pad')) { stopDrone(); if (playing && (P.droneLevel || 0) > 0) startDrone(); return; }
   const t = AC.currentTime;
-  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * 0.16, t, 0.4);
+  drone.out.gain.setTargetAtTime((P.droneLevel || 0) * (drone.type === 'tanpura' ? 0.3 : 0.16), t, 0.4);
+  if (drone.type === 'tanpura') return; // strings read their pitch at each pluck
   const fs = droneFreqs();
   drone.voices.forEach((v, i) => {
     if (!fs[i]) return;
@@ -1264,6 +1385,7 @@ function stopDrone() {
   const t = AC.currentTime;
   d.out.gain.setTargetAtTime(0, t, 0.15);
   d.voices.forEach(v => { v.a.stop(t + 1); v.b.stop(t + 1); v.lfo.stop(t + 1); });
+  setTimeout(() => { try { d.out.disconnect(); } catch (e) {} }, 1500); // also drops ringing tanpura strings
 }
 
 // Echo: level, time and feedback. The second delay line keeps its original
@@ -1947,6 +2069,7 @@ function scheduler() {
     pTime += state.pulseDur;
     if (pIdx === 0) evolveTick();
   }
+  tanpuraTick();
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
@@ -2062,7 +2185,7 @@ const P = {
   synnefism: 0,
   jitter: 0,
   bassVel: 0.5,
-  droneLevel: 0,
+  droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
@@ -2188,8 +2311,18 @@ function syncFmUI(suffix, wave, depth) {
   document.getElementById('val-fmDepth-' + suffix).textContent = d.toFixed(2);
 }
 
+// Drone type, first string and jivari controls; the last two show only for tanpura
+function syncDroneUI() {
+  const type = P.droneType || 'pad';
+  document.getElementById('droneType').value = type;
+  document.getElementById('droneFirst').value = P.droneFirst || 'auto';
+  document.getElementById('droneJivari').value = P.droneJivari ?? 0.6;
+  document.getElementById('droneJivari-v').textContent = (P.droneJivari ?? 0.6).toFixed(2);
+  document.getElementById('drone-tanpura').style.display = type === 'tanpura' ? 'block' : 'none';
+}
+
 function syncUI() {
-  document.getElementById('strat').value = P.strat.join(' ');
+  setStratField('strat', P.strat);
   document.getElementById('metricity').value = P.metricity;
   document.getElementById('mv').textContent = P.metricity.toFixed(2);
   document.getElementById('density').value = P.density;
@@ -2230,6 +2363,7 @@ function syncUI() {
     el.value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
+  syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
   const ts = document.getElementById('tonicShift');
@@ -2260,7 +2394,7 @@ function syncVoiceUI() {
     if (!vp) return;
     const g = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    g(pfx+'-strat', vp.strat.join(' '));
+    setStratField(pfx+'-strat', vp.strat);
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-scale', vp.scale);
@@ -2318,10 +2452,10 @@ function applyMorph(t) {
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume','level',
-    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
-  const DISCRETE = ['scale','wave','tonic','octave','ambitus'];
+  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst'];
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
@@ -2810,11 +2944,14 @@ rebuildState();
 
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
+let STATE_H = 30; // height of the state bar, measured in resize()
 let W, H, CX, CY, FREE_W; // FREE_W = canvas width not covered by the right-hand panel
 
 function resize() {
   W = cv.width = window.innerWidth;
   H = cv.height = window.innerHeight;
+  const stateBarEl = document.getElementById('state-bar');
+  if (stateBarEl) STATE_H = stateBarEl.offsetHeight || 30;
   // Centre on the area left of the panel, not on the whole window
   // On phones the panel is a drawer that overlays the canvas, so it takes no width
   const panelEl = document.getElementById('panel');
@@ -3373,9 +3510,38 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
   });
 });
 
+// Accepts "3 2 2", "3x2x2", "3×2×2" or "3,2,2": anything that is not a digit separates
 function parseStrat(s) {
-  return s.trim().split(/\s+/).map(Number)
+  return s.split(/[^0-9]+/).filter(Boolean).map(Number)
     .filter(n => Number.isFinite(n) && n >= 2 && Number.isInteger(n));
+}
+// Write a stratification into its text field, unless the user is typing in it:
+// syncUI() runs from evolve, morph, score and MIDI and would wipe the half-typed entry.
+function setStratField(id, strat) {
+  const el = document.getElementById(id);
+  if (el && !el.dataset.editing) el.value = strat.join(' ');
+}
+// Shared by the three stratification fields. get() returns the current strat,
+// apply(s) takes a valid new one. An entry that cannot be used is put back and
+// the field flashes red, instead of staying on screen while the old metre plays.
+function wireStratField(id, get, apply) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { el.dataset.editing = '1'; });
+  const commit = () => {
+    if (!el.dataset.editing) return;
+    delete el.dataset.editing;
+    const s = parseStrat(el.value);
+    if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
+      apply(s);
+    } else {
+      el.style.borderColor = 'rgba(220,70,70,0.9)';
+      setTimeout(() => { el.style.borderColor = ''; }, 900);
+    }
+    el.value = get().join(' ');
+  };
+  el.addEventListener('change', commit);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); el.blur(); } });
 }
 
 function updateStatus() {
@@ -3389,12 +3555,9 @@ function updateStatus() {
   if (sbb) sbb.textContent = Math.round(P.bpm) + ' bpm';
 }
 
-document.getElementById('strat').addEventListener('change', e => {
-  const s = parseStrat(e.target.value);
-  if (s.length && s.reduce((a,b)=>a*b,1) <= 64) {
-    P.strat = s; rebuildState();
-    if (playing) { stopEngine(); startEngine(); }
-  }
+wireStratField('strat', () => P.strat, s => {
+  P.strat = s; rebuildState();
+  if (playing) { stopEngine(); startEngine(); }
 });
 
 document.getElementById('metricity').addEventListener('input', e => {
@@ -3505,6 +3668,14 @@ document.getElementById('evolve').addEventListener('input', e => {
     document.getElementById(k + '-v').textContent = P[k].toFixed(2) + unit;
     updateEcho();
   });
+});
+document.getElementById('droneType').addEventListener('change', e => {
+  P.droneType = e.target.value; syncDroneUI(); updateDrone();
+});
+document.getElementById('droneFirst').addEventListener('change', e => { P.droneFirst = e.target.value; });
+document.getElementById('droneJivari').addEventListener('input', e => {
+  P.droneJivari = +e.target.value;
+  document.getElementById('droneJivari-v').textContent = P.droneJivari.toFixed(2);
 });
 document.getElementById('droneLevel').addEventListener('input', e => {
   P.droneLevel = +e.target.value;
@@ -3684,10 +3855,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
     if (dot) dot.classList.toggle('muted', !ve.params.enabled);
   });
-  document.getElementById(pfx+'-strat').addEventListener('change', e => {
-    const s = e.target.value.trim().split(/\s+/).map(Number).filter(n => n >= 2);
-    if (s.length) { ve.params.strat = s; rebuildVoiceState(ve); }
-  });
+  wireStratField(pfx+'-strat', () => ve.params.strat, s => { ve.params.strat = s; rebuildVoiceState(ve); });
   document.getElementById(pfx+'-metricity').addEventListener('input', e => {
     ve.params.metricity = +e.target.value;
     ve.state.metricity = ve.params.metricity;
@@ -3815,8 +3983,8 @@ function drawScoreTimeline() {
   const barW = Math.max(120, Math.min(W * 0.55, FREE_W - 24));
   const barX = CX - barW * 0.5;
   const barH = 36;
-  // above the state bar (30px), and above the keyboard overlay (36px) when it is shown
-  const barY = H - 74 - (kbVisible ? 36 : 0);
+  // above the state bar, and above the keyboard overlay (36px) when it is shown
+  const barY = H - 44 - STATE_H - (kbVisible ? 36 : 0);
 
   cx.fillStyle = 'rgba(10,10,14,0.82)';
   cx.fillRect(barX, barY, barW, barH);
@@ -4428,17 +4596,25 @@ document.querySelectorAll('.sec-help[data-tip]').forEach(el => {
     tipPinned = true;
   });
 });
+// A tap makes the browser send a fake mouseenter but never a mouseleave, so a
+// hover tooltip would stay up for good. Touch therefore shows no hover tooltips.
+let tipTouch = false;
 document.addEventListener('pointerdown', e => {
+  tipTouch = e.pointerType === 'touch';
   if (tipPinned && !e.target.closest('.sec-help')) { tipPinned = false; tipEl.style.opacity = '0'; }
+  else if (tipTouch && !tipPinned) tipEl.style.opacity = '0';
 }, true);
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tipTouch = false; }, true);
 document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('mouseenter', e => {
+    if (tipTouch) return;
     tipEl.textContent = el.dataset.tip;
     tipEl.style.left = Math.min(e.clientX + 14, window.innerWidth - 240) + 'px';
     tipEl.style.top  = Math.min(e.clientY + 14, window.innerHeight - 80) + 'px';
     tipEl.style.opacity = '1';
   });
   el.addEventListener('mousemove', e => {
+    if (tipTouch) return;
     const x = Math.min(e.clientX + 14, window.innerWidth - 240);
     const y = Math.min(e.clientY + 14, window.innerHeight - 80);
     tipEl.style.left = x + 'px';

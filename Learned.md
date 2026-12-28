@@ -49,6 +49,18 @@ the element, capture the pointer, and give touch a replacement for
 right-click (long-press). The detached panels had the same fault and the
 same fix; clamp a dragged panel so its header cannot leave the screen.
 
+**A sync function must not write into a field the user is typing in.**
+`syncUI()` runs from evolve, morph, score and MIDI, several times a second.
+It reset the stratification text field mid-entry, so on a playing instrument
+with evolve on, numbers "did not stick".
+Rule: text fields are written through a setter that skips a field with an
+unsaved edit (`dataset.editing`); commit on change/blur/Enter, and put the
+old value back when the entry is rejected so the field never lies.
+
+**A tap sends `mouseenter` but never `mouseleave`.**
+Hover handlers therefore open on touch and stay open. Track the last
+`pointerType` and ignore hover while it is `touch`.
+
 ## Pitch and harmony
 
 **One outlier can flatten a normalization.**
