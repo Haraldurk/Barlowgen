@@ -346,6 +346,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <input type="range" id="percLevel" data-param="percLevel" min="0" max="1" step="0.01" value="0" data-tip="Level of the whole percussion layer. 0 = off.">
     </div>
     <div class="row">
+      <div class="lbl"><span>kit</span></div>
+      <select id="percKit" data-tip="basic: low drum, wood block and shaker. tabla: the low drum (bayan) with its rising pitch on the strongest pulse, together with a ringing stroke of the high drum (dayan) tuned to Sa; ringing dayan strokes on strong pulses; dry closed strokes on weak pulses.">
+        <option value="basic" selected>basic (drum, block, shaker)</option>
+        <option value="tabla">tabla (bayan, dayan)</option>
+      </select>
+    </div>
+    <div class="row">
       <div class="lbl"><span>stratification</span></div>
       <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
     </div>
@@ -358,15 +365,15 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <input type="range" id="percDensity" min="0" max="1" step="0.01" value="1" data-tip="Thins the part out from the weakest pulses upward. 1 = all pulses may sound, 0.5 = only the stronger half, near 0 = just the downbeat.">
     </div>
     <div class="row">
-      <div class="lbl"><span>drum</span><span id="percDrum-v">1.00</span></div>
+      <div class="lbl"><span id="percDrum-l">drum</span><span id="percDrum-v">1.00</span></div>
       <input type="range" id="percDrum" min="0" max="1" step="0.01" value="1" data-tip="Level of the low drum on the strongest pulse of the cycle.">
     </div>
     <div class="row">
-      <div class="lbl"><span>block</span><span id="percBlock-v">1.00</span></div>
+      <div class="lbl"><span id="percBlock-l">block</span><span id="percBlock-v">1.00</span></div>
       <input type="range" id="percBlock" min="0" max="1" step="0.01" value="1" data-tip="Level of the wood block on strong pulses.">
     </div>
     <div class="row">
-      <div class="lbl"><span>shaker</span><span id="percShaker-v">1.00</span></div>
+      <div class="lbl"><span id="percShaker-l">shaker</span><span id="percShaker-v">1.00</span></div>
       <input type="range" id="percShaker" min="0" max="1" step="0.01" value="1" data-tip="Level of the shaker on weak pulses.">
     </div>
   </div>
@@ -1720,7 +1727,61 @@ function percHit(nr, isTop, t) {
   if (Math.random() >= Math.pow(1 - m * (1 - nr), 1.5)) return;
   playPerc(nr, isTop, t, level);
 }
+// Tabla kit. The three level sliders keep their roles: low drum, ringing stroke, dry stroke.
+//   strongest pulse: "dha" = bayan (ge) + dayan (na) together
+//   strong pulses:   dayan, "na" (bright rim stroke) or "tin" (softer, more fundamental)
+//   weak pulses:     "te", a closed, dry stroke
+function playTabla(nr, isTop, t, level) {
+  let sa = droneFreqs()[0];
+  while (sa < 250) sa *= 2;
+  while (sa >= 500) sa /= 2;
+  const tone = (type, f0, f1, glide, peak, dec) => {
+    if (peak <= 0.0005) return;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dec + 0.03);
+  };
+  const click = (freq, q, peak, dec) => {
+    if (peak <= 0.0005) return;
+    const src = AC.createBufferSource(); src.buffer = modalNoiseBuf();
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t, Math.random()); src.stop(t + dec + 0.02);
+  };
+  // Dayan: the loaded skin gives nearly harmonic partials, so it rings at a clear pitch (Sa)
+  const dayan = (lv, bright) => {
+    const amps = bright ? [0.3, 1, 0.7, 0.35, 0.2] : [1, 0.55, 0.25, 0.1, 0.05];
+    const decs = bright ? [0.22, 0.34, 0.26, 0.16, 0.1] : [0.42, 0.3, 0.2, 0.12, 0.08];
+    [1, 2, 3.01, 4, 5.03].forEach((r, i) => tone('sine', sa * r, sa * r, 0, 0.2 * lv * amps[i], decs[i]));
+    click(bright ? 3200 : 2200, 1, 0.22 * lv, 0.012);
+  };
+  if (isTop) {
+    const lb = level * (P.percDrum ?? 1);
+    // Bayan: the heel of the hand presses the skin after the stroke and the pitch rises
+    let b = sa / 4; if (b < 80) b *= 1.5;
+    tone('sine', b * 0.92, b * 1.35, 0.16, 0.7 * lb, 0.55);
+    tone('triangle', b * 1.84, b * 2.7, 0.16, 0.22 * lb, 0.3);   // audible on small speakers
+    click(500, 0.7, 0.3 * lb, 0.02);
+    dayan(level * (P.percBlock ?? 1), true);
+  } else if (nr >= 0.5) {
+    dayan(level * (P.percBlock ?? 1) * (0.7 + 0.3 * nr), nr >= 0.75);
+  } else {
+    const lv = level * (P.percShaker ?? 1) * (0.6 + 0.8 * nr);
+    click(1900, 1.4, 1.2 * lv, 0.04);
+    tone('sine', 330, 230, 0.03, 0.3 * lv, 0.05);
+  }
+}
 function playPerc(nr, isTop, t, level) {
+  if ((P.percKit || 'basic') === 'tabla') return playTabla(nr, isTop, t, level);
   level *= isTop ? (P.percDrum ?? 1) : nr >= 0.5 ? (P.percBlock ?? 1) : (P.percShaker ?? 1);
   if (level <= 0) return;
   if (isTop) {
@@ -2281,7 +2342,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
-  percLevel: 0, percStrat: [], percMetricity: 0.3, percDensity: 1,
+  percLevel: 0, percKit: 'basic', percStrat: [], percMetricity: 0.3, percDensity: 1,
   percDrum: 1, percBlock: 1, percShaker: 1,
   midiChan: 1,
   velocityDepth: 0.7,
@@ -2406,6 +2467,23 @@ function syncFmUI(suffix, wave, depth) {
 
 // Drone type, first string and jivari controls; the last two show only for tanpura
 const PERC_SLIDERS = [['percMetricity', 0.3], ['percDensity', 1], ['percDrum', 1], ['percBlock', 1], ['percShaker', 1]];
+// Kit selector, and the names of the three level sliders for the chosen kit
+const PERC_KIT_LABELS = {
+  basic: [['drum', 'Level of the low drum on the strongest pulse of the cycle.'],
+          ['block', 'Level of the wood block on strong pulses.'],
+          ['shaker', 'Level of the shaker on weak pulses.']],
+  tabla: [['bayan', 'Level of the low drum (bayan) on the strongest pulse of the cycle.'],
+          ['dayan', 'Level of the ringing high drum (dayan), tuned to Sa, on strong pulses and with the bayan on the strongest.'],
+          ['closed', 'Level of the dry closed strokes (te) on weak pulses.']],
+};
+function syncPercKitUI() {
+  const kit = PERC_KIT_LABELS[P.percKit] ? P.percKit : 'basic';
+  document.getElementById('percKit').value = kit;
+  ['percDrum', 'percBlock', 'percShaker'].forEach((id, i) => {
+    document.getElementById(id + '-l').textContent = PERC_KIT_LABELS[kit][i][0];
+    document.getElementById(id).dataset.tip = PERC_KIT_LABELS[kit][i][1];
+  });
+}
 function syncDroneUI() {
   const type = P.droneType || 'pad';
   document.getElementById('droneType').value = type;
@@ -2452,6 +2530,7 @@ function syncUI() {
   if (pcEl) { pcEl.value = P.percLevel||0; document.getElementById('percLevel-v').textContent = (P.percLevel||0).toFixed(2); }
   if (!Array.isArray(P.percStrat)) P.percStrat = [];
   setStratField('percStrat', P.percStrat);
+  syncPercKitUI();
   PERC_SLIDERS.forEach(([k, def]) => {
     document.getElementById(k).value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(2);
@@ -2555,7 +2634,7 @@ function applyMorph(t) {
     'gate','jitter','bassVel','percLevel','percMetricity','percDensity','percDrum','percBlock','percShaker','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
-  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst','percStrat'];
+  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst','percStrat','percKit'];
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
@@ -3766,6 +3845,7 @@ PERC_SLIDERS.forEach(([k]) => {
     document.getElementById(k + '-v').textContent = P[k].toFixed(2);
   });
 });
+document.getElementById('percKit').addEventListener('change', e => { P.percKit = e.target.value; syncPercKitUI(); });
 wireStratField('percStrat', () => P.percStrat || [], s => { P.percStrat = s; rebuildPerc(); }, true);
 document.getElementById('evolve').addEventListener('input', e => {
   P.evolve = +e.target.value;
