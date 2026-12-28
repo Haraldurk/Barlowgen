@@ -86,6 +86,13 @@ skipped under that frequency. Clamp or skip at the edges of any derived pitch.
 
 ## State and voices
 
+**A rule about presets must sit where every path passes.**
+A preset reaches the instrument four ways: load, fade, the A/B morph and the
+unsaved-mark comparison. A lock applied in only one of them would leak through
+the others. `stripLocked()` is the single gate (the idea and the warning come
+from ImWeb's `_stripLocked`).
+Rule: when adding a way to apply a preset, route it through `stripLocked()`.
+
 **A modulator must not overwrite the value it modulates.**
 The tonality envelope wrote its result into `S.tonality` on every pulse. That
 silently killed the slider, the randomizer, morph, the score lane and the LFO

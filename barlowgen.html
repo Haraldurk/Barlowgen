@@ -1025,6 +1025,14 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <button id="btn-load-session" style="flex:1;padding:6px;background:rgba(40,80,160,0.12);border:0.5px solid rgba(80,120,220,0.3);border-radius:5px;color:rgba(140,170,240,0.9);font-family:var(--mono);font-size:10px;cursor:pointer">&#11014; Load JSON</button>
   </div>
   <input type="file" id="input-load-session" accept=".barlo,.json" style="display:none">
+  <div style="margin:4px 0 8px;font-size:10px;color:rgba(160,165,190,0.65)">
+    <div style="margin-bottom:5px;letter-spacing:0.04em" data-tip="Things a preset should leave alone when you load it, fade to it or morph to it. Tick tempo to keep the current speed across presets, levels to keep your mix (volume and the three voice levels), voices 2 + 3 to change only the primary voice. Loading a session file ignores these.">preset recall keeps</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-tempo"> tempo</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-levels"> levels</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="keep-voices"> voices 2 + 3</label>
+    </div>
+  </div>
   <div id="session-status" style="font-size:10px;color:#888;min-height:14px;text-align:center"></div>
 </div>
 
@@ -2620,6 +2628,31 @@ function savePreset(idx) {
   }
 }
 
+// ── RECALL LOCKS ─────────────────────────────────────────────
+// Groups a preset recall leaves alone (after the locks in ImWeb). A setup
+// choice kept in localStorage, not part of any preset.
+const recallKeep = (() => {
+  const k = { tempo: false, levels: false, voices: false };
+  try { Object.assign(k, JSON.parse(localStorage.getItem('barlowgen_keep') || '{}')); } catch (e) {}
+  return k;
+})();
+
+// A copy of a preset snapshot without the locked groups. Every way of applying
+// a preset goes through this: load, fade, the A/B morph and the unsaved mark.
+// A new one must too. Session files do not: they restore everything.
+function stripLocked(snap) {
+  if (!snap) return snap;
+  const out = { v1: Object.assign({}, snap.v1 || snap), v2: snap.v2, v3: snap.v3, toneEnv: snap.toneEnv };
+  if (recallKeep.tempo) delete out.v1.bpm;
+  if (recallKeep.levels) {
+    delete out.v1.volume; delete out.v1.level;
+    if (out.v2) { out.v2 = Object.assign({}, out.v2); delete out.v2.level; }
+    if (out.v3) { out.v3 = Object.assign({}, out.v3); delete out.v3.level; }
+  }
+  if (recallKeep.voices) { out.v2 = null; out.v3 = null; }
+  return out;
+}
+
 // ── PRESET FADE ──────────────────────────────────────────────
 // Recalling a preset can glide instead of jump (after the states in ImWeb):
 // the fade starts from whatever is sounding now, not from a stored preset,
@@ -2649,8 +2682,9 @@ function startPresetFade(target) {
 function loadPreset(idx, snap) {
   if (!presets[idx] || !presets[idx].data) return;
   cancelPresetFade();
-  if (presetFadeSecs > 0 && !snap) startPresetFade(presets[idx].data);
-  else applyState(presets[idx].data);
+  const target = stripLocked(presets[idx].data);
+  if (presetFadeSecs > 0 && !snap) startPresetFade(target);
+  else applyState(target);
   activeIdx = idx;
   renderPresets();
   const titleEl = document.getElementById('sb-title');
@@ -2664,8 +2698,8 @@ function loadPreset(idx, snap) {
 function applyMorph(t) {
   if (activeIdx < 0 || morphBIdx < 0) return;
   cancelPresetFade(); // the A/B fader takes over from a running preset fade
-  applyMorphBetween(presets[activeIdx] && presets[activeIdx].data,
-                    presets[morphBIdx] && presets[morphBIdx].data, t);
+  applyMorphBetween(stripLocked(presets[activeIdx] && presets[activeIdx].data),
+                    stripLocked(presets[morphBIdx] && presets[morphBIdx].data), t);
 }
 
 // Blend between two snapshots (as made by captureState): numbers interpolate,
@@ -2780,7 +2814,7 @@ function setPickB(on) {
 // read as changed.
 function liveIsUnsaved() {
   if (presetFade || activeIdx < 0) return false; // mid-fade: on the way to a stored preset
-  const stored = presets[activeIdx] && presets[activeIdx].data;
+  const stored = stripLocked(presets[activeIdx] && presets[activeIdx].data); // locked groups are not the preset's business
   if (!stored) return false;
   const live = captureState();
   const same = (a, b) => (typeof a === 'number' && typeof b === 'number')
@@ -4060,6 +4094,14 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     document.getElementById('driftDepth-v').textContent = P.driftDepth.toFixed(2);
   });
 
+[['keep-tempo', 'tempo'], ['keep-levels', 'levels'], ['keep-voices', 'voices']].forEach(([id, key]) => {
+  const box = document.getElementById(id);
+  box.checked = !!recallKeep[key];
+  box.addEventListener('change', () => {
+    recallKeep[key] = box.checked;
+    try { localStorage.setItem('barlowgen_keep', JSON.stringify(recallKeep)); } catch (err) {}
+  });
+});
 document.getElementById('preset-fade').value = presetFadeSecs;
 document.getElementById('preset-fade').addEventListener('input', e => {
   presetFadeSecs = Math.max(0, Math.min(120, +e.target.value || 0));

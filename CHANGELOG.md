@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Recall locks: "preset recall keeps" in SESSION, with tempo, levels (volume
+  and the three voice levels) and voices 2 + 3. `stripLocked(snap)` returns a
+  copy of a preset without the locked groups, and every preset path uses it:
+  `loadPreset()` (snap and fade), `applyMorph()` and `liveIsUnsaved()`.
+  Session files still restore everything. Kept in localStorage
+  (`barlowgen_keep`); stored presets are not modified.
 - Unsaved mark: a small dot on the active preset slot (`.pslot.unsaved`) when
   the live sound differs from that preset. `liveIsUnsaved()` compares
   `captureState()` with the stored data by value, only on keys the preset
