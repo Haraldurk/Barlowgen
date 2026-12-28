@@ -101,6 +101,15 @@ to read and write the same value (`ec4c65c`).
 
 ## Debugging and process
 
+**A feedback loop built from audio nodes is not the loop you drew.**
+In Chrome a `DelayNode` inside a cycle gets one extra render block (128
+samples, 2.9 ms) of delay, so a Karplus loop tuned with `delayTime = 1/freq`
+sounds far too low; and any filter in the loop with even a small resonance can
+push the loop gain above 1, so the note grows instead of decaying. Nothing
+throws; it is only audible, or measurable in an offline render.
+Rule: render new sound code offline and check peak level and pitch before
+trusting it. For tight loops, compute the samples directly.
+
 **A diagnostic must use the same formula as the code it reports on.**
 `logVoiceSummary` computed note weights differently from `weightedPick` and
 printed misleading probabilities (fixed in `5cb835c`).

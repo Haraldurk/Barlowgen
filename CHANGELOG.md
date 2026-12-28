@@ -24,6 +24,19 @@ are kept on purpose — they are the quickest way back into the code.
   overlay spans the full width). The status bar hides title, pulses, strat
   and bpm so its buttons fit; the state bar scrolls sideways instead of
   wrapping preset slots below the screen. Wider screens are unchanged.
+- Stereo placement: `stereo width` slider in TIMBRE (`P.stereoWidth`, 0 =
+  centre, as before). In `firePulse()` each note gets a `StereoPannerNode`
+  with `pan = sin(2π·idx/Q) · width`, the same horizontal position as its
+  pulse on the ring, for all three voices and every instrument. The bass, the
+  drone and the echo stay in the centre.
+- FM voice: `wave = fm` for all three voices, `playFM(freq, modFreq, amp,
+  velocity, duration, t, dest, depth)`. The modulator is the tonic in the
+  note's own octave (`freq * q/p`), so sidebands sit at `freq ± k·tonic`:
+  consonant degrees give harmonic spectra, dissonant ones inharmonic. Note
+  objects from `buildNotes()` now carry their ratio (`p`, `q`). Per-voice
+  `fm depth` slider (0–8, default 2.5; `P.fmDepth` / voice params
+  `fmDepth`), shown only for `wave = fm` via `syncFmUI()`; saved in presets
+  and morphs for the primary voice.
 - The ring is centred on the free area left of the panel instead of on the
   whole window: `resize()` sets `FREE_W` (window width minus the panel) and
   `CX = FREE_W / 2`, and `ringR()` sizes from `min(FREE_W, H)`. On narrow
