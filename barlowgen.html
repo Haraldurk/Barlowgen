@@ -2259,6 +2259,46 @@ function startTimedMorph(durationSecs) {
   }, 50);
 }
 
+// Name a preset in place: a small text field appears above the slot.
+// Enter or tapping elsewhere keeps the name, Escape cancels. (A browser
+// prompt() was used before; it is suppressed in some embedded views.)
+function renamePreset(i) {
+  const old = document.getElementById('preset-rename');
+  if (old) old.remove();
+  // Look the slot up afresh: the first click of a double-click loads the preset,
+  // which redraws the slots, so the element that received the click is gone.
+  const slot = document.querySelectorAll('.pslot')[i];
+  if (!slot) return;
+  const r = slot.getBoundingClientRect();
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.id = 'preset-rename'; inp.maxLength = 24;
+  inp.value = presets[i].name || '';
+  inp.placeholder = 'name for preset ' + (i + 1);
+  inp.spellcheck = false;
+  Object.assign(inp.style, {
+    position: 'fixed', zIndex: '600', width: '170px',
+    left: Math.max(6, Math.min(window.innerWidth - 176, r.left)) + 'px',
+    top: (r.top - 32) + 'px',
+    border: '1px solid rgba(232,200,64,0.6)', background: 'rgba(8,8,18,0.98)'
+  });
+  let done = false;
+  const finish = keep => {
+    if (done) return;
+    done = true;
+    if (keep) { presets[i].name = inp.value.trim(); savePresets(); }
+    inp.remove();
+    renderPresets();
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation(); // typing r, l or v here must not trigger the shortcuts
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  });
+  inp.addEventListener('blur', () => finish(true));
+  document.body.appendChild(inp);
+  inp.focus(); inp.select();
+}
+
 // Touch-friendly way to choose the morph target: tap B, then a slot
 let pickB = false;
 function setPickB(on) {
@@ -2303,10 +2343,7 @@ function renderPresets() {
       if (press === 'saved') e.preventDefault(); else clearTimeout(press);
       press = null;
     });
-    slot.addEventListener('dblclick', () => {
-      const n = prompt('Preset name:', p.name);
-      if (n) { p.name = n; savePresets(); renderPresets(); }
-    });
+    slot.addEventListener('dblclick', () => renamePreset(i));
     wrap.appendChild(slot);
   });
 }
@@ -4229,6 +4266,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Hover tooltips
 const tipEl = document.getElementById('tip');
+// On a touch screen there is no hover: tapping a section's (i) shows its text
+// until the next tap anywhere. The tap no longer folds the section.
+let tipPinned = false;
+document.querySelectorAll('.sec-help[data-tip]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    tipEl.textContent = el.dataset.tip;
+    tipEl.style.left = Math.max(8, Math.min(r.left - 250, window.innerWidth - 276)) + 'px';
+    tipEl.style.top  = Math.min(r.bottom + 8, window.innerHeight - 120) + 'px';
+    tipEl.style.opacity = '1';
+    tipPinned = true;
+  });
+});
+document.addEventListener('pointerdown', e => {
+  if (tipPinned && !e.target.closest('.sec-help')) { tipPinned = false; tipEl.style.opacity = '0'; }
+}, true);
 document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('mouseenter', e => {
     tipEl.textContent = el.dataset.tip;
@@ -4242,7 +4296,7 @@ document.querySelectorAll('[data-tip]').forEach(el => {
     tipEl.style.left = x + 'px';
     tipEl.style.top = y + 'px';
   });
-  el.addEventListener('mouseleave', () => { tipEl.style.opacity = '0'; });
+  el.addEventListener('mouseleave', () => { if (!tipPinned) tipEl.style.opacity = '0'; });
 });
 </script>
 <div id="ctx-menu" style="display:none;position:fixed;z-index:9999;background:#18181c;border:1px solid #2a2a2a;border-radius:4px;font-family:var(--mono);font-size:11px;color:#ccc;min-width:164px;box-shadow:0 4px 20px rgba(0,0,0,0.7)">

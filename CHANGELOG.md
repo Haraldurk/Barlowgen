@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Preset names are edited in place: double-click a slot and a text field
+  appears above it (`renamePreset(i)`); Enter or clicking elsewhere keeps the
+  name, Escape cancels. Replaces the browser `prompt()`.
+- Tapping a section's (i) icon shows its tooltip until the next tap, for touch
+  screens. The tap no longer folds the section.
 - Ping-pong echo: with `stereo width` above 0 the first echo repeat leans left
   and the second right (`echoNodes.panL` / `panR`, set in `updateEcho()`). At
   width 0 the echo is unchanged, to the sample.

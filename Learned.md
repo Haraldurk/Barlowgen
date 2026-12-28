@@ -6,6 +6,13 @@ the same commit as the fix; keep entries short.
 
 ## Layout and DOM
 
+**An element captured in a handler may already be gone.**
+The first click of a double-click loads the preset, which redraws the slots;
+the `dblclick` handler then measured a detached element and got an empty
+rectangle, so the name field was placed off screen.
+Rule: when a handler can run after a redraw, look the element up again by
+index or id; do not keep the one from the closure.
+
 **Global CSS rules also hit elements created in JavaScript.**
 The keyboard overlay canvas was given `bottom: 0` in `initKeyboard()`, but the
 global rule `canvas { position: fixed; top: 0 }` still applied, so it rendered
