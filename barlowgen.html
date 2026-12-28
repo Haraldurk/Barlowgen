@@ -350,8 +350,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
     </div>
     <div class="row">
-      <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.50</span></div>
-      <input type="range" id="percMetricity" min="0" max="1" step="0.01" value="0.5" data-tip="How strongly indispensability decides which pulses are struck. 0 = every pulse equally likely, 1 = only the strongest pulses sound.">
+      <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.30</span></div>
+      <input type="range" id="percMetricity" min="0" max="1" step="0.01" value="0.3" data-tip="How strongly indispensability decides which pulses are struck. 0 = every pulse equally likely, 1 = only the strongest pulses sound.">
     </div>
     <div class="row">
       <div class="lbl"><span>density</span><span id="percDensity-v">1.00</span></div>
@@ -1715,7 +1715,7 @@ function rebuildPerc() {
 function percHit(nr, isTop, t) {
   const level = P.percLevel || 0;
   if (level <= 0) return;
-  const d = P.percDensity ?? 1, m = P.percMetricity ?? 0.5;
+  const d = P.percDensity ?? 1, m = P.percMetricity ?? 0.3;
   if (d <= 0 || nr < 1 - d - 1e-9) return;
   if (Math.random() >= Math.pow(1 - m * (1 - nr), 1.5)) return;
   playPerc(nr, isTop, t, level);
@@ -1726,18 +1726,36 @@ function playPerc(nr, isTop, t, level) {
   if (isTop) {
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = 'sine';
-    o.frequency.setValueAtTime(130, t);
-    o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    o.frequency.setValueAtTime(190, t);
+    o.frequency.exponentialRampToValueAtTime(62, t + 0.12);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.5 * level, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    g.gain.linearRampToValueAtTime(0.7 * level, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
     o.connect(g); g.connect(master);
-    o.start(t); o.stop(t + 0.35);
+    o.start(t); o.stop(t + 0.37);
+    // Skin tone an octave up plus a short stick click: small speakers (tablets,
+    // phones) cannot reproduce the low sweep, and without these the drum vanishes
+    const o2 = AC.createOscillator(), g2 = AC.createGain();
+    o2.type = 'triangle';
+    o2.frequency.setValueAtTime(380, t);
+    o2.frequency.exponentialRampToValueAtTime(150, t + 0.09);
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.3 * level, t + 0.003);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o2.connect(g2); g2.connect(master);
+    o2.start(t); o2.stop(t + 0.18);
+    const ck = AC.createBufferSource(); ck.buffer = modalNoiseBuf();
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8;
+    const gc = AC.createGain();
+    gc.gain.setValueAtTime(0.35 * level, t);
+    gc.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+    ck.connect(bp); bp.connect(gc); gc.connect(master);
+    ck.start(t, Math.random()); ck.stop(t + 0.04);
   } else if (nr >= 0.5) {
     let f = droneFreqs()[0] * 4;
     while (f < 300) f *= 2;
     while (f > 900) f /= 2;
-    const peak = 0.2 * level * (0.6 + 0.4 * nr);
+    const peak = 0.34 * level * (0.6 + 0.4 * nr);
     for (const [ratio, amp, dec] of [[1, 1, 0.09], [2.76, 0.35, 0.04]]) {
       const o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine'; o.frequency.value = f * ratio;
@@ -1749,12 +1767,14 @@ function playPerc(nr, isTop, t, level) {
     }
   } else {
     const src = AC.createBufferSource(); src.buffer = modalNoiseBuf(); src.loop = true;
-    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3800;
     const g = AC.createGain();
-    g.gain.setValueAtTime(0.1 * level * (0.5 + nr), t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    // soft attack then a short tail, like seeds landing; louder on the stronger pulses
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4 * level * (0.6 + 0.8 * nr), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
     src.connect(hp); hp.connect(g); g.connect(master);
-    src.start(t, Math.random()); src.stop(t + 0.06);
+    src.start(t, Math.random()); src.stop(t + 0.12);
   }
 }
 
@@ -2261,7 +2281,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
-  percLevel: 0, percStrat: [], percMetricity: 0.5, percDensity: 1,
+  percLevel: 0, percStrat: [], percMetricity: 0.3, percDensity: 1,
   percDrum: 1, percBlock: 1, percShaker: 1,
   midiChan: 1,
   velocityDepth: 0.7,
@@ -2385,7 +2405,7 @@ function syncFmUI(suffix, wave, depth) {
 }
 
 // Drone type, first string and jivari controls; the last two show only for tanpura
-const PERC_SLIDERS = [['percMetricity', 0.5], ['percDensity', 1], ['percDrum', 1], ['percBlock', 1], ['percShaker', 1]];
+const PERC_SLIDERS = [['percMetricity', 0.3], ['percDensity', 1], ['percDrum', 1], ['percBlock', 1], ['percShaker', 1]];
 function syncDroneUI() {
   const type = P.droneType || 'pad';
   document.getElementById('droneType').value = type;
