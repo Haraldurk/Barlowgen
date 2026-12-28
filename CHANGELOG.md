@@ -24,6 +24,28 @@ are kept on purpose — they are the quickest way back into the code.
   overlay spans the full width). The status bar hides title, pulses, strat
   and bpm so its buttons fit; the state bar scrolls sideways instead of
   wrapping preset slots below the screen. Wider screens are unchanged.
+- Percussion layer: `percussion` slider in RHYTHM (`P.percLevel`, 0 = off).
+  `playPerc(nr, isTop, t, level)` is called from `firePulse()` for every
+  pulse of the primary voice: the most indispensable pulse gets a low drum,
+  pulses with `nr >= 0.5` a wood block tuned to the tonic, weaker pulses a
+  shaker with probability `0.35 + nr`. Follows stratification, rotation and
+  swing; not sent over MIDI.
+- Preset names are edited in place: double-click a slot and a text field
+  appears above it (`renamePreset(i)`); Enter or clicking elsewhere keeps the
+  name, Escape cancels. Replaces the browser `prompt()`.
+- Tapping a section's (i) icon shows its tooltip until the next tap, for touch
+  screens. The tap no longer folds the section.
+- Ping-pong echo: with `stereo width` above 0 the first echo repeat leans left
+  and the second right (`echoNodes.panL` / `panR`, set in `updateEcho()`). At
+  width 0 the echo is unchanged, to the sample.
+- Fix: karplus was out of tune and unstable (a 330 Hz note sounded near
+  140 Hz and grew to thousands of times full scale). `playKarplus()` now
+  computes the plucked string sample by sample into an `AudioBuffer`: a delay
+  line of whole samples, a two-point lowpass and an allpass for the fractional
+  remainder, so the loop is exactly one period and its gain is always below 1.
+  Measured pitch error is under half a cent from 55 Hz to 2.6 kHz. Same three
+  controls; the level now matches the other instruments (it was far louder),
+  and the string is damped when the note ends.
 - Stereo placement: `stereo width` slider in TIMBRE (`P.stereoWidth`, 0 =
   centre, as before). In `firePulse()` each note gets a `StereoPannerNode`
   with `pan = sin(2π·idx/Q) · width`, the same horizontal position as its

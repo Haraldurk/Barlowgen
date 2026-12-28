@@ -27,11 +27,14 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
-- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus),
+- Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus —
+  computed sample by sample into a buffer, not built from nodes),
   fm (playFM — carrier modulated by the tonic, freq*q/p; note objects carry p and q),
   any key of MODAL (playModal — additive sine partials: handpan, piano, steinharpa,
   gender, jaltarang, glass, waterphone); branch is in firePulse(). New instrument =
   one MODAL entry + an <option> in the three wave dropdowns
+- Percussion: P.percLevel (0=off); firePulse() calls playPerc(nr, isTop, t, level) for each
+  primary-voice pulse: drum on the most indispensable pulse, wood block for nr >= 0.5, shaker below
 - Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
   pan = sin(2π·idx/Q)·width, matching the pulse's position on the ring
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in

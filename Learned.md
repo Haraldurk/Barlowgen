@@ -6,6 +6,13 @@ the same commit as the fix; keep entries short.
 
 ## Layout and DOM
 
+**An element captured in a handler may already be gone.**
+The first click of a double-click loads the preset, which redraws the slots;
+the `dblclick` handler then measured a detached element and got an empty
+rectangle, so the name field was placed off screen.
+Rule: when a handler can run after a redraw, look the element up again by
+index or id; do not keep the one from the closure.
+
 **Global CSS rules also hit elements created in JavaScript.**
 The keyboard overlay canvas was given `bottom: 0` in `initKeyboard()`, but the
 global rule `canvas { position: fixed; top: 0 }` still applied, so it rendered
@@ -108,7 +115,8 @@ sounds far too low; and any filter in the loop with even a small resonance can
 push the loop gain above 1, so the note grows instead of decaying. Nothing
 throws; it is only audible, or measurable in an offline render.
 Rule: render new sound code offline and check peak level and pitch before
-trusting it. For tight loops, compute the samples directly.
+trusting it. For tight loops, compute the samples directly, as `playKarplus()`
+now does.
 
 **A diagnostic must use the same formula as the code it reports on.**
 `logVoiceSummary` computed note weights differently from `weightedPick` and
