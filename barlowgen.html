@@ -454,7 +454,11 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       </div>
     </div>
     <div class="row">
-      <div class="lbl"><span>volume</span><span id="vv">0.50</span></div>
+      <div class="lbl"><span>voice level</span><span id="level-v">1.00</span></div>
+      <input type="range" id="level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>master volume</span><span id="vv">0.50</span></div>
       <input type="range" id="volume" data-param="volume" min="0" max="1" step="0.01" value="0.5">
     </div>
     <div class="row">
@@ -514,6 +518,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <input type="checkbox" id="v2-en"> enable
         <span style="color:hsl(138,65%,55%);margin-left:4px">&#9679;</span>
       </label>
+    </div>
+    <div class="row">
+      <div class="lbl"><span>voice level</span><span id="v2-level-v">1.00</span></div>
+      <input type="range" id="v2-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
@@ -658,6 +666,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <input type="checkbox" id="v3-en"> enable
         <span style="color:hsl(318,65%,55%);margin-left:4px">&#9679;</span>
       </label>
+    </div>
+    <div class="row">
+      <div class="lbl"><span>voice level</span><span id="v3-level-v">1.00</span></div>
+      <input type="range" id="v3-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
@@ -1272,6 +1284,16 @@ function updateEcho() {
   }
 }
 
+// Per-voice level: P.level (V1) and params.level (V2, V3) set the three voice gains.
+// The V1 mute dot wins over its level. Called from rebuildState() and rebuildVoiceState().
+function updateVoiceGains() {
+  if (!AC || !v1Gain) return;
+  const t = AC.currentTime;
+  v1Gain.gain.setTargetAtTime(voiceMuted[0] ? 0 : (P.level ?? 1), t, 0.02);
+  v2Gain.gain.setTargetAtTime(voiceExts[0].params.level ?? 1, t, 0.02);
+  v3Gain.gain.setTargetAtTime(voiceExts[1].params.level ?? 1, t, 0.02);
+}
+
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
@@ -1282,6 +1304,7 @@ function initAudio() {
   v2Gain = AC.createGain(); v2Gain.gain.value = 1;
   v3Gain = AC.createGain(); v3Gain.gain.value = 1;
   v1Gain.connect(master); v2Gain.connect(master); v3Gain.connect(master);
+  updateVoiceGains();
 
   // Lush ping-pong delay reverb
   const d1 = AC.createDelay(3); d1.delayTime.value = 0.37;
@@ -2050,7 +2073,7 @@ const P = {
   swing: 0, restCluster: 0,
   echoProbability: 0, complexity: 1.0,
   driftRate: 0, driftDepth: 0.5,
-  bpm: 72, scale: 'major', wave: 'triangle', volume: 0.5,
+  bpm: 72, scale: 'major', wave: 'triangle', volume: 0.5, level: 1,
   karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
   };
@@ -2070,7 +2093,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2101,6 +2124,7 @@ function rebuildVoiceState(ve) {
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
+  updateVoiceGains();
   vs.karplusDecay = vp.karplusDecay ?? 0.98;
   vs.karplusBrightness = vp.karplusBrightness ?? 0.5;
   vs.karplusPluck = vp.karplusPluck ?? 0.5;
@@ -2195,6 +2219,8 @@ function syncUI() {
   document.getElementById('jv').textContent = P.jitter.toFixed(2);
   document.getElementById('bassVel').value = P.bassVel;
   document.getElementById('bsv').textContent = P.bassVel.toFixed(2);
+  document.getElementById('level').value = P.level ?? 1;
+  document.getElementById('level-v').textContent = (P.level ?? 1).toFixed(2);
   const pcEl = document.getElementById('percLevel');
   if (pcEl) { pcEl.value = P.percLevel||0; document.getElementById('percLevel-v').textContent = (P.percLevel||0).toFixed(2); }
   const evEl = document.getElementById('evolve');
@@ -2250,6 +2276,7 @@ function syncVoiceUI() {
     const vkb = document.getElementById('sl-kBright-'+pfx); if (vkb) { vkb.value = vp.karplusBrightness??0.5; document.getElementById('val-kBright-'+pfx).textContent = (vp.karplusBrightness??0.5).toFixed(2); }
     const vkp = document.getElementById('sl-kPluck-'+pfx); if (vkp) { vkp.value = vp.karplusPluck??0.5; document.getElementById('val-kPluck-'+pfx).textContent = (vp.karplusPluck??0.5).toFixed(2); }
     g(pfx+'-chan', vp.midiChan);
+    g(pfx+'-level', vp.level ?? 1); s(pfx+'-level-v', (vp.level ?? 1).toFixed(2));
     const enCb = document.getElementById(pfx+'-en');
     if (enCb) enCb.checked = vp.enabled;
     const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
@@ -2290,7 +2317,7 @@ function applyMorph(t) {
   if (!a || !b) return;
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
-  const NUMERIC = ['metricity','tonality','density','bpm','volume',
+  const NUMERIC = ['metricity','tonality','density','bpm','volume','level',
     'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
@@ -2302,7 +2329,7 @@ function applyMorph(t) {
   rebuildState();
   const VOICE_NUMERIC = [
     'metricity','tonality','density','gate','gateMin','gateMax',
-    'octave','ambitus','velocityMin','velocityMax'
+    'octave','ambitus','velocityMin','velocityMax','level'
   ];
   const VOICE_DISCRETE = ['scale','tonic','wave','midiChan','enabled'];
   [0, 1].forEach(vi => {
@@ -2770,6 +2797,7 @@ function rebuildState() {
   if (master && !audioMuted) master.gain.value = P.volume;
   if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
   updateDrone();
+  updateVoiceGains();
   updateEcho();
   updateStatus();
 }
@@ -3332,7 +3360,7 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
       // V1: audio mute only (no enable checkbox)
       voiceMuted[0] = !voiceMuted[0];
       dot.classList.toggle('muted', voiceMuted[0]);
-      if (v1Gain) v1Gain.gain.setTargetAtTime(voiceMuted[0] ? 0 : 1.0, AC.currentTime, 0.02);
+      updateVoiceGains();
     } else {
       // V2/V3: toggle voice enable
       const ve = voiceExts[i - 1];
@@ -3422,6 +3450,11 @@ document.getElementById('wave').addEventListener('change', e => {
   P.wave = e.target.value; state.wave = P.wave;
   document.getElementById('kc-primary').style.display = P.wave === 'karplus' ? 'block' : 'none';
   syncFmUI('primary', P.wave, P.fmDepth);
+});
+document.getElementById('level').addEventListener('input', function() {
+  P.level = parseFloat(this.value);
+  document.getElementById('level-v').textContent = P.level.toFixed(2);
+  updateVoiceGains();
 });
 document.getElementById('sl-fmDepth-primary').addEventListener('input', function() {
   P.fmDepth = parseFloat(this.value); state.fmDepth = P.fmDepth;
@@ -3705,6 +3738,11 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
   document.getElementById(pfx+'-chan').addEventListener('change', e => {
     ve.params.midiChan = +e.target.value;
     ve.state.midiChan = ve.params.midiChan;
+  });
+  document.getElementById(pfx+'-level').addEventListener('input', function() {
+    ve.params.level = parseFloat(this.value);
+    document.getElementById(pfx+'-level-v').textContent = ve.params.level.toFixed(2);
+    updateVoiceGains();
   });
   document.getElementById('sl-fmDepth-'+pfx).addEventListener('input', function() {
     ve.params.fmDepth = parseFloat(this.value); ve.state.fmDepth = ve.params.fmDepth;

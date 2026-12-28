@@ -35,6 +35,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   one MODAL entry + an <option> in the three wave dropdowns
 - Percussion: P.percLevel (0=off); firePulse() calls playPerc(nr, isTop, t, level) for each
   primary-voice pulse: drum on the most indispensable pulse, wood block for nr >= 0.5, shaker below
+- Voice levels: P.level (V1) / params.level (V2, V3), 0–1.5; updateVoiceGains() sets
+  v1Gain/v2Gain/v3Gain (V1 mute dot wins). P.volume is the master volume
 - Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
   pan = sin(2π·idx/Q)·width, matching the pulse's position on the ring
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in
