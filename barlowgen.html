@@ -330,9 +330,44 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
       <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
     </div>
+  </div>
+
+  <!-- PERCUSSION -->
+  <div class="sec-hdr" id="hdr-perc" onclick="toggleSec(this)">
+    <span class="sec-icon">&#9656;</span>
+    <span class="sec-title">Percussion</span>
+    <span class="sec-help" data-tip="A drum part played by a metre. Each pulse is struck according to its indispensability: the strongest pulse of the cycle gets the low drum, strong pulses the wood block (tuned to the tonic), weak pulses the shaker. With its own stratification the drums play a second metre against the melody on the same beat. Not sent over MIDI."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <div class="sec-tooltip"></div>
+    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('perc')">&#10530;</span>
+  </div>
+  <div id="body-perc" class="sec-body">
     <div class="row">
-      <div class="lbl"><span>percussion</span><span id="percLevel-v">0.00</span></div>
-      <input type="range" id="percLevel" data-param="percLevel" min="0" max="1" step="0.01" value="0" data-tip="A drum part played by the metre itself. The most indispensable pulse of the cycle gets a low drum, strong pulses a wood block tuned to the tonic, weak pulses a soft shaker that sounds more often the stronger the pulse. Follows the primary voice's stratification, rotation and swing. 0 = off.">
+      <div class="lbl"><span>level</span><span id="percLevel-v">0.00</span></div>
+      <input type="range" id="percLevel" data-param="percLevel" min="0" max="1" step="0.01" value="0" data-tip="Level of the whole percussion layer. 0 = off.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>stratification</span></div>
+      <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.50</span></div>
+      <input type="range" id="percMetricity" min="0" max="1" step="0.01" value="0.5" data-tip="How strongly indispensability decides which pulses are struck. 0 = every pulse equally likely, 1 = only the strongest pulses sound.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>density</span><span id="percDensity-v">1.00</span></div>
+      <input type="range" id="percDensity" min="0" max="1" step="0.01" value="1" data-tip="Thins the part out from the weakest pulses upward. 1 = all pulses may sound, 0.5 = only the stronger half, near 0 = just the downbeat.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>drum</span><span id="percDrum-v">1.00</span></div>
+      <input type="range" id="percDrum" min="0" max="1" step="0.01" value="1" data-tip="Level of the low drum on the strongest pulse of the cycle.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>block</span><span id="percBlock-v">1.00</span></div>
+      <input type="range" id="percBlock" min="0" max="1" step="0.01" value="1" data-tip="Level of the wood block on strong pulses.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>shaker</span><span id="percShaker-v">1.00</span></div>
+      <input type="range" id="percShaker" min="0" max="1" step="0.01" value="1" data-tip="Level of the shaker on weak pulses.">
     </div>
   </div>
 
@@ -1241,6 +1276,8 @@ let voiceMuted = [false, false, false]; // V1, V2, V3
 
 // ── DRONE LAYER ─────────────────────────────────────────────
 // Sustained tonic + the two most harmonic scale intervals (by absHarm).
+// Percussion layer's own clock, used when P.percStrat is set (otherwise it rides on voice 1)
+const perc = { indis: [], pulseDur: 0.4, pTime: null, pIdx: 0 };
 let drone = null; // { out, voices: [{ a, b, lfo }] }
 
 function droneFreqs() {
@@ -1664,7 +1701,28 @@ function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
 //   the most indispensable pulse   low drum
 //   strong pulses (nr >= 0.5)      wood block tuned to the tonic
 //   weak pulses                    soft shaker, more likely the stronger the pulse
+// Own metre for the percussion? Rebuilt from rebuildState().
+function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0; }
+function rebuildPerc() {
+  if (!percOwn()) { perc.pTime = null; return; }
+  const key = P.percStrat.join(' ');
+  if (perc.key !== key) { perc.indis = barlowIndis(P.percStrat); perc.key = key; perc.pTime = null; }
+  // same convention as the voices: bpm is the beat, inner factors subdivide it
+  perc.pulseDur = 60 / (P.bpm * (P.percStrat.slice(1).reduce((a, b) => a * b, 1) || 1));
+}
+// Decides whether a pulse is struck, then plays it. Density drops pulses from the
+// weakest upward; metricity is the same indispensability gate the melody uses.
+function percHit(nr, isTop, t) {
+  const level = P.percLevel || 0;
+  if (level <= 0) return;
+  const d = P.percDensity ?? 1, m = P.percMetricity ?? 0.5;
+  if (d <= 0 || nr < 1 - d - 1e-9) return;
+  if (Math.random() >= Math.pow(1 - m * (1 - nr), 1.5)) return;
+  playPerc(nr, isTop, t, level);
+}
 function playPerc(nr, isTop, t, level) {
+  level *= isTop ? (P.percDrum ?? 1) : nr >= 0.5 ? (P.percBlock ?? 1) : (P.percShaker ?? 1);
+  if (level <= 0) return;
   if (isTop) {
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = 'sine';
@@ -1690,7 +1748,6 @@ function playPerc(nr, isTop, t, level) {
       o.start(t); o.stop(t + dec + 0.02);
     }
   } else {
-    if (Math.random() > 0.35 + nr) return;
     const src = AC.createBufferSource(); src.buffer = modalNoiseBuf(); src.loop = true;
     const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
     const g = AC.createGain();
@@ -1830,9 +1887,9 @@ function firePulse(idx, t, S, voiceIdx) {
   const nr = Q > 1 ? rank / (Q - 1) : 1;
 
   // Percussion layer: the primary voice's metre, struck by indispensability
-  if (voiceIdx === 0 && (P.percLevel || 0) > 0) {
+  if (voiceIdx === 0 && (P.percLevel || 0) > 0 && !percOwn()) {
     const sw = (idx % 2 === 1) ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
-    playPerc(nr, rank === Q - 1, t + sw, P.percLevel);
+    percHit(nr, rank === Q - 1, t + sw);
   }
 
   // Tonality envelope — shapes voice-1 tonality over the loop
@@ -2070,6 +2127,20 @@ function scheduler() {
     if (pIdx === 0) evolveTick();
   }
   tanpuraTick();
+  if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
+    // (Re)join at the start of voice 1's next cycle so both metres share a downbeat
+    if (perc.pTime === null || perc.pTime < AC.currentTime - 0.2) {
+      const Q1 = state.indis.length || 1;
+      perc.pTime = pTime + ((Q1 - pIdx) % Q1) * state.pulseDur; perc.pIdx = 0;
+    }
+    while (perc.pTime < AC.currentTime + 0.15) {
+      const Qp = perc.indis.length, rank = perc.indis[perc.pIdx];
+      const sw = (perc.pIdx % 2 === 1) ? (P.swing || 0) * 0.33 * perc.pulseDur : 0;
+      percHit(Qp > 1 ? rank / (Qp - 1) : 1, rank === Qp - 1, perc.pTime + sw);
+      perc.pIdx = (perc.pIdx + 1) % Qp;
+      perc.pTime += perc.pulseDur;
+    }
+  } else if (perc.pTime !== null) perc.pTime = null;
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
@@ -2151,6 +2222,7 @@ function startEngine() {
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = AC.currentTime + 0.06; pIdx = 0;
+  perc.pTime = null;
   for (const ve of voiceExts) { ve.pTime = AC.currentTime + 0.06; ve.pIdx = 0; }
   scheduler();
   schedTick = setInterval(scheduler, 48);
@@ -2189,7 +2261,8 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
-  percLevel: 0,
+  percLevel: 0, percStrat: [], percMetricity: 0.5, percDensity: 1,
+  percDrum: 1, percBlock: 1, percShaker: 1,
   midiChan: 1,
   velocityDepth: 0.7,
   gateMin: 0.12, gateMax: 0.92,
@@ -2312,6 +2385,7 @@ function syncFmUI(suffix, wave, depth) {
 }
 
 // Drone type, first string and jivari controls; the last two show only for tanpura
+const PERC_SLIDERS = [['percMetricity', 0.5], ['percDensity', 1], ['percDrum', 1], ['percBlock', 1], ['percShaker', 1]];
 function syncDroneUI() {
   const type = P.droneType || 'pad';
   document.getElementById('droneType').value = type;
@@ -2356,6 +2430,12 @@ function syncUI() {
   document.getElementById('level-v').textContent = (P.level ?? 1).toFixed(2);
   const pcEl = document.getElementById('percLevel');
   if (pcEl) { pcEl.value = P.percLevel||0; document.getElementById('percLevel-v').textContent = (P.percLevel||0).toFixed(2); }
+  if (!Array.isArray(P.percStrat)) P.percStrat = [];
+  setStratField('percStrat', P.percStrat);
+  PERC_SLIDERS.forEach(([k, def]) => {
+    document.getElementById(k).value = P[k] ?? def;
+    document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(2);
+  });
   const evEl = document.getElementById('evolve');
   if (evEl) { evEl.value = P.evolve||0; document.getElementById('evolve-v').textContent = (P.evolve||0).toFixed(2); }
   [['echoLevel', 0.2, 2, ''], ['echoTime', 0.37, 2, ' s'], ['echoFeedback', 0.28, 2, ''], ['stereoWidth', 0, 2, '']].forEach(([k, def, dp, unit]) => {
@@ -2452,10 +2532,10 @@ function applyMorph(t) {
   // The envelope has no fixed number of points, so it switches at the midpoint
   setToneEnv(t > 0.5 ? b.toneEnv : a.toneEnv);
   const NUMERIC = ['metricity','tonality','density','bpm','volume','level',
-    'gate','jitter','bassVel','percLevel','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
+    'gate','jitter','bassVel','percLevel','percMetricity','percDensity','percDrum','percBlock','percShaker','fmDepth','droneLevel','droneJivari','echoLevel','echoTime','echoFeedback','stereoWidth','swing','restCluster','echoProbability',
     'driftRate','driftDepth','velocityDepth','complexity','tonicShift',
     'synnefism','rotation','gateMin','gateMax'];
-  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst'];
+  const DISCRETE = ['scale','wave','tonic','octave','ambitus','droneType','droneFirst','percStrat'];
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
@@ -2908,6 +2988,7 @@ function rebuildState() {
   // pulseDur: bpm controls top-level beat; inner factors set subdivision
   const innerQ = s.slice(1).reduce((a, b) => a * b, 1) || 1;
   state.pulseDur = 60 / (P.bpm * innerQ);
+  rebuildPerc();
   state.metricity = P.metricity;
   state.tonality = P.tonality;
   state.density = P.density;
@@ -3524,14 +3605,16 @@ function setStratField(id, strat) {
 // Shared by the three stratification fields. get() returns the current strat,
 // apply(s) takes a valid new one. An entry that cannot be used is put back and
 // the field flashes red, instead of staying on screen while the old metre plays.
-function wireStratField(id, get, apply) {
+function wireStratField(id, get, apply, emptyOk) {
   const el = document.getElementById(id);
   el.addEventListener('input', () => { el.dataset.editing = '1'; });
   const commit = () => {
     if (!el.dataset.editing) return;
     delete el.dataset.editing;
     const s = parseStrat(el.value);
-    if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
+    if (emptyOk && !el.value.trim()) {
+      apply([]);
+    } else if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
       apply(s);
     } else {
       el.style.borderColor = 'rgba(220,70,70,0.9)';
@@ -3657,6 +3740,13 @@ document.getElementById('percLevel').addEventListener('input', e => {
   P.percLevel = +e.target.value;
   document.getElementById('percLevel-v').textContent = P.percLevel.toFixed(2);
 });
+PERC_SLIDERS.forEach(([k]) => {
+  document.getElementById(k).addEventListener('input', e => {
+    P[k] = +e.target.value;
+    document.getElementById(k + '-v').textContent = P[k].toFixed(2);
+  });
+});
+wireStratField('percStrat', () => P.percStrat || [], s => { P.percStrat = s; rebuildPerc(); }, true);
 document.getElementById('evolve').addEventListener('input', e => {
   P.evolve = +e.target.value;
   document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
