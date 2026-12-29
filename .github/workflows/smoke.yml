@@ -1,0 +1,27 @@
+# Runs the smoke test (test/smoke.js) on every pull request and on main.
+# It loads barlowgen.html in headless Chromium and fails on any page error.
+name: Smoke test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Smoke test
+        run: node test/smoke.js

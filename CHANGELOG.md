@@ -6,6 +6,8 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Smoke test runs on GitHub: `.github/workflows/smoke.yml` runs
+  `test/smoke.js` on every pull request and on each push to main.
 - iPad app, playing in the background, second approach (confirmed on an iPad):
   the web view asks not to be suspended off screen
   (`inactiveSchedulingPolicy = .none`, iOS 17+). Inside the app the scheduler
