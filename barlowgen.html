@@ -279,6 +279,18 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     color: rgba(200,205,225,0.75);
   }
   .pslot.active .pname { color: var(--accent); }
+
+  /* Text fields, dropdowns and the number fields: a row a finger can hit */
+  input[type=text], select { padding: 10px 10px; font-size: 13px; }
+  select { padding-right: 30px; }
+  #morph-fade-dur { height: 34px; width: 52px !important; font-size: 13px !important; }
+  #morph-go, #morph-clear { padding: 8px 12px !important; font-size: 13px !important; }
+
+  /* Long-press menu (MIDI learn, LFO): larger rows; a held label must not select text */
+  .lbl { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #ctx-menu { min-width: 220px !important; max-width: 260px; font-size: 13px !important; }
+  #ctx-midi-learn, #ctx-lfo-assign { padding: 13px 14px !important; }
+  #ctx-lfo-ok, #ctx-lfo-clear { padding: 10px !important; font-size: 12px !important; }
 }
 
 /* Phones in portrait: the panel is a drawer opened with the ☰ button, the
@@ -4871,10 +4883,13 @@ document.getElementById('input-load-session').addEventListener('change', e => {
 });
 
 // Context menu
-function showCtxMenu(e, paramName) {
+function showCtxMenu(e, paramName, tip) {
   e.preventDefault();
   ctxParam = paramName;
   document.getElementById('ctx-label').textContent = paramName;
+  const tipLine = document.getElementById('ctx-tip');   // touch only: stands in for the hover tooltip
+  tipLine.textContent = tip || '';
+  tipLine.style.display = tip ? 'block' : 'none';
   const cc = Object.entries(ccMap).find(([,v]) => v === paramName);
   document.getElementById('ctx-midi-learn').textContent =
     cc ? `🎹 CC${cc[0]} \u2014 click to clear` : '🎹 MIDI Learn';
@@ -4906,8 +4921,44 @@ document.getElementById('panel').addEventListener('contextmenu', e => {
   showCtxMenu(e, el.dataset.param);
 });
 
-// Close on outside mousedown
+// Touch has no right-click: a long press on a slider, or on its label, opens
+// the same menu above the finger. Scrolling the panel (pointercancel), moving
+// the finger or changing the slider's value cancels it.
+let ctxOpenedAt = 0;
+(() => {
+  let timer = null, el = null, sx = 0, sy = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; el = null; };
+  document.addEventListener('pointerdown', e => {
+    cancel();
+    if (e.pointerType !== 'touch' || e.target.closest('#ctx-menu')) return;
+    let t = e.target.closest('[data-param]');
+    if (!t) {
+      const lbl = e.target.closest('.lbl'), next = lbl && lbl.nextElementSibling;
+      if (next && next.matches('[data-param]')) t = next;
+    }
+    if (!t) return;
+    el = t; sx = e.clientX; sy = e.clientY;
+    const v0 = t.value;
+    timer = setTimeout(() => {
+      const hit = el;
+      cancel();
+      if (!hit || hit.value !== v0) return;
+      ctxOpenedAt = performance.now();
+      showCtxMenu({ preventDefault() {}, clientX: sx, clientY: sy }, hit.dataset.param,
+        hit.dataset.tip || (hit.previousElementSibling && hit.previousElementSibling.dataset.tip));
+      const m = document.getElementById('ctx-menu');
+      m.style.top = Math.max(8, sy - m.offsetHeight - 16) + 'px';
+    }, 550);
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) cancel();
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, cancel, true));
+})();
+
+// Close on outside mousedown (not the emulated one that follows the long press)
 document.addEventListener('mousedown', e => {
+  if (performance.now() - ctxOpenedAt < 700) return;
   const m = document.getElementById('ctx-menu');
   if (m.style.display !== 'none' && !m.contains(e.target)) hideCtxMenu();
 });
@@ -5089,6 +5140,7 @@ document.querySelectorAll('[data-tip]').forEach(el => {
 </script>
 <div id="ctx-menu" style="display:none;position:fixed;z-index:9999;background:#18181c;border:1px solid #2a2a2a;border-radius:4px;font-family:var(--mono);font-size:11px;color:#ccc;min-width:164px;box-shadow:0 4px 20px rgba(0,0,0,0.7)">
   <div id="ctx-label" style="padding:6px 10px 4px;color:#e8c840;font-size:10px;border-bottom:1px solid #222;letter-spacing:0.05em"></div>
+  <div id="ctx-tip" style="display:none;padding:7px 10px;font-size:10px;line-height:1.45;color:rgba(160,165,190,0.75);border-bottom:1px solid #222"></div>
   <div id="ctx-midi-learn" style="padding:7px 10px;cursor:pointer;user-select:none">🎹 MIDI Learn</div>
   <div id="ctx-lfo-assign" style="padding:7px 10px;cursor:pointer;user-select:none">∿ Assign LFO</div>
   <div id="ctx-lfo-panel" style="display:none;padding:4px 10px 8px;border-top:1px solid #222">

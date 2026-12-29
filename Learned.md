@@ -210,6 +210,15 @@ then compare a screenshot with the mouse layout. A touch layout can be
 checked headless: Playwright with `hasTouch: true, isMobile: true` matches
 `(pointer: coarse)`.
 
+**A long press on a slider moves the slider first.**
+In Chromium a touch anywhere on a range input jumps the thumb there, so a
+long-press menu attached only to the slider would change the value it is
+about to offer MIDI learn for. Rule: put the long press on the slider's label
+as well, and cancel it when the value changed during the press. A menu that
+closes on an outside `mousedown` must also ignore the emulated mouse events
+that follow the press (`ctxOpenedAt`). A long press can be tested headless
+with CDP `Input.dispatchTouchEvent` (touchStart, wait, touchEnd).
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an

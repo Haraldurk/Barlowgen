@@ -23,9 +23,9 @@ None known. Add new ones here as they are found.
   control for how fast the brightness decays.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
-- Touch: slider tooltips, MIDI learn and LFO assign still need hover or
-  right-click. The number fields (fade time, score) and the dropdowns are
-  still mouse-sized.
+- Touch: the long-press menu (MIDI learn, LFO) covers the 27 primary-voice
+  sliders that carry `data-param`; Voice 2 and 3 sliders have no menu, with
+  mouse or touch. Tooltips on controls other than those sliders still need hover.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 

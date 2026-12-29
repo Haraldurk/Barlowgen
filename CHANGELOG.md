@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Touch: a long press (550 ms) on a slider's name, or on the slider without
+  moving it, opens the MIDI learn / LFO menu that right-click opens with a
+  mouse. The menu appears above the finger, has finger-sized rows, and shows
+  the slider's tooltip text when it has one (`#ctx-tip`). Text fields and
+  dropdowns are 37–39 px high on touch screens; the morph time field and its
+  buttons match the fade field.
 - Docs: new `screenshot.png` (three voices, keyboard overlay, current panel);
   README points to the live site and no longer says "no mobile support" — it
   describes the touch interface and the iPad app in `ios/`.
