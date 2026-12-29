@@ -190,6 +190,16 @@ stops on a configuration change and stays stopped.
 Rule: observe `.AVAudioEngineConfigurationChange`, reconnect the nodes with
 `format: nil` and start the engine again (`rebuildAfterRouteChange()`).
 
+**In the background iOS stops the page's audio context, and with it any clock built on it.**
+In the iPad app the instrument stopped whenever another app came to the front.
+A playback session and a never-silent output did not help: the web view was
+suspended, and `AC.currentTime`, which the scheduler runs on, stood still.
+Rule: a native shell that must keep sending MIDI sets
+`inactiveSchedulingPolicy = .none` on the web view, and the page reads time
+through `clockNow()`, never `AC.currentTime`, for anything that schedules
+pulses. Use `AC.currentTime` only for audio parameters. Skip built-in sounds
+while `audioIdle()`, or they all play late when the context wakes.
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an

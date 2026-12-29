@@ -89,15 +89,12 @@ and the native side fires it after that delay.
   Barlowgen's own presets or sessions.
 - Tuning is not sent: instruments play the nearest ordinary note, as with any
   MIDI output from Barlowgen.
-- Playing in the background does not work yet: the page is suspended when
-  another app comes to the front, and the instrument stops. A playback +
-  mix-with-others session and a never-silent output were tried on an iPad and
-  did not keep it running. A second approach is in and not yet confirmed: the
-  web view is told not to suspend off screen, and the page keeps time without
-  its audio clock (only MIDI goes out then; the built-in sounds stay silent in
-  the background). After a stay in the background the Instruments panel shows a
-  line `background N s: app ticks …, MIDI messages …`. Until it is confirmed, host the synth inside
-  Barlowgen as an AUv3 instrument, or keep both apps on screen with Split
-  View or Slide Over.
+- Playing in the background (confirmed on an iPad, needs iOS 17 or later):
+  the web view is told not to suspend off screen, and the page keeps time
+  without its audio clock. Only MIDI goes out then: instruments in other apps
+  and AUv3 instruments hosted here keep playing, while the page's built-in
+  sounds stay silent until the app is in front again. After each stay in the
+  background the Instruments panel shows a line
+  `background N s: app ticks …, MIDI messages …`.
 - Saving sessions and exporting presets from the web page may not work inside
   the app, because those use browser downloads.

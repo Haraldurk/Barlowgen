@@ -6,8 +6,8 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
-- iPad app, playing in the background, second approach (not yet confirmed on a
-  device): the web view asks not to be suspended off screen
+- iPad app, playing in the background, second approach (confirmed on an iPad):
+  the web view asks not to be suspended off screen
   (`inactiveSchedulingPolicy = .none`, iOS 17+). Inside the app the scheduler
   runs on `clockNow()`, which continues from `performance.now()` while the
   audio context is stopped (`clockFree`), so MIDI out keeps its timing;
