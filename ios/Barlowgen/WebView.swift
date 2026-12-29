@@ -12,6 +12,12 @@ struct WebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        // Keep the page's scripts running while the web view is not on screen,
+        // so the scheduler goes on sending MIDI when the app is in the
+        // background. The app itself stays awake through MIDIEngine's audio engine
+        if #available(iOS 17.0, *) {
+            config.preferences.inactiveSchedulingPolicy = .none
+        }
 
         let content = config.userContentController
         content.add(context.coordinator, name: "barlowgenMIDI")
