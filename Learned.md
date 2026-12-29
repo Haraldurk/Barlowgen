@@ -183,6 +183,13 @@ scan itself was right (the panel's diagnostics showed 41 units, none from
 others). Nothing fails or warns: the list is just short.
 Rule: a host app needs `inter-app-audio` in its entitlements (`project.yml`).
 
+**`AVAudioEngine` stops when the audio output changes.**
+In the iPad app the AUv3 instruments went silent when the output was switched
+to a Bluetooth speaker, while the page's own Web Audio carried on. The engine
+stops on a configuration change and stays stopped.
+Rule: observe `.AVAudioEngineConfigurationChange`, reconnect the nodes with
+`format: nil` and start the engine again (`rebuildAfterRouteChange()`).
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an

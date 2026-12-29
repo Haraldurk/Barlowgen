@@ -90,6 +90,13 @@ final class MIDIEngine: ObservableObject {
             self?.startEngineIfNeeded()
         }
 
+        // The engine stops itself when the output changes (Bluetooth speaker,
+        // headphones, audio interface) and does not start again by itself
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                                               object: engine, queue: .main) { [weak self] _ in
+            self?.rebuildAfterRouteChange()
+        }
+
         // A plugin's sound is saved when the app leaves the foreground; iOS
         // gives no later moment that is sure to come
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification,
@@ -214,6 +221,19 @@ final class MIDIEngine: ObservableObject {
                 self.queue.async { self.blocks[channel] = block }
             }
         }
+    }
+
+    /// Connects every loaded instrument again in the new output's format and
+    /// restarts the engine.
+    private func rebuildAfterRouteChange() {
+        note("output changed: \(AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portName })")
+        for slot in slots {
+            guard let unit = slot.unit else { continue }
+            engine.disconnectNodeOutput(unit)
+            engine.connect(unit, to: engine.mainMixerNode, format: nil)
+        }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        startEngineIfNeeded()
     }
 
     private func startEngineIfNeeded() {
