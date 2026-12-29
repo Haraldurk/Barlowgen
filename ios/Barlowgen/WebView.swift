@@ -54,6 +54,13 @@ enum WebMIDIBridge {
     /// native side does not need to share the page's clock.
     static let polyfill = """
     (function () {
+      // Tells the page it runs inside the app (it then keeps its audio output alive)
+      window.BARLOWGEN_NATIVE = true;
+      // 'playback' lets the sound, and with it the page, go on in the background
+      // and ignores the silent switch; the default for Web Audio stops on both
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch (e) {}
+      }
       var post = function (m) { window.webkit.messageHandlers.barlowgenMIDI.postMessage(m); };
       var out = {
         id: '\(deviceID)',
