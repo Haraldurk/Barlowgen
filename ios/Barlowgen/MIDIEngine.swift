@@ -60,6 +60,17 @@ final class MIDIEngine: ObservableObject {
         MIDISourceCreate(client, "Barlowgen" as CFString, &source)
 
         refreshInstruments()
+
+        // A running engine under a mixing playback session keeps the app alive
+        // in the background without taking the audio from other apps
+        startEngineIfNeeded()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                               object: session, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw == AVAudioSession.InterruptionType.ended.rawValue else { return }
+            try? session.setActive(true)
+            self?.startEngineIfNeeded()
+        }
     }
 
     func refreshInstruments() {
@@ -114,6 +125,7 @@ final class MIDIEngine: ObservableObject {
 
     private func startEngineIfNeeded() {
         guard !engine.isRunning else { return }
+        _ = engine.mainMixerNode   // creates the mixer → output graph when no instrument is loaded
         engine.prepare()
         do {
             try engine.start()

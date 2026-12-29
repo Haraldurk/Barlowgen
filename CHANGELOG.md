@@ -7,10 +7,12 @@ are kept on purpose — they are the quickest way back into the code.
 ## Unreleased (after v1.2-working)
 
 - iPad app, playing in the background (not yet confirmed on a device): the
-  app's Web MIDI script sets `navigator.audioSession.type = 'playback'` and
-  `window.BARLOWGEN_NATIVE`; with that flag `initAudio()` adds a constant at
-  1e-5 straight to the destination, so the output is never digital silence
-  and iOS keeps the page running, AUDIO muted or not. `firePulse()` no longer
+  app's Web MIDI script sets `window.BARLOWGEN_NATIVE`; with that flag
+  `initAudio()` adds a constant at 1e-5 straight to the destination, so the
+  output is never digital silence. `MIDIEngine.start()` keeps its
+  `AVAudioEngine` running under a `.playback` + `.mixWithOthers` session and
+  restarts it after an interruption. (A `playback` session set from the page
+  was tried first and removed: it silenced other apps.) `firePulse()` no longer
   queues visual events (`vQueue`) while the page is hidden.
 - Audio wakes up after an interruption: `wakeAudio()` resumes the context from
   any state that is not running (iOS leaves it `interrupted` after another app

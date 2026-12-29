@@ -56,11 +56,8 @@ enum WebMIDIBridge {
     (function () {
       // Tells the page it runs inside the app (it then keeps its audio output alive)
       window.BARLOWGEN_NATIVE = true;
-      // 'playback' lets the sound, and with it the page, go on in the background
-      // and ignores the silent switch; the default for Web Audio stops on both
-      if (navigator.audioSession) {
-        try { navigator.audioSession.type = 'playback'; } catch (e) {}
-      }
+      // Do not set navigator.audioSession.type = 'playback' here: that session
+      // does not mix, and it silences every other app (tried; Synth One went mute)
       var post = function (m) { window.webkit.messageHandlers.barlowgenMIDI.postMessage(m); };
       var out = {
         id: '\(deviceID)',
