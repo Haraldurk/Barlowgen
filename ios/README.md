@@ -84,15 +84,16 @@ and the native side fires it after that delay.
 ## Known limits of this version
 
 - The chosen instruments and their sounds are remembered between launches
-  (not yet confirmed on a device). The sound is saved when the instrument's
+  (confirmed on an iPad with Mela). The sound is saved when the instrument's
   screen closes and when the app leaves the foreground; they are not part of
   Barlowgen's own presets or sessions.
 - Tuning is not sent: instruments play the nearest ordinary note, as with any
   MIDI output from Barlowgen.
-- Playing in the background: on the first run the instrument stopped when
-  another synth was brought to the front. The app now asks for a playback
-  audio session and keeps its output from going silent; this has not yet been
-  confirmed on an iPad. If it still stops, keep both apps on screen with
-  Split View or Slide Over.
+- Playing in the background does not work yet: the page is suspended when
+  another app comes to the front, and the instrument stops. A playback +
+  mix-with-others session and a never-silent output were tried on an iPad and
+  did not keep it running. Until that is solved, host the synth inside
+  Barlowgen as an AUv3 instrument, or keep both apps on screen with Split
+  View or Slide Over.
 - Saving sessions and exporting presets from the web page may not work inside
   the app, because those use browser downloads.

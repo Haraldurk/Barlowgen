@@ -21,7 +21,7 @@ are kept on purpose — they are the quickest way back into the code.
   also runs on focus and on any touch. Debug builds of the iPad app print the
   page's audio state and the app's audio session to the Xcode console
   (`[barlowgen] …`, `WebMIDIBridge.diagnostics`).
-- iPad app, playing in the background (not yet confirmed on a device): the
+- iPad app, playing in the background (tried on an iPad: still stops): the
   app's Web MIDI script sets `window.BARLOWGEN_NATIVE`; with that flag
   `initAudio()` adds a constant at 1e-5 straight to the destination, so the
   output is never digital silence. `MIDIEngine.start()` keeps its
