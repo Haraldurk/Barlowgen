@@ -2,7 +2,7 @@
 
 **A living algorithmic instrument built on Clarence Barlow's mathematics of rhythm and harmony.**
 
-![Barlowgen running with three voices — bhimpalasi raga on Voice 3, stratification 7·3·2](screenshot.png)
+![Barlowgen playing three voices in raga bhimpalasi, primary stratification 7·3·2, with the keyboard overlay](screenshot.png)
 
 > *"The degree to which a note is felt to belong to the metric structure of a piece."*
 > — Clarence Barlow, on indispensability
@@ -27,9 +27,11 @@ The result is generative music that breathes with mathematical intentionality ra
 
 ## How to run
 
+Open the live site, <https://haraldurk.github.io/Barlowgen/>, and press **▶ START**. Or:
+
 1. Clone or download this repository
-2. Open `barlowgen.html` in **Chrome** or **Edge** (required for WebMIDI and WebAudio)
-3. Press **▶ PLAY**
+2. Open `barlowgen.html` in **Chrome** or **Edge** (needed for MIDI out)
+3. Press **▶ START**
 
 No internet connection required after the initial load (IBM Plex Mono font is fetched from Google Fonts on first open; subsequent loads work offline).
 
@@ -135,8 +137,8 @@ Barlowgen was built as a personal homage by Haraldur Karlsson, who studied under
 
 **Work in progress — active development.** The core engine is stable and musically complete. The interface is being refined. Testers welcome; please open issues for anything confusing or broken.
 
-**Browser:** Chrome or Edge required (WebMIDI API). Firefox and Safari not supported.
-**No mobile support** — designed for desktop use with a keyboard and optionally a MIDI controller.
+**Browser:** Chrome or Edge for MIDI out (Web MIDI API). The built-in sounds do not need MIDI; Firefox has not been tested.
+**Touch screens:** the interface works on an iPad, with larger touch targets, and has a phone layout. A native iPad app that hosts AUv3 instruments and sends MIDI to other apps is in [`ios/`](ios/README.md); it is built from source with Xcode.
 
 Open work: see [ROADMAP.md](ROADMAP.md). History: see [CHANGELOG.md](CHANGELOG.md).
 

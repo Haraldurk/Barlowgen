@@ -41,4 +41,3 @@ Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
 
 - IBM Plex Mono is loaded from Google Fonts via `@import`; offline the
   instrument falls back to a default monospace font. Consider bundling it.
-- `screenshot.png` shows an older version of the interface.

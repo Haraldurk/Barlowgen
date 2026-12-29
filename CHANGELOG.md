@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Docs: new `screenshot.png` (three voices, keyboard overlay, current panel);
+  README points to the live site and no longer says "no mobile support" — it
+  describes the touch interface and the iPad app in `ios/`.
 - Touch screens (`pointer: coarse`): finger-sized targets. Status bar 46 px
   with 36 px buttons; AUDIO and the three mute dots 36 px high; voice tabs
   42 px; section headers 42 px with ⓘ, ⚄ and ⤢ each 36 × 36; lock buttons,
