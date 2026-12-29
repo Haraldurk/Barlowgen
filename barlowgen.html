@@ -190,6 +190,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 .pslot.active { border-color: rgba(232,200,64,0.6); color: var(--accent); background: rgba(232,200,64,0.06); }
 .pslot.morph-b { border-color: rgba(200,60,200,0.6); color: #e040e0; }
 .pslot.just-saved { border-color: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.pslot .pname { display: none; } /* shown on touch screens, where there is no tooltip */
 #morph-row { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #2a2a50; }
 #morph-row input[type=range] { width: 60px; }
 
@@ -237,6 +238,47 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   #pslots-wrap { gap: 6px !important; }
   #state-bar { gap: 8px; }
   #state-bar > button { padding: 8px 12px !important; font-size: 13px !important; }
+
+  /* Finger-sized targets (about 36 px) for the small controls. The glyphs keep
+     their place: the extra size is padding, taken back with negative margins */
+  :root { --status-h: 46px; }
+  #status-bar > button { min-height: 36px; min-width: 40px; }
+  #play-btn { padding: 3px 16px; font-size: 12px; }
+  .sb-mute-btn { padding: 11px 8px; font-size: 11px; }
+  .sb-mute-dot { font-size: 16px; padding: 8px 7px; }
+  #audio-mute-group { gap: 0; }
+  .vtab { padding: 13px 0; font-size: 11px; }
+  .sec-hdr { padding: 3px 8px 3px 14px; min-height: 42px; }
+  .sec-hdr .sec-help, .sec-hdr .sec-rand, .sec-hdr .sec-detach {
+    width: 36px; height: 36px; margin: 0; padding: 0; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sec-hdr .sec-help svg { width: 17px; height: 17px; }
+  .sec-hdr .sec-rand { font-size: 17px; }
+  .sec-hdr .sec-detach { font-size: 15px; }
+  .sec-rand.inline { display: inline-block; padding: 10px 6px; margin: -6px -6px; font-size: 13px; }
+  .scale-lock-btn { padding: 9px 8px; margin: -9px -6px -9px -2px; font-size: 14px; }
+  .detached-close { padding: 8px 12px; margin: -8px -8px -8px 0; font-size: 18px; }
+  #preset-fade { height: 34px; width: 52px !important; font-size: 13px !important; }
+  #morph-row input[type=range] { width: 110px; }
+  /* Sliders: the 1 px track gets 14 px of touchable padding above and below
+     (background-clip keeps the line thin), and a larger thumb */
+  input[type=range] {
+    display: block; box-sizing: content-box; padding: 14px 0; margin: 3px 0 -6px;
+    background-clip: content-box;
+  }
+  input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; }
+
+  /* Named presets show their name under the number */
+  .pslot.named { width: auto; min-width: 40px; max-width: 92px; padding: 0 6px; flex-direction: column; gap: 1px; }
+  .pslot.named .pnum { font-size: 13px; line-height: 1; }
+  .pslot .pname {
+    display: block; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 9px; font-weight: 400; line-height: 1.1; letter-spacing: 0.02em;
+    color: rgba(200,205,225,0.75);
+  }
+  .pslot.active .pname { color: var(--accent); }
 }
 
 /* Phones in portrait: the panel is a drawer opened with the ☰ button, the
@@ -2941,8 +2983,16 @@ function renderPresets() {
   presets.forEach((p, i) => {
     const slot = document.createElement('div');
     slot.className = 'pslot' + (p.data ? ' assigned' : '') + (i === activeIdx ? ' active' : '') + (i === morphBIdx ? ' morph-b' : '');
-    slot.textContent = String(i + 1);
     const name = (p.name && !/^P\d+$/.test(p.name)) ? p.name : '';
+    const num = document.createElement('span');
+    num.className = 'pnum'; num.textContent = String(i + 1);
+    slot.appendChild(num);
+    if (name) {
+      const nm = document.createElement('span');
+      nm.className = 'pname'; nm.textContent = name;
+      slot.appendChild(nm);
+      slot.classList.add('named');
+    }
     slot.title = name || String(i + 1);
     slot.addEventListener('click', e => {
       if (e.shiftKey || pickB) {
