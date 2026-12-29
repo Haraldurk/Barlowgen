@@ -6,6 +6,15 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app remembers its instruments: `MIDIEngine.load()` stores the chosen
+  component (type, subtype, manufacturer) per slot in UserDefaults;
+  `saveStates()` writes each plugin's `fullState` to Application Support when
+  its screen closes and when the app leaves the foreground; `restoreSlots()`
+  runs after every scan, since other apps' instruments register after launch.
+  Choosing an instrument in the panel starts from its default sound.
+- iPad app: the plugin's screen is a full-screen cover with a two-octave
+  strip of keys (`AuditionKeyboard`) to hear a sound before choosing it; the
+  `inter-app-audio` entitlement makes other apps' instruments visible.
 - Coming back from a pause: `scheduler()` rejoins the clock when voice 1's
   `pTime` is more than 0.2 s behind (voices 2, 3 and percussion already did),
   and `wakeAudio()` follows a failed `resume()` with a suspend/resume pair and

@@ -89,6 +89,7 @@ struct RoutingView: View {
                             AuditionKeyboard(channel: engine.slots[index].channel)
                         }
                             .ignoresSafeArea(.keyboard)
+                            .onDisappear { engine.saveStates() }
                             .navigationTitle(engine.slots[index].name ?? "Instrument")
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar {

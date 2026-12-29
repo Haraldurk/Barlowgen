@@ -83,8 +83,10 @@ and the native side fires it after that delay.
 
 ## Known limits of this version
 
-- The chosen instruments are not remembered between launches.
-- Presets inside an AUv3 instrument are not saved by Barlowgen.
+- The chosen instruments and their sounds are remembered between launches
+  (not yet confirmed on a device). The sound is saved when the instrument's
+  screen closes and when the app leaves the foreground; they are not part of
+  Barlowgen's own presets or sessions.
 - Tuning is not sent: instruments play the nearest ordinary note, as with any
   MIDI output from Barlowgen.
 - Playing in the background: on the first run the instrument stopped when
