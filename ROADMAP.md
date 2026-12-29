@@ -24,9 +24,8 @@ None known. Add new ones here as they are found.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
 - Touch: slider tooltips, MIDI learn and LFO assign still need hover or
-  right-click. Preset slots show only their number; the name is in the
-  tooltip and flashes in the top bar on load. Many tap targets (ⓘ, ⚄, ⤢,
-  mute dots) are under 24 px.
+  right-click. The number fields (fade time, score) and the dropdowns are
+  still mouse-sized.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 

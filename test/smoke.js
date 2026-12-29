@@ -4,7 +4,7 @@
 // on any uncaught page error, console.error, or duplicate element id.
 //
 // Run:      node test/smoke.js
-// Requires: Playwright, installed in the project folder (node_modules/ is ignored):
+// Requires: Playwright, in the project folder or one above it (node_modules/ is ignored):
 //           npm install --no-save playwright@1 && npx playwright install chromium
 // CI:       .github/workflows/smoke.yml runs it on every pull request and on main
 // Note:     checks that nothing throws — it cannot judge the sound.

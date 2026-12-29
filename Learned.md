@@ -200,6 +200,16 @@ through `clockNow()`, never `AC.currentTime`, for anything that schedules
 pulses. Use `AC.currentTime` only for audio parameters. Skip built-in sounds
 while `audioIdle()`, or they all play late when the context wakes.
 
+**Padding on a slider moves it unless it is a block.**
+To give the 1 px sliders a touchable area, padding with equal negative margins
+was tried first; the inline-block input then sat on a different baseline and
+the line landed on the label above. Rule: on touch, make the range input
+`display: block` with `box-sizing: content-box`, padding for the touch area,
+`background-clip: content-box` to keep the line thin, and explicit margins;
+then compare a screenshot with the mouse layout. A touch layout can be
+checked headless: Playwright with `hasTouch: true, isMobile: true` matches
+`(pointer: coarse)`.
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an

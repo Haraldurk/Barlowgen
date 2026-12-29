@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Touch screens (`pointer: coarse`): finger-sized targets. Status bar 46 px
+  with 36 px buttons; AUDIO and the three mute dots 36 px high; voice tabs
+  42 px; section headers 42 px with ⓘ, ⚄ and ⤢ each 36 × 36; lock buttons,
+  inline randomizers and the float's close button padded out. Sliders keep
+  their 1 px line but are touchable 14 px above and below it, with a 22 px
+  thumb. Preset slots that have a name show it under the number
+  (`.pnum` / `.pname`, slot grows up to 92 px wide). Nothing changes with a
+  mouse.
 - Smoke test runs on GitHub: `.github/workflows/smoke.yml` runs
   `test/smoke.js` on every pull request and on each push to main.
 - iPad app, playing in the background, second approach (confirmed on an iPad):
