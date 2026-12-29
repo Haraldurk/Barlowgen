@@ -56,6 +56,7 @@ struct RoutingView: View {
                     }
                 }
             }
+            .onAppear { engine.refreshInstruments() }
             .navigationTitle("Instruments")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -60,6 +60,12 @@ final class MIDIEngine: ObservableObject {
         MIDISourceCreate(client, "Barlowgen" as CFString, &source)
 
         refreshInstruments()
+        // iOS registers the instruments of other apps a moment after launch, and
+        // again when an app is installed: the first scan sees only Apple's own
+        NotificationCenter.default.addObserver(
+            forName: AVAudioUnitComponentManager.registrationsChangedNotification,
+            object: nil, queue: .main) { [weak self] _ in self?.refreshInstruments() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.refreshInstruments() }
 
         // A running engine under a mixing playback session keeps the app alive
         // in the background without taking the audio from other apps
@@ -82,6 +88,7 @@ final class MIDIEngine: ObservableObject {
         available = AVAudioUnitComponentManager.shared()
             .components(matching: anyInstrument)
             .sorted { label(for: $0) < label(for: $1) }
+        print("[barlowgen] instruments: \(available.map { label(for: $0) })")
     }
 
     func label(for component: AVAudioUnitComponent) -> String {
