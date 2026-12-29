@@ -114,6 +114,8 @@ stays in panel with gold dot indicator. Click header to bring float to front.
 - Language rules (Icelandic/English, glossary): see Málfar.md — reply in the language the user writes in
 - Smoke test: `node test/smoke.js` — loads the instrument headless, plays,
   randomizes, toggles the keyboard; fails on any console/page error. Run after every change.
+  GitHub runs it on every pull request and on main (`.github/workflows/smoke.yml`).
+  Needs Playwright in the project folder: `npm install --no-save playwright@1 && npx playwright install chromium`
 
 ## Rules
 - NEVER rewrite the whole file
