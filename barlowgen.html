@@ -1480,6 +1480,12 @@ function updateVoiceGains() {
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  // The audio clock stands still while the context is suspended or interrupted
+  // (iOS: another app took the audio, or this one was in the background), so
+  // the offset to performance.now() must be measured again when it runs
+  AC.addEventListener('statechange', () => {
+    if (AC.state === 'running') midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  });
   master = AC.createGain();
   master.gain.value = P.volume;
 
@@ -2313,9 +2319,17 @@ function logVoiceSummary() {
   }
 }
 
+// iOS leaves the context 'interrupted', not 'suspended', after another app has
+// had the audio; anything that is not running or closed needs a resume()
+function wakeAudio() {
+  if (AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAudio(); });
+window.addEventListener('pageshow', wakeAudio);
+
 function startEngine() {
   if (!AC) initAudio();
-  if (AC.state === 'suspended') AC.resume();
+  wakeAudio();
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console

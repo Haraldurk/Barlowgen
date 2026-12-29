@@ -87,7 +87,8 @@ and the native side fires it after that delay.
 - Presets inside an AUv3 instrument are not saved by Barlowgen.
 - Tuning is not sent: instruments play the nearest ordinary note, as with any
   MIDI output from Barlowgen.
-- Whether the instrument keeps playing while the app is in the background has
-  not been tested.
+- The instrument stops when the app goes to the background (first run on an
+  iPad, with another synth brought to the front). It starts again on return.
+  To play another app, keep both on screen with Split View or Slide Over.
 - Saving sessions and exporting presets from the web page may not work inside
   the app, because those use browser downloads.

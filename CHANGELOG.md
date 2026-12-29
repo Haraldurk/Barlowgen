@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Audio wakes up after an interruption: `wakeAudio()` resumes the context from
+  any state that is not running (iOS leaves it `interrupted` after another app
+  has had the audio). Called from `startEngine()` and when the page becomes
+  visible again. `midi.perfOffset` is measured again on each `statechange` to
+  running, so MIDI timing stays right after a pause.
 - A control grabbed during a preset fade wins: the fade works on private
   copies (`fadeSnaps`), and `releaseFromFade(scope, key)` removes a parameter
   from them when its slider or dropdown is used, or a mapped MIDI controller

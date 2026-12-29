@@ -158,6 +158,15 @@ The keyboard's position and range changed in code while `CLAUDE.md` kept the
 old values, and a second brief (`GEMINI.md`) fell a month behind before it was
 deleted. Keep one brief.
 
+**An audio context has more states than `suspended` and `running`.**
+On iOS, after another app has had the audio, the context is `interrupted`.
+`startEngine()` only resumed a `suspended` one, so after a visit to another
+app, play did nothing: the audio clock stood still and the scheduler waited
+for it for ever. Found on the first run of the iPad app.
+Rule: resume whenever the state is not `running`, and do it again when the
+page becomes visible. Anything derived from the audio clock and another clock
+(`midi.perfOffset`) must be measured again after a pause.
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an
