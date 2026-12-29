@@ -9,9 +9,8 @@ inside the app; the app adds what a browser on iPad cannot do:
   Synth One, AUM, GarageBand and similar apps can be played without a special
   browser.
 
-**Status: first version, not yet compiled or run.** It was written without
-access to Xcode. Expect to fix small build errors on the first run; please
-report what Xcode says.
+**Status: runs on an iPad.** Hosting AUv3 instruments and MIDI to other apps
+are confirmed on a device; playing in the background is not working yet.
 
 ## Build and install
 

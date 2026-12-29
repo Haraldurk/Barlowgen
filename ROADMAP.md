@@ -9,8 +9,10 @@ None known. Add new ones here as they are found.
 
 ## Features
 
-- Native iPad app (`ios/`, branch `claude/ipad-app`): first version written,
-  needs a first build in Xcode. Then: remember the chosen instruments.
+- Native iPad app (`ios/`, branch `claude/ipad-app`): runs on an iPad; AUv3
+  instruments play inside it and other apps receive its MIDI. Next: remember
+  the chosen instruments; keep playing in the background (the page stops when
+  another app is in front, see `ios/README.md`); chords on the audition keys.
 - Tuning over MIDI, next steps: in MPE mode all three voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): more than 3 voices.
