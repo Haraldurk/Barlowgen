@@ -5,6 +5,9 @@ options:
   bundleIdPrefix: com.haraldurk
   deploymentTarget:
     iOS: "16.0"
+  # Local.xcconfig holds your signing team and is not in git; without it,
+  # choose the team in Xcode after each `xcodegen`
+  disabledValidations: [missingConfigFiles]
 targets:
   Barlowgen:
     type: application
@@ -13,6 +16,14 @@ targets:
       - path: Barlowgen
       - path: ../barlowgen.html
         buildPhase: resources
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    # iOS shows a host the audio units of other apps only with this entitlement
+    entitlements:
+      path: Barlowgen.entitlements
+      properties:
+        inter-app-audio: true
     info:
       path: Info.plist
       properties:

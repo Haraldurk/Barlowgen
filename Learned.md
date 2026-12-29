@@ -176,6 +176,13 @@ Rule: leave the page's session alone; set mixing in the native
 `AVAudioSession` (`.playback` + `.mixWithOthers`), and test any audio-session
 change with a second synth app running.
 
+**An iOS host sees only Apple's audio units without the inter-app-audio entitlement.**
+The iPad app listed AUMIDISynth and AUSampler and nothing else, although
+third-party AUv3 instruments were installed; rescanning did not help. The
+scan itself was right (the panel's diagnostics showed 41 units, none from
+others). Nothing fails or warns: the list is just short.
+Rule: a host app needs `inter-app-audio` in its entitlements (`project.yml`).
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an
