@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import AVFoundation
 
 /// Hosts barlowgen.html unchanged. The page believes it has Web MIDI: a small
 /// script gives it one output device, and every message sent to that device is
@@ -20,8 +21,17 @@ struct WebView: UIViewRepresentable {
         content.addUserScript(WKUserScript(source: WebMIDIBridge.autoSelect,
                                            injectionTime: .atDocumentEnd,
                                            forMainFrameOnly: true))
+        #if DEBUG
+        content.add(context.coordinator, name: "barlowgenLog")
+        content.addUserScript(WKUserScript(source: WebMIDIBridge.diagnostics,
+                                           injectionTime: .atDocumentEnd,
+                                           forMainFrameOnly: true))
+        #endif
 
         let web = WKWebView(frame: .zero, configuration: config)
+        #if DEBUG
+        if #available(iOS 16.4, *) { web.isInspectable = true }
+        #endif
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0.012, green: 0.012, blue: 0.039, alpha: 1)
         web.scrollView.bounces = false
@@ -38,6 +48,13 @@ struct WebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKScriptMessageHandler {
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
+            if message.name == "barlowgenLog" {
+                let session = AVAudioSession.sharedInstance()
+                print("[barlowgen] \(message.body) | session=\(session.category.rawValue)"
+                      + " mix=\(session.categoryOptions.contains(.mixWithOthers))"
+                      + " otherAudio=\(session.isOtherAudioPlaying)")
+                return
+            }
             guard let body = message.body as? [String: Any],
                   let raw = body["bytes"] as? [NSNumber] else { return }
             let delayMs = (body["delayMs"] as? NSNumber)?.doubleValue ?? 0
@@ -82,6 +99,27 @@ enum WebMIDIBridge {
         configurable: true,
         value: function () { return Promise.resolve(access); }
       });
+    })();
+    """
+
+    /// Debug builds: reports the page's audio state to the Xcode console
+    /// whenever it changes, to see what iOS does on the way to the background.
+    static let diagnostics = """
+    (function () {
+      var log = function (s) {
+        try { window.webkit.messageHandlers.barlowgenLog.postMessage(String(s)); } catch (e) {}
+      };
+      var last = '';
+      var check = function () {
+        var s;
+        try {
+          s = 'audio=' + (AC ? AC.state : 'none') + ' hidden=' + document.hidden + ' playing=' + playing;
+        } catch (e) { s = 'not ready'; }
+        if (s !== last) { last = s; log(s); }
+      };
+      setInterval(check, 500);
+      document.addEventListener('visibilitychange', check);
+      window.addEventListener('error', function (e) { log('error: ' + e.message); });
     })();
     """
 

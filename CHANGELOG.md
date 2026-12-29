@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Coming back from a pause: `scheduler()` rejoins the clock when voice 1's
+  `pTime` is more than 0.2 s behind (voices 2, 3 and percussion already did),
+  and `wakeAudio()` follows a failed `resume()` with a suspend/resume pair and
+  also runs on focus and on any touch. Debug builds of the iPad app print the
+  page's audio state and the app's audio session to the Xcode console
+  (`[barlowgen] …`, `WebMIDIBridge.diagnostics`).
 - iPad app, playing in the background (not yet confirmed on a device): the
   app's Web MIDI script sets `window.BARLOWGEN_NATIVE`; with that flag
   `initAudio()` adds a constant at 1e-5 straight to the destination, so the

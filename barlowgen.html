@@ -2232,6 +2232,9 @@ function evolveTick() {
 }
 
 function scheduler() {
+  // After a pause of the page (background, interruption) the clock may be far
+  // ahead: rejoin now instead of firing every missed pulse at once
+  if (pTime < AC.currentTime - 0.2) pTime = AC.currentTime + 0.06;
   while (pTime < AC.currentTime + 0.15) {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
@@ -2330,10 +2333,18 @@ function logVoiceSummary() {
 // iOS leaves the context 'interrupted', not 'suspended', after another app has
 // had the audio; anything that is not running or closed needs a resume()
 function wakeAudio() {
-  if (AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {});
+  if (!AC || AC.state === 'running' || AC.state === 'closed') return;
+  AC.resume().catch(() => {});
+  // A context can stay stuck after an interruption; a suspend/resume pair frees it
+  clearTimeout(wakeAudio.retry);
+  wakeAudio.retry = setTimeout(() => {
+    if (AC.state !== 'running') AC.suspend().catch(() => {}).then(() => AC.resume()).catch(() => {});
+  }, 400);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAudio(); });
 window.addEventListener('pageshow', wakeAudio);
+window.addEventListener('focus', wakeAudio);
+document.addEventListener('pointerdown', wakeAudio, true);
 
 function startEngine() {
   if (!AC) initAudio();
