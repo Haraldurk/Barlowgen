@@ -22,6 +22,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - firePulse(idx, t, S, vIdx): parameterized, no globals
 - scheduler(): runs every 48ms, lookahead 150ms
 - vQueue: visual events keyed to audio time
+- clockNow(): the scheduler's clock. AC.currentTime in a browser; inside the iPad app
+  (window.BARLOWGEN_NATIVE) it runs on from performance.now() while the context is stopped
+  (clockFree), audioIdle() then skips built-in sounds, shiftClocks() rejoins the audio clock
 - hcolor(nh, alpha, hoff): amber(38)→blue(226) harmonicity encoding
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph

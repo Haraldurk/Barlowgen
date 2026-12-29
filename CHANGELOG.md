@@ -6,6 +6,16 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app, playing in the background, second approach (not yet confirmed on a
+  device): the web view asks not to be suspended off screen
+  (`inactiveSchedulingPolicy = .none`, iOS 17+). Inside the app the scheduler
+  runs on `clockNow()`, which continues from `performance.now()` while the
+  audio context is stopped (`clockFree`), so MIDI out keeps its timing;
+  `audioIdle()` skips the built-in sounds meanwhile, and `shiftClocks()` moves
+  the voices back onto the audio clock when it returns. Hidden, the scheduler
+  looks 2.5 s ahead. `playNoteMidi()` is the MIDI half of `playNote()`. The
+  Instruments panel reports each stay in the background (app ticks, MIDI
+  messages). In a browser nothing changes: `clockFree` stays false.
 - iPad app remembers its instruments: `MIDIEngine.load()` stores the chosen
   component (type, subtype, manufacturer) per slot in UserDefaults;
   `saveStates()` writes each plugin's `fullState` to Application Support when

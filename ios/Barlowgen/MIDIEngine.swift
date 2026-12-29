@@ -97,6 +97,25 @@ final class MIDIEngine: ObservableObject {
             self?.rebuildAfterRouteChange()
         }
 
+        // Diagnostics for playing in the background: whether the app kept
+        // running there (ticks) and whether the page kept sending MIDI
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.backgroundSince = Date(); self.backgroundTicks = 0; self.backgroundMessages = 0
+            self.backgroundTimer?.invalidate()
+            self.backgroundTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                self?.backgroundTicks += 1
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            guard let self, let since = self.backgroundSince else { return }
+            self.backgroundTimer?.invalidate(); self.backgroundTimer = nil
+            self.backgroundSince = nil
+            self.note("background \(Int(Date().timeIntervalSince(since))) s: app ticks \(self.backgroundTicks),"
+                + " MIDI messages \(self.backgroundMessages), engine \(self.engine.isRunning ? "running" : "stopped")")
+        }
         // A plugin's sound is saved when the app leaves the foreground; iOS
         // gives no later moment that is sure to come
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification,
@@ -249,8 +268,14 @@ final class MIDIEngine: ObservableObject {
 
     // MARK: MIDI in from the web page
 
+    private var backgroundSince: Date?
+    private var backgroundTicks = 0
+    private var backgroundMessages = 0
+    private var backgroundTimer: Timer?
+
     func send(_ bytes: [UInt8], afterMs delayMs: Double) {
         guard !bytes.isEmpty else { return }
+        if backgroundSince != nil { backgroundMessages += 1 }
         queue.asyncAfter(deadline: .now() + max(0, delayMs) / 1000) { [weak self] in
             self?.deliver(bytes)
         }

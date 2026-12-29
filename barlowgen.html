@@ -1373,7 +1373,7 @@ function tanpuraBuffer(freq, jiv) {
 // Called from scheduler(): plucks the next string when its time has come.
 // The cycle keeps its own pace (about 4 s for four strings), whatever the tempo.
 function tanpuraTick() {
-  if (!drone || drone.type !== 'tanpura') return;
+  if (!drone || drone.type !== 'tanpura' || audioIdle()) return;
   const now = AC.currentTime;
   if (drone.next < now - 0.5) drone.next = now + 0.05;
   while (drone.next < now + 0.3) {
@@ -1477,14 +1477,44 @@ function updateVoiceGains() {
   v3Gain.gain.setTargetAtTime(voiceExts[1].params.level ?? 1, t, 0.02);
 }
 
+// The scheduler's clock. In a browser it is the audio clock. Inside the iPad app
+// (ios/) the audio clock stands still while the app is in the background, so
+// there the clock runs on from performance.now() while the context is stopped
+// (clockFree): the scheduler keeps going and MIDI out keeps its timing.
+let clockFree = false;
+function clockNow() {
+  if (clockFree && AC.state !== 'running')
+    return Math.max(AC.currentTime, (performance.now() - midi.perfOffset) / 1000);
+  return AC.currentTime;
+}
+// True while the free clock is ahead of the audio clock: a built-in sound
+// scheduled now would play late, after the context wakes, so it is skipped
+function audioIdle() { return clockFree && clockNow() - AC.currentTime > 0.3; }
+// The audio clock is back: move everything timed by the free clock onto it
+function shiftClocks(d) {
+  pTime += d;
+  if (perc.pTime !== null) perc.pTime += d;
+  for (const ve of voiceExts) if (ve.pTime !== null) ve.pTime += d;
+  scoreAuto.startTime += d; lastFireTime += d;
+  vQueue.length = 0; kbActive.length = 0;
+}
+
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  clockFree = !!window.BARLOWGEN_NATIVE;
   // The audio clock stands still while the context is suspended or interrupted
   // (iOS: another app took the audio, or this one was in the background), so
   // the offset to performance.now() must be measured again when it runs
   AC.addEventListener('statechange', () => {
-    if (AC.state === 'running') midi.perfOffset = performance.now() - AC.currentTime * 1000;
+    if (AC.state === 'running') {
+      const ahead = (performance.now() - midi.perfOffset) / 1000 - AC.currentTime;
+      midi.perfOffset = performance.now() - AC.currentTime * 1000;
+      if (clockFree) { clockFree = false; if (ahead > 0.02) shiftClocks(-ahead); }
+    } else if (window.BARLOWGEN_NATIVE && !clockFree) {
+      midi.perfOffset = performance.now() - AC.currentTime * 1000;
+      clockFree = true;
+    }
   });
   // Inside the iPad app (ios/): a constant far below hearing keeps the output
   // from being digital silence. iOS then goes on running the page, and so the
@@ -1548,6 +1578,7 @@ function initAudio() {
 }
 
 function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
+  if (audioIdle()) return playNoteMidi(freq, dur, t, bass, chan, nr);
   const osc = AC.createOscillator();
   const env = AC.createGain();
   const flt = AC.createBiquadFilter();
@@ -1571,7 +1602,10 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
   if (!bass) env.connect(reverbIn);
 
   osc.start(t); osc.stop(t + dur + 0.05);
-
+  playNoteMidi(freq, dur, t, bass, chan, nr);
+}
+// The MIDI half of playNote(), also sent when the built-in sound is skipped
+function playNoteMidi(freq, dur, t, bass, chan, nr) {
   if (!bass && chan) {
     const mn = freqToMidi(freq);
     if (mn >= 0 && mn <= 127) {
@@ -1595,6 +1629,7 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
 //   kPluck  0–1         soft fingertip … hard pick (how raw the starting noise is)
 function playKarplus(freq, velocity, duration, startTime, voiceGainNode,
                      kDecay, kBright, kPluck) {
+  if (audioIdle()) return;
   kDecay  = kDecay  !== undefined ? kDecay  : 0.98;
   kBright = kBright !== undefined ? kBright : 0.5;
   kPluck  = kPluck  !== undefined ? kPluck  : 0.5;
@@ -1710,6 +1745,7 @@ function modalNoiseBuf() {
 // spectra and dissonant ones rougher, denser spectra. The timbre follows the harmony.
 // The modulation index starts high and decays, like a struck electric piano.
 function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
+  if (audioIdle()) return;
   const v = Math.max(0.05, velocity / 127);
   // less modulation for high notes, so the sidebands stay below the audible limit
   const index = Math.max(0, depth) * (0.45 + 0.55 * v) * Math.min(1, 1400 / freq);
@@ -1812,6 +1848,7 @@ function playTabla(nr, isTop, t, level) {
   }
 }
 function playPerc(nr, isTop, t, level) {
+  if (audioIdle()) return;
   if ((P.percKit || 'basic') === 'tabla') return playTabla(nr, isTop, t, level);
   level *= isTop ? (P.percDrum ?? 1) : nr >= 0.5 ? (P.percBlock ?? 1) : (P.percShaker ?? 1);
   if (level <= 0) return;
@@ -1871,6 +1908,7 @@ function playPerc(nr, isTop, t, level) {
 }
 
 function playModal(kind, freq, velocity, duration, t, dest) {
+  if (audioIdle()) return;
   const M = MODAL[kind] || MODAL.piano;
   const v = Math.max(0.05, velocity / 127);
   const partials = M.partials(v);
@@ -2234,8 +2272,10 @@ function evolveTick() {
 function scheduler() {
   // After a pause of the page (background, interruption) the clock may be far
   // ahead: rejoin now instead of firing every missed pulse at once
-  if (pTime < AC.currentTime - 0.2) pTime = AC.currentTime + 0.06;
-  while (pTime < AC.currentTime + 0.15) {
+  // Hidden inside the iPad app, timers come seldom: schedule further ahead
+  const now = clockNow(), look = (window.BARLOWGEN_NATIVE && document.hidden) ? 2.5 : 0.15;
+  if (pTime < now - 0.2) pTime = now + 0.06;
+  while (pTime < now + look) {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
     pTime += state.pulseDur;
@@ -2244,11 +2284,11 @@ function scheduler() {
   tanpuraTick();
   if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
     // (Re)join at the start of voice 1's next cycle so both metres share a downbeat
-    if (perc.pTime === null || perc.pTime < AC.currentTime - 0.2) {
+    if (perc.pTime === null || perc.pTime < now - 0.2) {
       const Q1 = state.indis.length || 1;
       perc.pTime = pTime + ((Q1 - pIdx) % Q1) * state.pulseDur; perc.pIdx = 0;
     }
-    while (perc.pTime < AC.currentTime + 0.15) {
+    while (perc.pTime < now + look) {
       const Qp = perc.indis.length, rank = perc.indis[perc.pIdx];
       const sw = (perc.pIdx % 2 === 1) ? (P.swing || 0) * 0.33 * perc.pulseDur : 0;
       percHit(Qp > 1 ? rank / (Qp - 1) : 1, rank === Qp - 1, perc.pTime + sw);
@@ -2259,8 +2299,8 @@ function scheduler() {
   for (const ve of voiceExts) {
     if (!ve.params.enabled) continue;
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
-    if (ve.pTime === null || ve.pTime < AC.currentTime - 0.2) ve.pTime = AC.currentTime + 0.06;
-    while (ve.pTime < AC.currentTime + 0.15) {
+    if (ve.pTime === null || ve.pTime < now - 0.2) ve.pTime = now + 0.06;
+    while (ve.pTime < now + look) {
       firePulse(ve.pIdx, ve.pTime, ve.state, voiceExts.indexOf(ve) + 1);
       ve.pIdx = (ve.pIdx + 1) % (ve.state.indis.length || 1);
       ve.pTime += ve.state.pulseDur;
@@ -2352,9 +2392,9 @@ function startEngine() {
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
-  pTime = AC.currentTime + 0.06; pIdx = 0;
+  pTime = clockNow() + 0.06; pIdx = 0;
   perc.pTime = null;
-  for (const ve of voiceExts) { ve.pTime = AC.currentTime + 0.06; ve.pIdx = 0; }
+  for (const ve of voiceExts) { ve.pTime = clockNow() + 0.06; ve.pIdx = 0; }
   scheduler();
   schedTick = setInterval(scheduler, 48);
   playing = true;
@@ -3220,7 +3260,7 @@ function scoreInterp(bps, t) {
 
 function tickScore() {
   if (!scoreAuto.running || !AC) return;
-  const t = AC.currentTime - scoreAuto.startTime;
+  const t = clockNow() - scoreAuto.startTime;
   const el = document.getElementById('sc-time');
   if (el) el.textContent = 't = ' + t.toFixed(1) + 's';
   const ap = (k, setter) => {
@@ -3429,7 +3469,7 @@ function tickModulators(dt) {
 
   // Resonance detection
   if (playing && AC) {
-    const silence = AC.currentTime - lastFireTime;
+    const silence = clockNow() - lastFireTime;
     resonating = silence > 1.5;
     if (resonating) {
       resonancePhase = (resonancePhase + dt * 0.4) % 1;
@@ -3461,7 +3501,7 @@ function frame(ts) {
 
   // Drain visual event queue at audio time
   if (playing && AC) {
-    const now = AC.currentTime;
+    const now = clockNow();
     let i = 0;
     while (i < vQueue.length) {
       const ev = vQueue[i];
@@ -4104,7 +4144,7 @@ if (scRunBtn) scRunBtn.addEventListener('click', () => {
       const el = document.getElementById('sc-' + k);
       scoreAuto.params[k] = el ? parseBreakpoints(el.value) : [];
     });
-    scoreAuto.startTime = AC ? AC.currentTime : 0;
+    scoreAuto.startTime = AC ? clockNow() : 0;
     scoreAuto.running = true;
     if (scRunBtn) { scRunBtn.textContent = '⏸ pause'; scRunBtn.classList.add('on'); }
   }
@@ -4399,7 +4439,7 @@ function drawScoreTimeline() {
 
   // Playhead
   if (scoreAuto.running && AC) {
-    const elapsed = AC.currentTime - scoreAuto.startTime;
+    const elapsed = clockNow() - scoreAuto.startTime;
     const px = barX + Math.min(1, elapsed / totalDur) * barW;
     cx.beginPath();
     cx.moveTo(px, barY);
@@ -4527,7 +4567,7 @@ function initKeyboard() {
     cc.fillRect(0, 0, cW, WH);
 
     // Resolve active note map: midi → { voice, alpha }
-    const now = AC ? AC.currentTime : 0;
+    const now = AC ? clockNow() : 0;
     const act = {};
     for (let i = kbActive.length - 1; i >= 0; i--) {
       const e = kbActive[i];
