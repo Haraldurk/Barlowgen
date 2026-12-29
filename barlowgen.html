@@ -1480,6 +1480,20 @@ function updateVoiceGains() {
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
   midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  // The audio clock stands still while the context is suspended or interrupted
+  // (iOS: another app took the audio, or this one was in the background), so
+  // the offset to performance.now() must be measured again when it runs
+  AC.addEventListener('statechange', () => {
+    if (AC.state === 'running') midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  });
+  // Inside the iPad app (ios/): a constant far below hearing keeps the output
+  // from being digital silence. iOS then goes on running the page, and so the
+  // scheduler and MIDI out, while the app is in the background, AUDIO muted or not
+  if (window.BARLOWGEN_NATIVE && AC.createConstantSource) {
+    const keep = AC.createConstantSource(), keepGain = AC.createGain();
+    keepGain.gain.value = 1e-5;
+    keep.connect(keepGain); keepGain.connect(AC.destination); keep.start();
+  }
   master = AC.createGain();
   master.gain.value = P.volume;
 
@@ -2101,7 +2115,7 @@ function firePulse(idx, t, S, voiceIdx) {
         playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest);
       }
       kbNoteOn(freqToMidi(playFreq), voiceIdx, tFire, tFire + dur);
-      vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
+      if (!document.hidden) vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
       if (voiceIdx === 0) { lastFireTime = tFire; lastFireNH = note.nh || 0.5; }
     } else { S.lastWasRest = true; }
   } else { S.lastWasRest = true; }
@@ -2129,7 +2143,7 @@ function firePulse(idx, t, S, voiceIdx) {
           // so it is sent without a bend of its own; in MPE mode it gets its own channel.
           midiPlay(bassFreq, bvel, S.midiChan, tFire, bassDur, midiCfg.tuning === 'mpe');
         }
-        vQueue.push({ idx, t: tFire, nh: bn.nh, nr: nr * 0.65, bass: true, vi: voiceIdx });
+        if (!document.hidden) vQueue.push({ idx, t: tFire, nh: bn.nh, nr: nr * 0.65, bass: true, vi: voiceIdx });
       }
     }
   }
@@ -2218,6 +2232,9 @@ function evolveTick() {
 }
 
 function scheduler() {
+  // After a pause of the page (background, interruption) the clock may be far
+  // ahead: rejoin now instead of firing every missed pulse at once
+  if (pTime < AC.currentTime - 0.2) pTime = AC.currentTime + 0.06;
   while (pTime < AC.currentTime + 0.15) {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
@@ -2313,9 +2330,25 @@ function logVoiceSummary() {
   }
 }
 
+// iOS leaves the context 'interrupted', not 'suspended', after another app has
+// had the audio; anything that is not running or closed needs a resume()
+function wakeAudio() {
+  if (!AC || AC.state === 'running' || AC.state === 'closed') return;
+  AC.resume().catch(() => {});
+  // A context can stay stuck after an interruption; a suspend/resume pair frees it
+  clearTimeout(wakeAudio.retry);
+  wakeAudio.retry = setTimeout(() => {
+    if (AC.state !== 'running') AC.suspend().catch(() => {}).then(() => AC.resume()).catch(() => {});
+  }, 400);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAudio(); });
+window.addEventListener('pageshow', wakeAudio);
+window.addEventListener('focus', wakeAudio);
+document.addEventListener('pointerdown', wakeAudio, true);
+
 function startEngine() {
   if (!AC) initAudio();
-  if (AC.state === 'suspended') AC.resume();
+  wakeAudio();
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console

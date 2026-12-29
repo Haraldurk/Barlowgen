@@ -158,6 +158,38 @@ The keyboard's position and range changed in code while `CLAUDE.md` kept the
 old values, and a second brief (`GEMINI.md`) fell a month behind before it was
 deleted. Keep one brief.
 
+**An audio context has more states than `suspended` and `running`.**
+On iOS, after another app has had the audio, the context is `interrupted`.
+`startEngine()` only resumed a `suspended` one, so after a visit to another
+app, play did nothing: the audio clock stood still and the scheduler waited
+for it for ever. Found on the first run of the iPad app.
+Rule: resume whenever the state is not `running`, and do it again when the
+page becomes visible. Anything derived from the audio clock and another clock
+(`midi.perfOffset`) must be measured again after a pause.
+
+**A web page's `playback` audio session silences other apps.**
+To keep the iPad app playing in the background, the page was given
+`navigator.audioSession.type = 'playback'`. That session cannot mix: Synth One
+went mute the moment Barlowgen played. The Web Audio Session API has no
+"playback, mix with others".
+Rule: leave the page's session alone; set mixing in the native
+`AVAudioSession` (`.playback` + `.mixWithOthers`), and test any audio-session
+change with a second synth app running.
+
+**An iOS host sees only Apple's audio units without the inter-app-audio entitlement.**
+The iPad app listed AUMIDISynth and AUSampler and nothing else, although
+third-party AUv3 instruments were installed; rescanning did not help. The
+scan itself was right (the panel's diagnostics showed 41 units, none from
+others). Nothing fails or warns: the list is just short.
+Rule: a host app needs `inter-app-audio` in its entitlements (`project.yml`).
+
+**`AVAudioEngine` stops when the audio output changes.**
+In the iPad app the AUv3 instruments went silent when the output was switched
+to a Bluetooth speaker, while the page's own Web Audio carried on. The engine
+stops on a configuration change and stays stopped.
+Rule: observe `.AVAudioEngineConfigurationChange`, reconnect the nodes with
+`format: nil` and start the engine again (`rebuildAfterRouteChange()`).
+
 **A sound that passes a headless test can still be inaudible on the device.**
 The percussion's drum was a sine sweep ending at 48 Hz and its shaker a 45 ms
 burst above 6 kHz at a tenth of a note's level. The timing test passed; on an

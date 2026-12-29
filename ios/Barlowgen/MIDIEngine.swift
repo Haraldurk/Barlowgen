@@ -1,0 +1,279 @@
+import AVFoundation
+import AudioToolbox
+import CoreMIDI
+import UIKit
+
+/// Receives the MIDI that the web instrument sends and delivers it to
+///  1. a virtual MIDI source named "Barlowgen", which other apps (Synth One,
+///     AUM, GarageBand ...) can choose as their MIDI input, and
+///  2. up to three AUv3 instruments hosted here, one per Barlowgen voice,
+///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3).
+final class MIDIEngine: ObservableObject {
+    static let shared = MIDIEngine()
+
+    struct Slot: Identifiable {
+        let id: Int
+        let title: String
+        let channel: Int
+        var name: String?
+        var unit: AVAudioUnit?
+    }
+
+    @Published var slots: [Slot] = [
+        Slot(id: 0, title: "Primary voice", channel: 1),
+        Slot(id: 1, title: "Voice 2", channel: 2),
+        Slot(id: 2, title: "Voice 3", channel: 3)
+    ]
+    @Published var available: [AVAudioUnitComponent] = []
+    @Published var lastError: String?
+    /// Diagnostics shown at the bottom of the Instruments panel
+    @Published var log: [String] = []
+    @Published var scanReport = ""
+
+    func note(_ line: String) {
+        print("[barlowgen] \(line)")
+        DispatchQueue.main.async {
+            self.log.append(line)
+            if self.log.count > 40 { self.log.removeFirst(self.log.count - 40) }
+        }
+    }
+    @Published var virtualOutput = true {
+        didSet {
+            let enabled = virtualOutput
+            queue.async { self.virtualEnabled = enabled }
+        }
+    }
+
+    private let engine = AVAudioEngine()
+    private let queue = DispatchQueue(label: "barlowgen.midi", qos: .userInteractive)
+
+    // Owned by `queue`
+    private var blocks: [Int: AUScheduleMIDIEventBlock] = [:]
+    private var virtualEnabled = true
+
+    private var client = MIDIClientRef()
+    private var source = MIDIEndpointRef()
+
+    private init() {}
+
+    // MARK: Setup
+
+    func start() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            lastError = "Audio session: \(error.localizedDescription)"
+        }
+
+        MIDIClientCreateWithBlock("Barlowgen" as CFString, &client, nil)
+        // The older packet API is used on purpose: it is simple and still works.
+        MIDISourceCreate(client, "Barlowgen" as CFString, &source)
+
+        refreshInstruments()
+        // iOS registers the instruments of other apps a moment after launch, and
+        // again when an app is installed: the first scan sees only Apple's own
+        NotificationCenter.default.addObserver(
+            forName: AVAudioUnitComponentManager.registrationsChangedNotification,
+            object: nil, queue: .main) { [weak self] _ in self?.refreshInstruments() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.refreshInstruments() }
+
+        // A running engine under a mixing playback session keeps the app alive
+        // in the background without taking the audio from other apps
+        startEngineIfNeeded()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                               object: session, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw == AVAudioSession.InterruptionType.ended.rawValue else { return }
+            try? session.setActive(true)
+            self?.startEngineIfNeeded()
+        }
+
+        // The engine stops itself when the output changes (Bluetooth speaker,
+        // headphones, audio interface) and does not start again by itself
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                                               object: engine, queue: .main) { [weak self] _ in
+            self?.rebuildAfterRouteChange()
+        }
+
+        // A plugin's sound is saved when the app leaves the foreground; iOS
+        // gives no later moment that is sure to come
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification,
+                                               object: nil, queue: .main) { [weak self] _ in self?.saveStates() }
+    }
+
+    // MARK: Remembering the instruments
+
+    private var restoring: Set<Int> = []
+
+    private func choiceKey(_ index: Int) -> String { "barlowgen.slot.\(index).component" }
+
+    private func stateURL(_ index: Int) -> URL? {
+        guard let dir = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                     appropriateFor: nil, create: true) else { return nil }
+        return dir.appendingPathComponent("slot\(index).austate")
+    }
+
+    /// Writes each loaded instrument's own state (its chosen sound and settings).
+    func saveStates() {
+        for slot in slots {
+            guard let unit = slot.unit, let url = stateURL(slot.id),
+                  let state = unit.auAudioUnit.fullState,
+                  let data = try? PropertyListSerialization.data(fromPropertyList: state,
+                                                                 format: .binary, options: 0) else { continue }
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    private func forget(slot index: Int) {
+        UserDefaults.standard.removeObject(forKey: choiceKey(index))
+        if let url = stateURL(index) { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Loads the instruments chosen last time. Called after every scan, because
+    /// the instruments of other apps are registered a moment after launch.
+    private func restoreSlots() {
+        for slot in slots where slot.unit == nil && !restoring.contains(slot.id) {
+            guard let saved = UserDefaults.standard.array(forKey: choiceKey(slot.id)) as? [NSNumber],
+                  saved.count == 3 else { continue }
+            let wanted = AudioComponentDescription(componentType: saved[0].uint32Value,
+                                                   componentSubType: saved[1].uint32Value,
+                                                   componentManufacturer: saved[2].uint32Value,
+                                                   componentFlags: 0, componentFlagsMask: 0)
+            guard let component = AVAudioUnitComponentManager.shared().components(matching: wanted).first
+            else { continue }
+            var state: [String: Any]?
+            if let url = stateURL(slot.id), let data = try? Data(contentsOf: url) {
+                state = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+            }
+            restoring.insert(slot.id)
+            load(component, slot: slot.id, state: state)
+        }
+    }
+
+    func refreshInstruments() {
+        let anyInstrument = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice,
+                                                      componentSubType: 0,
+                                                      componentManufacturer: 0,
+                                                      componentFlags: 0,
+                                                      componentFlagsMask: 0)
+        available = AVAudioUnitComponentManager.shared()
+            .components(matching: anyInstrument)
+            .sorted { label(for: $0) < label(for: $1) }
+        // Everything iOS offers that is not Apple's, of any type, to see what a
+        // missing instrument is registered as
+        let everything = AudioComponentDescription(componentType: 0, componentSubType: 0,
+                                                   componentManufacturer: 0,
+                                                   componentFlags: 0, componentFlagsMask: 0)
+        let all = AVAudioUnitComponentManager.shared().components(matching: everything)
+        let others = all.filter { $0.manufacturerName != "Apple" }
+            .map { "\($0.typeName): \(label(for: $0))" }
+        scanReport = "instruments \(available.count), all units \(all.count), not Apple \(others.count)"
+        print("[barlowgen] scan: \(scanReport)\n" + others.joined(separator: "\n"))
+        restoreSlots()
+    }
+
+    func label(for component: AVAudioUnitComponent) -> String {
+        "\(component.manufacturerName) \(component.name)"
+    }
+
+    // MARK: Hosting AUv3 instruments
+
+    /// `state` is set only when restoring: a choice made in the panel starts
+    /// from the instrument's own default sound.
+    func load(_ component: AVAudioUnitComponent?, slot index: Int, state: [String: Any]? = nil) {
+        guard slots.indices.contains(index) else { return }
+        if state == nil && !restoring.contains(index) { forget(slot: index) }
+        let channel = slots[index].channel
+
+        if let old = slots[index].unit {
+            queue.async { self.blocks[channel] = nil }
+            engine.disconnectNodeOutput(old)
+            engine.detach(old)
+        }
+        slots[index].unit = nil
+        slots[index].name = nil
+        guard let component = component else { return }
+
+        let name = label(for: component)
+        let chosen = component.audioComponentDescription
+        UserDefaults.standard.set([NSNumber(value: chosen.componentType),
+                                   NSNumber(value: chosen.componentSubType),
+                                   NSNumber(value: chosen.componentManufacturer)],
+                                  forKey: choiceKey(index))
+        AVAudioUnit.instantiate(with: component.audioComponentDescription, options: []) { [weak self] unit, error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.restoring.remove(index)
+                guard let unit = unit else {
+                    self.lastError = "Could not load \(name): \(error?.localizedDescription ?? "unknown error")"
+                    return
+                }
+                if let state = state { unit.auAudioUnit.fullState = state }
+                self.engine.attach(unit)
+                self.engine.connect(unit, to: self.engine.mainMixerNode, format: nil)
+                self.startEngineIfNeeded()
+                self.slots[index].unit = unit
+                self.slots[index].name = name
+                // Valid once the engine has prepared the unit for rendering
+                let block = unit.auAudioUnit.scheduleMIDIEventBlock
+                self.queue.async { self.blocks[channel] = block }
+            }
+        }
+    }
+
+    /// Connects every loaded instrument again in the new output's format and
+    /// restarts the engine.
+    private func rebuildAfterRouteChange() {
+        note("output changed: \(AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portName })")
+        for slot in slots {
+            guard let unit = slot.unit else { continue }
+            engine.disconnectNodeOutput(unit)
+            engine.connect(unit, to: engine.mainMixerNode, format: nil)
+        }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        startEngineIfNeeded()
+    }
+
+    private func startEngineIfNeeded() {
+        guard !engine.isRunning else { return }
+        _ = engine.mainMixerNode   // creates the mixer → output graph when no instrument is loaded
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            lastError = "Audio engine: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: MIDI in from the web page
+
+    func send(_ bytes: [UInt8], afterMs delayMs: Double) {
+        guard !bytes.isEmpty else { return }
+        queue.asyncAfter(deadline: .now() + max(0, delayMs) / 1000) { [weak self] in
+            self?.deliver(bytes)
+        }
+    }
+
+    private func deliver(_ bytes: [UInt8]) {
+        if virtualEnabled { sendVirtual(bytes) }
+
+        let status = bytes[0]
+        guard status >= 0x80, status < 0xF0 else { return }
+        let channel = Int(status & 0x0F) + 1
+        guard let block = blocks[channel] else { return }
+        bytes.withUnsafeBufferPointer { buffer in
+            if let base = buffer.baseAddress {
+                block(AUEventSampleTimeImmediate, 0, buffer.count, base)
+            }
+        }
+    }
+
+    private func sendVirtual(_ bytes: [UInt8]) {
+        var packetList = MIDIPacketList()
+        let packet = MIDIPacketListInit(&packetList)
+        _ = MIDIPacketListAdd(&packetList, MemoryLayout<MIDIPacketList>.size, packet, 0, bytes.count, bytes)
+        MIDIReceived(source, &packetList)
+    }
+}

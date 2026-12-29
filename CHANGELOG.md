@@ -6,6 +6,34 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app remembers its instruments: `MIDIEngine.load()` stores the chosen
+  component (type, subtype, manufacturer) per slot in UserDefaults;
+  `saveStates()` writes each plugin's `fullState` to Application Support when
+  its screen closes and when the app leaves the foreground; `restoreSlots()`
+  runs after every scan, since other apps' instruments register after launch.
+  Choosing an instrument in the panel starts from its default sound.
+- iPad app: the plugin's screen is a full-screen cover with a two-octave
+  strip of keys (`AuditionKeyboard`) to hear a sound before choosing it; the
+  `inter-app-audio` entitlement makes other apps' instruments visible.
+- Coming back from a pause: `scheduler()` rejoins the clock when voice 1's
+  `pTime` is more than 0.2 s behind (voices 2, 3 and percussion already did),
+  and `wakeAudio()` follows a failed `resume()` with a suspend/resume pair and
+  also runs on focus and on any touch. Debug builds of the iPad app print the
+  page's audio state and the app's audio session to the Xcode console
+  (`[barlowgen] …`, `WebMIDIBridge.diagnostics`).
+- iPad app, playing in the background (tried on an iPad: still stops): the
+  app's Web MIDI script sets `window.BARLOWGEN_NATIVE`; with that flag
+  `initAudio()` adds a constant at 1e-5 straight to the destination, so the
+  output is never digital silence. `MIDIEngine.start()` keeps its
+  `AVAudioEngine` running under a `.playback` + `.mixWithOthers` session and
+  restarts it after an interruption. (A `playback` session set from the page
+  was tried first and removed: it silenced other apps.) `firePulse()` no longer
+  queues visual events (`vQueue`) while the page is hidden.
+- Audio wakes up after an interruption: `wakeAudio()` resumes the context from
+  any state that is not running (iOS leaves it `interrupted` after another app
+  has had the audio). Called from `startEngine()` and when the page becomes
+  visible again. `midi.perfOffset` is measured again on each `statechange` to
+  running, so MIDI timing stays right after a pause.
 - A control grabbed during a preset fade wins: the fade works on private
   copies (`fadeSnaps`), and `releaseFromFade(scope, key)` removes a parameter
   from them when its slider or dropdown is used, or a mapped MIDI controller
