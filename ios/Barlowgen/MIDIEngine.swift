@@ -25,6 +25,17 @@ final class MIDIEngine: ObservableObject {
     ]
     @Published var available: [AVAudioUnitComponent] = []
     @Published var lastError: String?
+    /// Diagnostics shown at the bottom of the Instruments panel
+    @Published var log: [String] = []
+    @Published var scanReport = ""
+
+    func note(_ line: String) {
+        print("[barlowgen] \(line)")
+        DispatchQueue.main.async {
+            self.log.append(line)
+            if self.log.count > 40 { self.log.removeFirst(self.log.count - 40) }
+        }
+    }
     @Published var virtualOutput = true {
         didSet {
             let enabled = virtualOutput
@@ -88,7 +99,17 @@ final class MIDIEngine: ObservableObject {
         available = AVAudioUnitComponentManager.shared()
             .components(matching: anyInstrument)
             .sorted { label(for: $0) < label(for: $1) }
-        print("[barlowgen] instruments: \(available.map { label(for: $0) })")
+        // Everything iOS offers that is not Apple's, of any type, to see what a
+        // missing instrument is registered as
+        let everything = AudioComponentDescription(componentType: 0, componentSubType: 0,
+                                                   componentManufacturer: 0,
+                                                   componentFlags: 0, componentFlagsMask: 0)
+        let all = AVAudioUnitComponentManager.shared().components(matching: everything)
+        let others = all.filter { $0.manufacturerName != "Apple" }
+            .map { "\($0.typeName): \(label(for: $0))" }
+        scanReport = "instruments \(available.count), all units \(all.count), not Apple \(others.count)"
+            + (others.isEmpty ? "" : "\n" + others.joined(separator: "\n"))
+        print("[barlowgen] scan: \(scanReport)")
     }
 
     func label(for component: AVAudioUnitComponent) -> String {

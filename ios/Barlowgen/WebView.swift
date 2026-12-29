@@ -50,9 +50,9 @@ struct WebView: UIViewRepresentable {
                                    didReceive message: WKScriptMessage) {
             if message.name == "barlowgenLog" {
                 let session = AVAudioSession.sharedInstance()
-                print("[barlowgen] \(message.body) | session=\(session.category.rawValue)"
-                      + " mix=\(session.categoryOptions.contains(.mixWithOthers))"
-                      + " otherAudio=\(session.isOtherAudioPlaying)")
+                MIDIEngine.shared.note("\(message.body) | \(session.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: ""))"
+                    + " mix=\(session.categoryOptions.contains(.mixWithOthers))"
+                    + " other=\(session.isOtherAudioPlaying)")
                 return
             }
             guard let body = message.body as? [String: Any],

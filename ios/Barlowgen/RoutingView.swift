@@ -50,6 +50,17 @@ struct RoutingView: View {
                     Text("Other apps see a MIDI input called \u{201C}Barlowgen\u{201D}. Choose it in Synth One, AUM, GarageBand and similar apps.")
                 }
 
+                Section {
+                    Text(engine.scanReport + "\n" + engine.log.joined(separator: "\n"))
+                        .font(.system(size: 11, design: .monospaced))
+                        .textSelection(.enabled)
+                    Button("Copy diagnostics") {
+                        UIPasteboard.general.string = engine.scanReport + "\n" + engine.log.joined(separator: "\n")
+                    }
+                } header: {
+                    Text("Diagnostics")
+                }
+
                 if let error = engine.lastError {
                     Section("Last problem") {
                         Text(error).foregroundColor(.red)
