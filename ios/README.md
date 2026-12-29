@@ -62,7 +62,8 @@ tick **Audio, AirPlay, and Picture in Picture**.
 - The instrument looks and works as on the web.
 - Tap the **keyboard icon** on the left edge for the Instruments panel.
 - **AUv3 instruments:** pick one for Primary voice, Voice 2 and Voice 3.
-  **Open** shows the instrument's own screen for choosing sounds.
+  **Open** shows the instrument's own screen, full screen, for choosing
+  sounds; the keys along the bottom play it so you can hear a sound first.
 - Tap **AUDIO** in Barlowgen's top bar to mute its built-in sound and hear
   only the instruments.
 - **Send to other apps** is on by default. In the other app, choose

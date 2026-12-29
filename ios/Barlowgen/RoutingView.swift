@@ -78,11 +78,17 @@ struct RoutingView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .sheet(isPresented: Binding(get: { openSlot != nil },
-                                        set: { if !$0 { openSlot = nil } })) {
+            // Full screen: a plugin's own screen needs the room, and a sheet on
+            // top of this sheet is too small for most of them
+            .fullScreenCover(isPresented: Binding(get: { openSlot != nil },
+                                                  set: { if !$0 { openSlot = nil } })) {
                 if let index = openSlot, let unit = engine.slots[index].unit {
                     NavigationStack {
-                        AudioUnitScreen(unit: unit)
+                        VStack(spacing: 0) {
+                            AudioUnitScreen(unit: unit)
+                            AuditionKeyboard(channel: engine.slots[index].channel)
+                        }
+                            .ignoresSafeArea(.keyboard)
                             .navigationTitle(engine.slots[index].name ?? "Instrument")
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar {
@@ -118,4 +124,84 @@ struct AudioUnitScreen: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
+
+/// A strip of keys under the plugin's screen, to hear a sound before choosing
+/// it. Plays the slot's MIDI channel; slide across the keys to play a run.
+struct AuditionKeyboard: View {
+    let channel: Int
+    @State private var octave = 4          // octave of the lowest key (C4 = MIDI 60)
+    @State private var sounding: Int?
+
+    private let whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
+    private let blackAfter: [Int: Int] = [0: 1, 1: 3, 3: 6, 4: 8, 5: 10, 7: 13, 8: 15, 10: 18, 11: 20, 12: 22]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(spacing: 6) {
+                Button { shift(1) } label: { Image(systemName: "chevron.up") }
+                Text("C\(octave)").font(.system(size: 12, design: .monospaced))
+                Button { shift(-1) } label: { Image(systemName: "chevron.down") }
+            }
+            .frame(width: 44)
+            .buttonStyle(.bordered)
+
+            GeometryReader { geo in
+                let w = geo.size.width / CGFloat(whites.count)
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 0) {
+                        ForEach(whites.indices, id: \.self) { i in
+                            Rectangle()
+                                .fill(sounding == note(whites[i]) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.white)
+                                .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
+                        }
+                    }
+                    ForEach(Array(blackAfter.keys), id: \.self) { i in
+                        Rectangle()
+                            .fill(sounding == note(blackAfter[i]!) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.black)
+                            .frame(width: w * 0.6, height: geo.size.height * 0.6)
+                            .offset(x: w * CGFloat(i + 1) - w * 0.3)
+                    }
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { g in play(key(at: g.location, width: w, height: geo.size.height)) }
+                    .onEnded { _ in play(nil) })
+            }
+        }
+        .padding(8)
+        .frame(height: 110)
+        .background(Color(white: 0.1))
+        .onDisappear { play(nil) }
+    }
+
+    private func note(_ offset: Int) -> Int { 12 * (octave + 1) + offset }
+
+    private func key(at point: CGPoint, width w: CGFloat, height h: CGFloat) -> Int? {
+        guard point.x >= 0, point.y >= 0, point.y <= h else { return nil }
+        if point.y < h * 0.6 {
+            for (i, offset) in blackAfter where abs(point.x - w * CGFloat(i + 1)) < w * 0.3 {
+                return note(offset)
+            }
+        }
+        let i = Int(point.x / w)
+        return whites.indices.contains(i) ? note(whites[i]) : nil
+    }
+
+    private func play(_ next: Int?) {
+        guard next != sounding else { return }
+        let status = UInt8(channel - 1) & 0x0F
+        if let old = sounding, (0...127).contains(old) {
+            MIDIEngine.shared.send([0x80 | status, UInt8(old), 0], afterMs: 0)
+        }
+        if let new = next, (0...127).contains(new) {
+            MIDIEngine.shared.send([0x90 | status, UInt8(new), 100], afterMs: 0)
+        }
+        sounding = next
+    }
+
+    private func shift(_ by: Int) {
+        play(nil)
+        octave = min(7, max(0, octave + by))
+    }
 }

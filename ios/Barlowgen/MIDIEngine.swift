@@ -108,8 +108,7 @@ final class MIDIEngine: ObservableObject {
         let others = all.filter { $0.manufacturerName != "Apple" }
             .map { "\($0.typeName): \(label(for: $0))" }
         scanReport = "instruments \(available.count), all units \(all.count), not Apple \(others.count)"
-            + (others.isEmpty ? "" : "\n" + others.joined(separator: "\n"))
-        print("[barlowgen] scan: \(scanReport)")
+        print("[barlowgen] scan: \(scanReport)\n" + others.joined(separator: "\n"))
     }
 
     func label(for component: AVAudioUnitComponent) -> String {
