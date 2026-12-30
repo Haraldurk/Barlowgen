@@ -112,7 +112,7 @@ Connect a MIDI interface before opening the page. Select your output device in t
 On a touch screen, long-press a slider's name instead of right-clicking.
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
-**LFO assign:** right-click any slider → Assign LFO → set period (3–300s). The LFO runs non-destructively alongside manual control.
+**LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle) and depth. The LFO moves the slider itself, around the value it had; moving the slider by hand moves that centre. Clear returns the slider to the centre.
 
 ---
 

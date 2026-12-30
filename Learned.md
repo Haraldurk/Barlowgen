@@ -210,6 +210,15 @@ then compare a screenshot with the mouse layout. A touch layout can be
 checked headless: Playwright with `hasTouch: true, isMobile: true` matches
 `(pointer: coarse)`.
 
+**A modulator that writes only to `state` is invisible and half deaf.**
+The per-slider LFO added its swing to `state[name]`, never to `P` or the slider.
+Nothing moved on screen, and the 13 sliders whose parameter is not copied into
+`state` (bpm, volume, echo, drone, stereo...) ignored it. It also clamped to 0–1
+whatever the slider's range. Rule: a modulator sets the slider's value and
+dispatches `input`, so it takes the same path as a hand; keep the centre in
+`lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
+new centre.
+
 **A long press on a slider moves the slider first.**
 In Chromium a touch anywhere on a range input jumps the thumb there, so a
 long-press menu attached only to the slider would change the value it is

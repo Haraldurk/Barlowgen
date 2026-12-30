@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- LFO on a slider now drives the parameter itself, so the slider moves and all
+  27 primary-voice sliders respond (before, only 14 did, and nothing was shown).
+  Rate is 0.2–50 s per cycle with a readout; depth is a share of the slider's
+  range; the slider's name turns blue while an LFO runs; Clear returns to the
+  centre. (After ImWeb, where a controller drives the parameter value.)
 - Touch: a long press (550 ms) on a slider's name, or on the slider without
   moving it, opens the MIDI learn / LFO menu that right-click opens with a
   mouse. The menu appears above the finger, has finger-sized rows, and shows

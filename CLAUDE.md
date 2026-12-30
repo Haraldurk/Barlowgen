@@ -27,6 +27,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (clockFree), audioIdle() then skips built-in sounds, shiftClocks() rejoins the audio clock
 - hcolor(nh, alpha, hoff): amber(38)→blue(226) harmonicity encoding
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
+- Slider LFO: lfoSlots[param] = { rate, depth, phase, base, last }, stepped in tickModulators();
+  sets the slider's value and dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = centre
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers

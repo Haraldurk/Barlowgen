@@ -73,6 +73,7 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 .row { margin-bottom: 10px; }
 .row:last-child { margin-bottom: 0; }
 .lbl { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.04em; color: rgba(160,165,190,0.65); font-weight: 300; margin-bottom: 3px; }
+.lbl.lfo-on { color: rgba(140,170,240,0.95); }
 .lbl span { color: rgba(225,228,240,0.90); font-weight: 400; }
 .sec-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(180,180,210,0.55); margin: 14px 0 8px; border-top: 0.5px solid rgba(80,100,200,0.08); padding-top: 10px; }
 .sec-label:first-child { margin-top: 0; border-top: none; padding-top: 0; }
@@ -3546,13 +3547,35 @@ function tickModulators(dt) {
     const pName = lfoKeys[i];
     if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
-    const period = 30 / (lfo.rate * 0.9 + 0.1);   // ~3s–300s
-    lfo.phase = (lfo.phase + dt / period) % 1;
-    const mod = Math.sin(lfo.phase * Math.PI * 2) * lfo.depth * 0.5;
-    if (Object.prototype.hasOwnProperty.call(state, pName)) {
-      state[pName] = Math.max(0, Math.min(1, P[pName] + mod));
-    }
+    lfo.phase = (lfo.phase + dt * lfoHz(lfo.rate)) % 1;
+    // The LFO drives the parameter itself, through the slider, so the slider
+    // moves and every parameter responds (after ImWeb). 20 times a second is
+    // enough; the slider's own handler rebuilds the state.
+    lfo.wait = (lfo.wait || 0) + dt;
+    if (lfo.wait < 0.05) continue;
+    lfo.wait = 0;
+    const el = document.querySelector('input[data-param="' + pName + '"]');
+    if (!el) continue;
+    if (P[pName] !== lfo.last) lfo.base = P[pName];   // moved by hand, preset or CC: new centre
+    const min = parseFloat(el.min), max = parseFloat(el.max);
+    const v = lfo.base + Math.sin(lfo.phase * Math.PI * 2) * lfo.depth * 0.5 * (max - min);
+    el.value = Math.max(min, Math.min(max, v));
+    if (parseFloat(el.value) !== P[pName]) el.dispatchEvent(new Event('input', { bubbles: true }));
+    lfo.last = P[pName];
   }
+}
+// LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
+function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
+function lfoRateText() {
+  const hz = lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
+  document.getElementById('ctx-lfo-rate-v').textContent = hz >= 1 ? hz.toFixed(1) + ' Hz' : (1 / hz).toFixed(1) + ' s';
+  document.getElementById('ctx-lfo-depth-v').textContent =
+    '±' + Math.round(parseFloat(document.getElementById('ctx-lfo-depth').value) * 50) + '%';
+}
+function lfoMark(pName, on) {
+  const el = document.querySelector('input[data-param="' + pName + '"]');
+  const lbl = el && el.previousElementSibling;
+  if (lbl && lbl.classList.contains('lbl')) lbl.classList.toggle('lfo-on', on);
 }
 
 function frame(ts) {
@@ -4900,6 +4923,8 @@ function showCtxMenu(e, paramName, tip) {
     document.getElementById('ctx-lfo-rate').value  = lfo.rate;
     document.getElementById('ctx-lfo-depth').value = lfo.depth;
   }
+  document.getElementById('ctx-lfo-assign').textContent = lfo ? '∿ LFO on — edit' : '∿ Assign LFO';
+  lfoRateText();
   const m = document.getElementById('ctx-menu');
   m.style.display = 'block';
   const mw = m.offsetWidth  || 168;
@@ -4942,7 +4967,7 @@ let ctxOpenedAt = 0;
     timer = setTimeout(() => {
       const hit = el;
       cancel();
-      if (!hit || hit.value !== v0) return;
+      if (!hit || (hit.value !== v0 && !lfoSlots[hit.dataset.param])) return;
       ctxOpenedAt = performance.now();
       showCtxMenu({ preventDefault() {}, clientX: sx, clientY: sy }, hit.dataset.param,
         hit.dataset.tip || (hit.previousElementSibling && hit.previousElementSibling.dataset.tip));
@@ -4993,20 +5018,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // LFO apply
   const loEl = document.getElementById('ctx-lfo-ok');
+  ['ctx-lfo-rate', 'ctx-lfo-depth'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
   if (loEl) loEl.addEventListener('click', () => {
     if (!ctxParam) return;
+    const old = lfoSlots[ctxParam];
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
       depth: parseFloat(document.getElementById('ctx-lfo-depth').value),
-      phase: lfoSlots[ctxParam] ? lfoSlots[ctxParam].phase : 0
+      phase: old ? old.phase : 0,
+      base:  old ? old.base : P[ctxParam],   // the value the LFO swings around
+      last:  P[ctxParam]
     };
+    lfoMark(ctxParam, true);
     hideCtxMenu();
   });
 
   // LFO clear
   const lcEl = document.getElementById('ctx-lfo-clear');
   if (lcEl) lcEl.addEventListener('click', () => {
-    if (ctxParam) delete lfoSlots[ctxParam];
+    const old = ctxParam && lfoSlots[ctxParam];
+    if (old) {
+      delete lfoSlots[ctxParam];
+      lfoMark(ctxParam, false);
+      const el = document.querySelector('input[data-param="' + ctxParam + '"]');
+      if (el) { el.value = old.base; el.dispatchEvent(new Event('input', { bubbles: true })); } // back to the centre
+    }
     hideCtxMenu();
   });
 
@@ -5144,10 +5180,10 @@ document.querySelectorAll('[data-tip]').forEach(el => {
   <div id="ctx-midi-learn" style="padding:7px 10px;cursor:pointer;user-select:none">🎹 MIDI Learn</div>
   <div id="ctx-lfo-assign" style="padding:7px 10px;cursor:pointer;user-select:none">∿ Assign LFO</div>
   <div id="ctx-lfo-panel" style="display:none;padding:4px 10px 8px;border-top:1px solid #222">
-    <div style="margin:4px 0 2px;font-size:10px;color:#888">Rate
-      <input type="range" id="ctx-lfo-rate" min="0" max="1" step="0.01" value="0.2" style="width:100%;margin-top:2px">
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Rate <span id="ctx-lfo-rate-v" style="float:right"></span>
+      <input type="range" id="ctx-lfo-rate" min="0" max="1" step="0.01" value="0.5" style="width:100%;margin-top:2px">
     </div>
-    <div style="margin:4px 0 2px;font-size:10px;color:#888">Depth
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Depth <span id="ctx-lfo-depth-v" style="float:right"></span>
       <input type="range" id="ctx-lfo-depth" min="0" max="1" step="0.01" value="0.3" style="width:100%;margin-top:2px">
     </div>
     <div style="display:flex;gap:4px;margin-top:6px">
