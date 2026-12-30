@@ -219,6 +219,12 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**Every `<canvas>` is `position: fixed` unless it says otherwise.**
+The page's first rule is `canvas { position: fixed; top: 0; left: 0 }`, for the
+full-screen drawing. A new canvas inside a panel or menu therefore jumps to the
+top-left of the window and stretches. Rule: give any other canvas
+`position: static` (or its own positioning) in its style.
+
 **Look a slider up by what names it, not by guessing its id.**
 MIDI CC looked up the slider with `getElementById(paramName)`. The karplus
 sliders have ids like `sl-kDecay`, so no element was found, the range fell back

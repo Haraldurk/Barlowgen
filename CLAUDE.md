@@ -31,7 +31,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   tickModulators(); sweeps lo–hi (slider units) with lfoShape(), sets the slider's value and
   dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to. lfo.sync =
   loops per LFO cycle (0 = free): phase = lfoCyclePos() / sync, from cycleN (voice 1 loops since
-  play), pIdx and pTime; on bpm it free-runs at lfoSyncSecs(sync, mid tempo) to avoid feedback
+  play), pIdx and pTime; on bpm it free-runs at lfoSyncSecs(sync, mid tempo) to avoid feedback.
+  shape 'seq' = step sequencer: lfo.steps[16] (0–1), lfo.count, lfo.glide, lfo.chance (a
+  missed step holds lfo.cur), one pass per LFO
+  cycle; edited on #ctx-seq-cv through seqDraft (seqLoad / seqLive / seqDraw)
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
