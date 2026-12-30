@@ -109,8 +109,10 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 Connect a MIDI interface before opening the page. Select your output device in the **MIDI** panel. Each voice routes to its own channel. By default notes are sent as plain note numbers, rounded to the nearest note. Set **tuning over midi** to *pitch bend* or *MPE* to carry the just intonation to the synth; see [MANUAL.md](MANUAL.md).
 
+On a touch screen, long-press a slider's name instead of right-clicking.
+
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
-**LFO assign:** right-click any slider → Assign LFO → set period (3–300s). The LFO runs non-destructively alongside manual control.
+**LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle) and depth. The LFO moves the slider itself, around the value it had; moving the slider by hand moves that centre. Clear returns the slider to the centre.
 
 ---
 

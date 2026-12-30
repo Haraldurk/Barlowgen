@@ -73,6 +73,7 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 .row { margin-bottom: 10px; }
 .row:last-child { margin-bottom: 0; }
 .lbl { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.04em; color: rgba(160,165,190,0.65); font-weight: 300; margin-bottom: 3px; }
+.lbl.lfo-on { color: rgba(140,170,240,0.95); }
 .lbl span { color: rgba(225,228,240,0.90); font-weight: 400; }
 .sec-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(180,180,210,0.55); margin: 14px 0 8px; border-top: 0.5px solid rgba(80,100,200,0.08); padding-top: 10px; }
 .sec-label:first-child { margin-top: 0; border-top: none; padding-top: 0; }
@@ -279,6 +280,18 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     color: rgba(200,205,225,0.75);
   }
   .pslot.active .pname { color: var(--accent); }
+
+  /* Text fields, dropdowns and the number fields: a row a finger can hit */
+  input[type=text], select { padding: 10px 10px; font-size: 13px; }
+  select { padding-right: 30px; }
+  #morph-fade-dur { height: 34px; width: 52px !important; font-size: 13px !important; }
+  #morph-go, #morph-clear { padding: 8px 12px !important; font-size: 13px !important; }
+
+  /* Long-press menu (MIDI learn, LFO): larger rows; a held label must not select text */
+  .lbl { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #ctx-menu { min-width: 220px !important; max-width: 260px; font-size: 13px !important; }
+  #ctx-midi-learn, #ctx-lfo-assign { padding: 13px 14px !important; }
+  #ctx-lfo-ok, #ctx-lfo-clear { padding: 10px !important; font-size: 12px !important; }
 }
 
 /* Phones in portrait: the panel is a drawer opened with the ☰ button, the
@@ -3534,13 +3547,35 @@ function tickModulators(dt) {
     const pName = lfoKeys[i];
     if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
-    const period = 30 / (lfo.rate * 0.9 + 0.1);   // ~3s–300s
-    lfo.phase = (lfo.phase + dt / period) % 1;
-    const mod = Math.sin(lfo.phase * Math.PI * 2) * lfo.depth * 0.5;
-    if (Object.prototype.hasOwnProperty.call(state, pName)) {
-      state[pName] = Math.max(0, Math.min(1, P[pName] + mod));
-    }
+    lfo.phase = (lfo.phase + dt * lfoHz(lfo.rate)) % 1;
+    // The LFO drives the parameter itself, through the slider, so the slider
+    // moves and every parameter responds (after ImWeb). 20 times a second is
+    // enough; the slider's own handler rebuilds the state.
+    lfo.wait = (lfo.wait || 0) + dt;
+    if (lfo.wait < 0.05) continue;
+    lfo.wait = 0;
+    const el = document.querySelector('input[data-param="' + pName + '"]');
+    if (!el) continue;
+    if (P[pName] !== lfo.last) lfo.base = P[pName];   // moved by hand, preset or CC: new centre
+    const min = parseFloat(el.min), max = parseFloat(el.max);
+    const v = lfo.base + Math.sin(lfo.phase * Math.PI * 2) * lfo.depth * 0.5 * (max - min);
+    el.value = Math.max(min, Math.min(max, v));
+    if (parseFloat(el.value) !== P[pName]) el.dispatchEvent(new Event('input', { bubbles: true }));
+    lfo.last = P[pName];
   }
+}
+// LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
+function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
+function lfoRateText() {
+  const hz = lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
+  document.getElementById('ctx-lfo-rate-v').textContent = hz >= 1 ? hz.toFixed(1) + ' Hz' : (1 / hz).toFixed(1) + ' s';
+  document.getElementById('ctx-lfo-depth-v').textContent =
+    '±' + Math.round(parseFloat(document.getElementById('ctx-lfo-depth').value) * 50) + '%';
+}
+function lfoMark(pName, on) {
+  const el = document.querySelector('input[data-param="' + pName + '"]');
+  const lbl = el && el.previousElementSibling;
+  if (lbl && lbl.classList.contains('lbl')) lbl.classList.toggle('lfo-on', on);
 }
 
 function frame(ts) {
@@ -4871,10 +4906,13 @@ document.getElementById('input-load-session').addEventListener('change', e => {
 });
 
 // Context menu
-function showCtxMenu(e, paramName) {
+function showCtxMenu(e, paramName, tip) {
   e.preventDefault();
   ctxParam = paramName;
   document.getElementById('ctx-label').textContent = paramName;
+  const tipLine = document.getElementById('ctx-tip');   // touch only: stands in for the hover tooltip
+  tipLine.textContent = tip || '';
+  tipLine.style.display = tip ? 'block' : 'none';
   const cc = Object.entries(ccMap).find(([,v]) => v === paramName);
   document.getElementById('ctx-midi-learn').textContent =
     cc ? `🎹 CC${cc[0]} \u2014 click to clear` : '🎹 MIDI Learn';
@@ -4885,6 +4923,8 @@ function showCtxMenu(e, paramName) {
     document.getElementById('ctx-lfo-rate').value  = lfo.rate;
     document.getElementById('ctx-lfo-depth').value = lfo.depth;
   }
+  document.getElementById('ctx-lfo-assign').textContent = lfo ? '∿ LFO on — edit' : '∿ Assign LFO';
+  lfoRateText();
   const m = document.getElementById('ctx-menu');
   m.style.display = 'block';
   const mw = m.offsetWidth  || 168;
@@ -4906,8 +4946,44 @@ document.getElementById('panel').addEventListener('contextmenu', e => {
   showCtxMenu(e, el.dataset.param);
 });
 
-// Close on outside mousedown
+// Touch has no right-click: a long press on a slider, or on its label, opens
+// the same menu above the finger. Scrolling the panel (pointercancel), moving
+// the finger or changing the slider's value cancels it.
+let ctxOpenedAt = 0;
+(() => {
+  let timer = null, el = null, sx = 0, sy = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; el = null; };
+  document.addEventListener('pointerdown', e => {
+    cancel();
+    if (e.pointerType !== 'touch' || e.target.closest('#ctx-menu')) return;
+    let t = e.target.closest('[data-param]');
+    if (!t) {
+      const lbl = e.target.closest('.lbl'), next = lbl && lbl.nextElementSibling;
+      if (next && next.matches('[data-param]')) t = next;
+    }
+    if (!t) return;
+    el = t; sx = e.clientX; sy = e.clientY;
+    const v0 = t.value;
+    timer = setTimeout(() => {
+      const hit = el;
+      cancel();
+      if (!hit || (hit.value !== v0 && !lfoSlots[hit.dataset.param])) return;
+      ctxOpenedAt = performance.now();
+      showCtxMenu({ preventDefault() {}, clientX: sx, clientY: sy }, hit.dataset.param,
+        hit.dataset.tip || (hit.previousElementSibling && hit.previousElementSibling.dataset.tip));
+      const m = document.getElementById('ctx-menu');
+      m.style.top = Math.max(8, sy - m.offsetHeight - 16) + 'px';
+    }, 550);
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) cancel();
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, cancel, true));
+})();
+
+// Close on outside mousedown (not the emulated one that follows the long press)
 document.addEventListener('mousedown', e => {
+  if (performance.now() - ctxOpenedAt < 700) return;
   const m = document.getElementById('ctx-menu');
   if (m.style.display !== 'none' && !m.contains(e.target)) hideCtxMenu();
 });
@@ -4942,20 +5018,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // LFO apply
   const loEl = document.getElementById('ctx-lfo-ok');
+  ['ctx-lfo-rate', 'ctx-lfo-depth'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
   if (loEl) loEl.addEventListener('click', () => {
     if (!ctxParam) return;
+    const old = lfoSlots[ctxParam];
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
       depth: parseFloat(document.getElementById('ctx-lfo-depth').value),
-      phase: lfoSlots[ctxParam] ? lfoSlots[ctxParam].phase : 0
+      phase: old ? old.phase : 0,
+      base:  old ? old.base : P[ctxParam],   // the value the LFO swings around
+      last:  P[ctxParam]
     };
+    lfoMark(ctxParam, true);
     hideCtxMenu();
   });
 
   // LFO clear
   const lcEl = document.getElementById('ctx-lfo-clear');
   if (lcEl) lcEl.addEventListener('click', () => {
-    if (ctxParam) delete lfoSlots[ctxParam];
+    const old = ctxParam && lfoSlots[ctxParam];
+    if (old) {
+      delete lfoSlots[ctxParam];
+      lfoMark(ctxParam, false);
+      const el = document.querySelector('input[data-param="' + ctxParam + '"]');
+      if (el) { el.value = old.base; el.dispatchEvent(new Event('input', { bubbles: true })); } // back to the centre
+    }
     hideCtxMenu();
   });
 
@@ -5089,13 +5176,14 @@ document.querySelectorAll('[data-tip]').forEach(el => {
 </script>
 <div id="ctx-menu" style="display:none;position:fixed;z-index:9999;background:#18181c;border:1px solid #2a2a2a;border-radius:4px;font-family:var(--mono);font-size:11px;color:#ccc;min-width:164px;box-shadow:0 4px 20px rgba(0,0,0,0.7)">
   <div id="ctx-label" style="padding:6px 10px 4px;color:#e8c840;font-size:10px;border-bottom:1px solid #222;letter-spacing:0.05em"></div>
+  <div id="ctx-tip" style="display:none;padding:7px 10px;font-size:10px;line-height:1.45;color:rgba(160,165,190,0.75);border-bottom:1px solid #222"></div>
   <div id="ctx-midi-learn" style="padding:7px 10px;cursor:pointer;user-select:none">🎹 MIDI Learn</div>
   <div id="ctx-lfo-assign" style="padding:7px 10px;cursor:pointer;user-select:none">∿ Assign LFO</div>
   <div id="ctx-lfo-panel" style="display:none;padding:4px 10px 8px;border-top:1px solid #222">
-    <div style="margin:4px 0 2px;font-size:10px;color:#888">Rate
-      <input type="range" id="ctx-lfo-rate" min="0" max="1" step="0.01" value="0.2" style="width:100%;margin-top:2px">
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Rate <span id="ctx-lfo-rate-v" style="float:right"></span>
+      <input type="range" id="ctx-lfo-rate" min="0" max="1" step="0.01" value="0.5" style="width:100%;margin-top:2px">
     </div>
-    <div style="margin:4px 0 2px;font-size:10px;color:#888">Depth
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Depth <span id="ctx-lfo-depth-v" style="float:right"></span>
       <input type="range" id="ctx-lfo-depth" min="0" max="1" step="0.01" value="0.3" style="width:100%;margin-top:2px">
     </div>
     <div style="display:flex;gap:4px;margin-top:6px">

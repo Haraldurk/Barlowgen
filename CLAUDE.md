@@ -27,6 +27,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (clockFree), audioIdle() then skips built-in sounds, shiftClocks() rejoins the audio clock
 - hcolor(nh, alpha, hoff): amber(38)→blue(226) harmonicity encoding
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
+- Slider LFO: lfoSlots[param] = { rate, depth, phase, base, last }, stepped in tickModulators();
+  sets the slider's value and dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = centre
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
@@ -90,8 +92,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   screens (pointer: coarse), STATE_H holds the measured height. Named presets show the
   name under the number on touch screens (.pnum / .pname)
 - Touch screens (pointer: coarse): one CSS block enlarges small targets to about 36px
-  (status bar 46px, section header icons, mute dots, tabs, slider touch area); add new
-  small controls there
+  (status bar 46px, section header icons, mute dots, tabs, slider touch area, text fields,
+  dropdowns); add new small controls there
+- Slider menu (#ctx-menu: MIDI learn, LFO): right-click on a [data-param] slider, or on
+  touch a 550 ms long press on the slider or its .lbl (showCtxMenu(e, param, tip));
+  the touch menu also shows the slider's data-tip
 - Canvas: full screen behind everything; drawing is centred on the area left of the panel
   (FREE_W = W − panel width, CX = FREE_W / 2, set in resize()); on phones the panel is an
   overlay and FREE_W = W
