@@ -2185,11 +2185,14 @@ function weightedPick(notes, normRank, tonality, synnefism, driftBias, driftDept
 
 // One note on the voice's instrument, built-in sound and MIDI. bend === false sends the
 // MIDI note without pitch bend (chord notes, which share the channel with the melody note)
-function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend) {
+function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend, level) {
+  // level < 1 (chord notes) scales the velocity of every instrument and of the MIDI note
+  const lv = level === undefined ? 1 : level;
+  amp *= lv;
   if (S.wave === 'karplus') {
     const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
     const kVel = Math.max(1, Math.min(127,
-      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+      Math.round((64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr)) * lv)
     ));
     playKarplus(playFreq, kVel, dur, tFire, nDest,
       S.karplusDecay ?? 0.98,
@@ -2202,7 +2205,7 @@ function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend) {
   } else if (S.wave === 'fm') {
     const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
     const fVel = Math.max(1, Math.min(127,
-      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+      Math.round((64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr)) * lv)
     ));
     // The modulator is the tonic in the note's own octave: freq * q/p
     const modFreq = (note.p && note.q) ? playFreq * note.q / note.p : playFreq;
@@ -2214,7 +2217,7 @@ function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend) {
   } else if (MODAL[S.wave]) {
     const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
     const mVel = Math.max(1, Math.min(127,
-      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+      Math.round((64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr)) * lv)
     ));
     playModal(S.wave, playFreq, mVel, dur, tFire, nDest);
     if (S.midiChan) {
@@ -2222,7 +2225,17 @@ function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend) {
       if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur, bend);
     }
   } else {
-    playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest, bend);
+    if (lv === 1) playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest, bend);
+    else {
+      // playNote() works the MIDI velocity out from nr alone, so a quieter note sends its own
+      playNote(playFreq, dur, amp, tFire, S.wave, false, null, nr, nDest);
+      const mn = freqToMidi(playFreq);
+      if (S.midiChan && mn >= 0 && mn <= 127) {
+        const vd = state.velocityDepth ?? P.velocityDepth ?? 0.7;
+        const oVel = Math.max(1, Math.min(127, Math.round((64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr)) * lv)));
+        midiPlay(playFreq, oVel, S.midiChan, tFire, dur, bend);
+      }
+    }
   }
 }
 
@@ -2359,9 +2372,12 @@ function firePulse(idx, t, S, voiceIdx) {
       // Chord: on strong pulses the melody note brings its most harmonic neighbours along
       const chordAmt = S.chord || 0;
       if (chordAmt > 0 && Math.random() < chordAmt * nr) {
-        chordNotes(note, noteArr, Math.round(S.chordSize || 2)).forEach(cn => {
+        const cns = chordNotes(note, noteArr, Math.round(S.chordSize || 2));
+        // The more notes, the quieter each, so a chord stays near the level of a single note
+        const cLevel = 0.55 / Math.sqrt(cns.length || 1);
+        cns.forEach(cn => {
           const cf = cn.freq * tonicMult;
-          soundNote(S, cn, cf, amp * 0.6, nr, dur, tFire, nDest, midiCfg.tuning !== 'bend');
+          soundNote(S, cn, cf, amp, nr, dur, tFire, nDest, midiCfg.tuning !== 'bend', cLevel);
           kbNoteOn(freqToMidi(cf), voiceIdx, tFire, tFire + dur);
         });
       }
