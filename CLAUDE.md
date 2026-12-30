@@ -29,7 +29,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
 - Stratification diagram: #strat-viz canvas + #strat-viz-txt under the primary strat field,
   drawn by stratVizTick() from frame() (bars = barlowIndis, lines = grouping, lit pulse from
-  lfoCyclePos()); redraws only when stratVizKey changes; previews the field while it is edited
+  lfoCyclePos()); redraws only when stratVizKey changes; previews the field while it is edited.
+  stratDraw(cv, strat, w, barsH, head) does the drawing. Pick-list: #strat-pick toggles
+  #strat-list, rows built from STRAT_LIST on first opening (stratListToggle)
 - Slider LFO: lfoSlots[param] = { rate, shape, lo, hi, phase, sh, base, last }, stepped in
   tickModulators(); sweeps lo–hi (slider units) with lfoShape(), sets the slider's value and
   dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to. lfo.sync =

@@ -113,7 +113,7 @@ On a touch screen, long-press a slider's name instead of right-clicking. The men
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
 <<<<<<< HEAD
-**Stratification diagram:** under the stratification field of the primary voice, one bar per pulse shows how strong each pulse is, and the lines below show the grouping (`3 2` = three groups of two, `2 3` = two groups of three). It previews what you type and lights the pulse that is playing.
+**Stratification diagram:** under the stratification field of the primary voice, one bar per pulse shows how strong each pulse is, and the lines below show the grouping (`3 2` = three groups of two, `2 3` = two groups of three). It previews what you type and lights the pulse that is playing. The ▾ button beside the field opens a list of common stratifications, each with its pulse count, a short description and a small diagram; choosing one applies it.
 
 **LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle), Min and Max (the range it sweeps, in the slider's own units) and shape (sine, triangle, sawtooth, ramp down, square, sample + hold). Choosing **Step sequencer (draw)** as the shape gives a row of 2–16 bars to draw with the mouse or a finger; the slider steps through them, once per LFO cycle, with optional glide between steps. Sync locks it to the primary voice's loop instead of Rate: one LFO cycle per 1/4 to 16 loops, starting on the downbeat. On the tempo slider a synced LFO keeps even time instead (the loop length at the middle of its range), because the loop it would follow is the thing it changes. The LFO moves the slider itself; moving the slider by hand shifts the range. Clear returns the slider to the value it had.
 =======

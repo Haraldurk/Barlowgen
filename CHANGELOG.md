@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Stratification pick-list: the ▾ button beside the primary voice's
+  stratification field opens 18 common stratifications, each with its pulse
+  count, a plain description and a small diagram. Choosing one applies it.
 - Stratification diagram under the primary voice's stratification field: one
   bar per pulse (height = indispensability), lines for the grouping at each
   level, a one-line description, a preview while typing and the playing pulse
