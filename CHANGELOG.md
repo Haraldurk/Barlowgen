@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Step sequencer: the step last touched is outlined and shown under the row
+  as "step 3/8" with its value in the slider's own units (e.g. 90 bpm). The
+  value can be typed, and ◂ ▸ move to the neighbouring step.
+- The MASTER tab is the one open at start (was VOICE 1).
 - Visual score: the SCORE section shows a drawn lane per parameter instead of
   twelve text fields. Tap a lane to open it; tap adds a point, drag moves it,
   a long press or right-click removes it. Each lane has its own range (tempo
