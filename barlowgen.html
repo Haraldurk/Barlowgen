@@ -74,6 +74,12 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 .row:last-child { margin-bottom: 0; }
 .lbl { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.04em; color: rgba(160,165,190,0.65); font-weight: 300; margin-bottom: 3px; }
 .lbl.lfo-on { color: rgba(140,170,240,0.95); }
+/* Score lanes: the text rows are the stored form and stay hidden unless asked for */
+#body-score:not(.sc-text) > .row { display: none; }
+#sc-lanes canvas { position: static; display: block; width: 100%; margin-bottom: 3px; border-radius: 3px; background: rgba(255,255,255,0.025); touch-action: pan-y; cursor: pointer; }
+#sc-lanes canvas.active { touch-action: none; cursor: crosshair; background: rgba(255,255,255,0.05); }
+#sc-text-toggle { padding: 3px 8px; background: none; border: 0.5px solid rgba(160,165,190,0.3); border-radius: 3px; color: rgba(160,165,190,0.7); font-family: var(--mono); font-size: 10px; cursor: pointer; }
+#body-score.sc-text #sc-text-toggle { color: #e8c840; border-color: rgba(232,200,64,0.5); }
 #strat-pick { flex-shrink: 0; padding: 2px 7px; background: rgba(120,150,230,0.08); border: 1px solid rgba(120,150,230,0.3); color: rgba(150,175,240,0.8); font-family: var(--mono); font-size: 12px; border-radius: 3px; cursor: pointer; }
 #strat-pick.on { background: rgba(120,150,230,0.25); }
 #strat-list { margin-top: 8px; max-height: 264px; overflow-y: auto; border: 0.5px solid rgba(120,150,230,0.25); border-radius: 4px; }
@@ -1059,6 +1065,14 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('score')">&#10530;</span>
   </div>
   <div id="body-score" class="sec-body">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:10px;color:rgba(160,165,190,0.6)">
+      <span style="flex:1">tap a lane to edit it</span>
+      <span>length</span>
+      <input type="text" id="sc-length" value="60" inputmode="numeric" style="width:48px;padding:3px 5px;text-align:right" data-tip="Length of the score in seconds. It grows by itself when a point lies beyond it.">
+      <span>s</span>
+      <button id="sc-text-toggle" data-tip="Show the lanes as text (time:value pairs), as they are stored in a session.">text</button>
+    </div>
+    <div id="sc-lanes"></div>
     <div class="row">
       <div class="lbl"><span>metricity</span></div>
       <input type="text" id="sc-metricity" placeholder="0:0.65 60:0.2" spellcheck="false">
@@ -3835,6 +3849,7 @@ function frame(ts) {
   last = ts;
   tickModulators(dt);
   stratVizTick();
+  scoreLanesTick();
 
   // Drain visual event queue at audio time
   if (playing && AC) {
@@ -4705,6 +4720,138 @@ function drawRandomBurst() {
   cx.beginPath(); cx.arc(CX, CY, r, 0, Math.PI * 2);
   cx.fillStyle = gr; cx.fill();
 }
+
+// Score lanes: one drawn lane per score parameter, in the SCORE section. The text field
+// (sc-<name>, "time:value" pairs) stays the stored form: a lane reads it to draw and
+// writes it back when a point is added, dragged or removed. One lane at a time is open
+// for editing (taller, takes the touch); the others are an overview and let the panel scroll.
+const SC_LANES = [   // name, label, min, max, decimals
+  ['metricity', 'metricity', 0, 1, 2], ['tonality', 'tonality', 0, 1, 2], ['density', 'density', 0, 1, 2],
+  ['bpm', 'tempo', 30, 220, 0], ['tonicShift', 'tonic shift', -12, 12, 1], ['morph', 'morph A\u2194B', 0, 1, 2],
+  ['gateMin', 'gate min', 0.05, 1, 2], ['gateMax', 'gate max', 0.05, 1, 2], ['velocityMax', 'velocity max', 0, 127, 0],
+  ['swing', 'swing', 0, 1, 2], ['restCluster', 'rest cluster', 0, 1, 2], ['driftRate', 'drift rate', 0, 1, 2],
+];
+let scLaneActive = null, scLaneKey = '';
+function scLaneLen() {   // seconds shown: the length field, or further if a point lies beyond it
+  let len = Math.max(10, parseFloat(document.getElementById('sc-length').value) || 60);
+  SC_LANES.forEach(([k]) => parseBreakpoints(document.getElementById('sc-' + k).value).forEach(([t]) => { if (t > len) len = t; }));
+  return len;
+}
+function scLaneWrite(name, pts, dec) {
+  pts.sort((a, b) => a[0] - b[0]);
+  document.getElementById('sc-' + name).value = pts.map(([t, v]) => +t.toFixed(1) + ':' + +v.toFixed(dec)).join(' ');
+  if (scoreAuto.running) scoreAuto.params[name] = parseBreakpoints(document.getElementById('sc-' + name).value);   // heard at once while the score runs
+}
+function initScoreLanes() {
+  const box = document.getElementById('sc-lanes');
+  SC_LANES.forEach(([name, label, min, max, dec], li) => {
+    const cv = document.createElement('canvas');
+    cv.dataset.lane = name;
+    box.appendChild(cv);
+    const field = document.getElementById('sc-' + name);
+    const at = e => {   // pointer → [time, value], snapped
+      const r = cv.getBoundingClientRect(), len = scLaneLen();
+      const t = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * len * 2) / 2;
+      const v = min + Math.max(0, Math.min(1, 1 - (e.clientY - r.top - 4) / (r.height - 8))) * (max - min);
+      return [t, v];
+    };
+    const near = e => {   // index of the point under the pointer, or -1
+      const r = cv.getBoundingClientRect(), len = scLaneLen(), pts = parseBreakpoints(field.value);
+      let best = -1, bd = 18;
+      pts.forEach(([t, v], i) => {
+        const d = Math.hypot(r.left + t / len * r.width - e.clientX, r.top + 4 + (1 - (v - min) / (max - min)) * (r.height - 8) - e.clientY);
+        if (d < bd) { bd = d; best = i; }
+      });
+      return best;
+    };
+    let drag = null, hold = null, moved = false;
+    cv.addEventListener('pointerdown', e => {
+      if (scLaneActive !== name) return;   // the tap that opens a lane is handled on click
+      e.preventDefault();
+      cv.setPointerCapture(e.pointerId);
+      const pts = parseBreakpoints(field.value);
+      let i = near(e);
+      moved = false;
+      if (i < 0) { pts.push(at(e)); scLaneWrite(name, pts, dec); i = near(e); moved = true; }
+      else hold = setTimeout(() => {   // long press on a point removes it
+        if (moved) return;
+        const p2 = parseBreakpoints(field.value); p2.splice(i, 1); scLaneWrite(name, p2, dec); drag = null;
+      }, 550);
+      drag = { i, x: e.clientX, y: e.clientY };
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag || !cv.hasPointerCapture(e.pointerId)) return;
+      if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      moved = true; clearTimeout(hold);
+      const pts = parseBreakpoints(field.value), p2 = at(e);
+      if (!pts[drag.i]) return;
+      pts[drag.i] = p2;
+      scLaneWrite(name, pts, dec);
+      drag.i = parseBreakpoints(field.value).findIndex(q => q[0] === +p2[0].toFixed(1) && Math.abs(q[1] - p2[1]) < Math.pow(10, -dec));
+      if (drag.i < 0) drag = null;
+    });
+    ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { clearTimeout(hold); drag = null; }));
+    cv.addEventListener('contextmenu', e => {   // right-click removes a point
+      e.preventDefault(); e.stopPropagation();
+      const i = near(e);
+      if (scLaneActive === name && i >= 0) { const pts = parseBreakpoints(field.value); pts.splice(i, 1); scLaneWrite(name, pts, dec); }
+    });
+    cv.addEventListener('click', () => { if (scLaneActive !== name) scLaneActive = name; });
+  });
+  document.getElementById('sc-text-toggle').addEventListener('click', () => document.getElementById('body-score').classList.toggle('sc-text'));
+}
+function scoreLanesTick() {
+  const box = document.getElementById('sc-lanes');
+  const w = box ? box.clientWidth : 0;
+  if (!w) return;   // section closed
+  const len = scLaneLen();
+  const head = scoreAuto.running && AC ? Math.round(Math.min(1, (clockNow() - scoreAuto.startTime) / len) * w) : -1;
+  const key = SC_LANES.map(([k]) => document.getElementById('sc-' + k).value).join('|') + '#' + scLaneActive + '#' + head + '#' + w + '#' + len;
+  if (key === scLaneKey) return;
+  scLaneKey = key;
+  const dpr = window.devicePixelRatio || 1;
+  SC_LANES.forEach(([name, label, min, max, dec], li) => {
+    const cv = box.children[li], active = scLaneActive === name, h = active ? 104 : 26;
+    cv.classList.toggle('active', active);
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pts = parseBreakpoints(document.getElementById('sc-' + name).value);
+    const hue = 38 + li / (SC_LANES.length - 1) * 188;   // the colours of the timeline under the ring
+    const X = t => t / len * w, Y = v => 4 + (1 - (Math.max(min, Math.min(max, v)) - min) / (max - min)) * (h - 8);
+    if (active) {   // time grid every 10 s, with labels
+      g.fillStyle = 'rgba(160,165,190,0.35)'; g.font = '9px IBM Plex Mono, monospace';
+      for (let t = 0; t <= len; t += len > 240 ? 60 : len > 90 ? 30 : 10) {
+        g.fillRect(X(t), 0, 0.5, h);
+        if (t > 0 && t < len) g.fillText(t + 's', X(t) + 3, h - 4);
+      }
+    }
+    if (pts.length) {
+      g.beginPath();
+      g.moveTo(0, Y(pts[0][1]));
+      pts.forEach(([t, v]) => g.lineTo(X(t), Y(v)));
+      g.lineTo(w, Y(pts[pts.length - 1][1]));   // held before the first point and after the last
+      g.strokeStyle = 'hsla(' + hue + ',80%,62%,' + (active ? 0.9 : 0.7) + ')'; g.lineWidth = active ? 1.5 : 1; g.stroke();
+      g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+      g.fillStyle = 'hsla(' + hue + ',80%,62%,0.10)'; g.fill();
+      g.fillStyle = 'hsl(' + hue + ',80%,66%)';
+      pts.forEach(([t, v]) => { g.beginPath(); g.arc(X(t), Y(v), active ? 5 : 2, 0, Math.PI * 2); g.fill(); });
+    }
+    g.font = '10px IBM Plex Mono, monospace';
+    g.fillStyle = pts.length || active ? 'hsla(' + hue + ',70%,75%,0.9)' : 'rgba(160,165,190,0.45)';
+    g.fillText(label, 5, 12);
+    if (active) {
+      g.fillStyle = 'rgba(160,165,190,0.6)'; g.textAlign = 'right';
+      g.fillText(max + '', w - 4, 12); g.fillText(min + '', w - 4, h - 16);
+      if (!pts.length) { g.textAlign = 'center'; g.fillText('tap to add a point, drag to move, hold to remove', w / 2, h / 2 + 3); }
+      g.textAlign = 'left';
+    }
+    if (head >= 0) { g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(head, 0, 1, h); }
+  });
+}
+
+initScoreLanes();   // here, not earlier: SC_LANES is a const and must be defined first
 
 function drawScoreTimeline() {
   const PARAMS = [

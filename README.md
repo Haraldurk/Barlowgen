@@ -103,7 +103,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 **Morph:** Load any preset as A, shift-click another as B, then drag the A↔B fader or set a timed morph duration. All numeric parameters crossfade; discrete parameters (scale, tonic, waveform) snap at the midpoint.
 
-**Score:** Each of 12 parameters accepts a breakpoint string: `0:0.3  30:0.9  60:0.5` (time in seconds, value 0–1). Parameters interpolate linearly. Useful for composing longer arcs — a piece can breathe from sparse to dense to sparse over minutes.
+**Score:** Each of 12 parameters has a lane in the SCORE section. Tap a lane to open it, then tap to add a point, drag to move it, and hold (or right-click) to remove it; a playhead crosses the lanes while the score runs, and changes are heard at once. The **text** button shows the stored form, where each parameter accepts a breakpoint string: `0:0.3  30:0.9  60:0.5` (time in seconds, value 0–1). Parameters interpolate linearly. Useful for composing longer arcs — a piece can breathe from sparse to dense to sparse over minutes.
 
 ---
 

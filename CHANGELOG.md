@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Visual score: the SCORE section shows a drawn lane per parameter instead of
+  twelve text fields. Tap a lane to open it; tap adds a point, drag moves it,
+  a long press or right-click removes it. Each lane has its own range (tempo
+  30–220, tonic shift ±12, ...), a playhead crosses the lanes while the score
+  runs and edits are heard at once. The text form is behind the "text" button
+  and is still what sessions store; a "length" field sets the time shown.
 - Panel tabs are now MASTER · VOICE 1 · VOICE 2 · VOICE 3. MASTER holds what
   belongs to the whole piece: Global (tempo, master volume, evolve, stereo
   width), Percussion, Drone and Echo. VOICE 1 (was PRIMARY) keeps its own
