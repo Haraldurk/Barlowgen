@@ -400,6 +400,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>stereo width</span><span id="stereoWidth-v">0.00</span></div>
       <input type="range" id="stereoWidth" data-param="stereoWidth" min="0" max="1" step="0.01" value="0" data-tip="Places each note left or right according to where its pulse sits on the ring: top and bottom in the middle, the right half to the right, the left half to the left. 0 = everything in the middle. Best on headphones.">
     </div>
+    <div class="row" style="display:flex;align-items:center;justify-content:space-between">
+      <div class="lbl" style="margin:0" data-tip="Locked: all three voices use the scale and tonic of voice 1, and changing either in any voice changes it in all. Octave and ambitus stay per voice."><span>same scale and tonic in all voices</span></div>
+      <button class="scale-lock-btn" id="scale-lock-master" title="Lock scale and tonic to all voices">🔓</button>
+    </div>
   </div>
 
   <!-- PERCUSSION -->
@@ -2601,6 +2605,15 @@ const voiceExts = [
 
 function rebuildVoiceState(ve) {
   const vp = ve.params, vs = ve.state;
+  // Scale lock: whatever set this voice's scale or tonic (randomizer, preset, morph),
+  // voice 1 decides while the lock is on
+  if (scaleLock && (vp.scale !== P.scale || vp.tonic !== P.tonic)) {
+    vp.scale = P.scale; vp.tonic = P.tonic;
+    const pfx = 'v' + (voiceExts.indexOf(ve) + 2);
+    const se = document.getElementById(pfx + '-scale'), te = document.getElementById(pfx + '-tonic');
+    if (se) se.value = vp.scale;
+    if (te) te.value = vp.tonic;
+  }
   vs.indis = barlowIndis(vp.strat);
   vs.notes = buildNotes(vp.scale, vp.tonic, vp.octave, vp.ambitus);
   const iQ = vp.strat.slice(1).reduce((a,b) => a*b, 1) || 1;
@@ -3461,6 +3474,7 @@ function rebuildState() {
   state.midiChan = P.midiChan;
   if (master && !audioMuted) master.gain.value = P.volume;
   if (playing && !drone && (P.droneLevel || 0) > 0) startDrone();
+  if (scaleLock) voiceExts.forEach(ve => { if (ve.params.scale !== P.scale || ve.params.tonic !== P.tonic) rebuildVoiceState(ve); });
   updateDrone();
   updateVoiceGains();
   updateEcho();
@@ -4650,6 +4664,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     document.getElementById(pfx+'tv').textContent = ve.params.tonality.toFixed(2);
   });
   document.getElementById(pfx+'-scale').addEventListener('change', e => {
+    if (scaleLock) P.scale = e.target.value;   // before rebuildVoiceState, which holds the voice to P
     ve.params.scale = e.target.value; rebuildVoiceState(ve);
     if (scaleLock) {
       P.scale = ve.params.scale;
@@ -4658,6 +4673,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     }
   });
   document.getElementById(pfx+'-tonic').addEventListener('change', e => {
+    if (scaleLock) P.tonic = e.target.value;
     ve.params.tonic = e.target.value; rebuildVoiceState(ve);
     if (scaleLock) {
       P.tonic = ve.params.tonic;

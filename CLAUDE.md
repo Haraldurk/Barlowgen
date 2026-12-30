@@ -64,6 +64,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
   own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
   from rebuildState()
+- Scale lock: scaleLock (all .scale-lock-btn buttons toggle it; one on the Master tab, one
+  beside each scale and tonic field; saved in sessions). While on, rebuildVoiceState() holds
+  a voice's scale and tonic to P's and rebuildState() rebuilds voices that differ, so every
+  path (handlers, randomizers, presets, morph) keeps the three voices together
 - Voice levels: P.level (V1) / params.level (V2, V3), 0–1.5; updateVoiceGains() sets
   v1Gain/v2Gain/v3Gain (V1 mute dot wins). P.volume is the master volume
 - Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,

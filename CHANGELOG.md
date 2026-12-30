@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Scale lock: a "same scale and tonic in all voices" lock on the MASTER tab
+  (the same lock as the small padlock beside each scale and tonic field).
+  Fixed: the lock was broken by the randomizers, which gave each voice its
+  own scale again; it now holds through randomizing, presets and morphs.
 - Step sequencer: the step last touched is outlined and shown under the row
   as "step 3/8" with its value in the slider's own units (e.g. 90 bpm). The
   value can be typed, and ◂ ▸ move to the neighbouring step.
