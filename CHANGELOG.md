@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- LFO range and shape (after ImWeb's ctrlMin/ctrlMax and LFO shapes): Min and
+  Max replace Depth, so the sweep is set in the slider's own units and no longer
+  clips at the end of the slider; six shapes (sine, triangle, sawtooth, ramp
+  down, square, sample + hold). Moving the slider by hand shifts the range.
 - LFO on a slider now drives the parameter itself, so the slider moves and all
   27 primary-voice sliders respond (before, only 14 did, and nothing was shown).
   Rate is 0.2–50 s per cycle with a readout; depth is a share of the slider's
