@@ -293,3 +293,11 @@ A docs script stopped on an assertion, but the commands after it were joined
 with `;`, so the commit and pull request went out with the code alone and the
 changelog had to follow in a second commit. Rule: join edit → test → commit
 with `&&`, and read `git status -s` before the commit.
+
+**Loudness has to be set where each instrument takes it.**
+Chord notes were made quieter by passing a smaller `amp`, but only the
+oscillators and FM read `amp`; karplus and the modal instruments take their
+level from velocity. Chords were 6 dB too loud on exactly those, and it was
+heard on the iPad, not in the test. Rule: scale a note's level in one place
+that covers `amp` and velocity (`soundNote(…, level)`), and measure the result
+on one instrument of each kind.
