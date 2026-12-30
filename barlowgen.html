@@ -74,6 +74,13 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 .row:last-child { margin-bottom: 0; }
 .lbl { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.04em; color: rgba(160,165,190,0.65); font-weight: 300; margin-bottom: 3px; }
 .lbl.lfo-on { color: rgba(140,170,240,0.95); }
+#strat-pick { flex-shrink: 0; padding: 2px 7px; background: rgba(120,150,230,0.08); border: 1px solid rgba(120,150,230,0.3); color: rgba(150,175,240,0.8); font-family: var(--mono); font-size: 12px; border-radius: 3px; cursor: pointer; }
+#strat-pick.on { background: rgba(120,150,230,0.25); }
+#strat-list { margin-top: 8px; max-height: 264px; overflow-y: auto; border: 0.5px solid rgba(120,150,230,0.25); border-radius: 4px; }
+.strat-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; cursor: pointer; border-bottom: 0.5px solid rgba(255,255,255,0.05); }
+.strat-row:hover { background: rgba(120,150,230,0.10); }
+.strat-row-txt { flex: 1; min-width: 0; font-size: 10px; line-height: 1.35; color: rgba(160,165,190,0.7); }
+.strat-row-txt b { display: block; font-size: 12px; font-weight: 500; color: #e8c840; letter-spacing: 0.08em; }
 .lbl span { color: rgba(225,228,240,0.90); font-weight: 400; }
 .sec-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(180,180,210,0.55); margin: 14px 0 8px; border-top: 0.5px solid rgba(80,100,200,0.08); padding-top: 10px; }
 .sec-label:first-child { margin-top: 0; border-top: none; padding-top: 0; }
@@ -289,6 +296,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 
   /* Long-press menu (MIDI learn, LFO): larger rows; a held label must not select text */
   .lbl { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #strat-pick, #strat-rand { min-width: 36px; min-height: 36px; font-size: 14px !important; }
+  .strat-row { padding: 10px 8px; }
   #ctx-menu { min-width: 220px !important; max-width: 260px; font-size: 13px !important; }
   #ctx-midi-learn, #ctx-lfo-assign { padding: 13px 14px !important; }
   #ctx-lfo-ok, #ctx-lfo-clear { padding: 10px !important; font-size: 12px !important; }
@@ -370,10 +379,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>stratification</span></div>
       <div style="display:flex;gap:6px;align-items:center">
         <input type="text" id="strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="3 2" style="flex:1;min-width:0" spellcheck="false">
+        <button id="strat-pick" title="Choose a common stratification" onclick="stratListToggle()">&#9662;</button>
         <button id="strat-rand" title="Barlowian random stratification"
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
       </div>
+      <div id="strat-list" style="display:none"></div>
       <canvas id="strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
       <div id="strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
@@ -3697,27 +3708,11 @@ function lfoMark(pName, on) {
 // the pulse's indispensability (tall = strong), the lines below show the grouping at each
 // level. While the field is being typed in it previews the typed entry; while playing the
 // sounding pulse is lit. Redrawn only when something it shows has changed.
-let stratVizKey = '';
-function stratVizTick() {
-  const cv = document.getElementById('strat-viz');
-  const w = cv ? cv.clientWidth : 0;
-  if (!w) return;   // section closed or another tab
-  const field = document.getElementById('strat');
-  let strat = P.strat, preview = false;
-  if (field.dataset.editing) {
-    const t = parseStrat(field.value);
-    if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
-  }
+// Draw a stratification on a canvas: bars w wide and barsH high, grouping lines below.
+// Sets the canvas height to fit. head = index of a lit pulse, or -1.
+function stratDraw(cv, strat, w, barsH, head) {
   const raw = barlowIndis(strat), Q = raw.length;
-  let head = -1;
-  if (playing && !preview && Q === state.indis.length) {
-    const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
-    head = (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
-  }
-  const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
-  if (key === stratVizKey) return;
-  stratVizKey = key;
-  const tiers = strat.length - 1, barsH = 44, h = barsH + 4 + tiers * 5;
+  const tiers = strat.length - 1, h = barsH + 4 + tiers * 5;
   const dpr = window.devicePixelRatio || 1;
   cv.style.height = h + 'px';
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -3738,6 +3733,60 @@ function stratVizTick() {
     g.fillStyle = 'rgba(120,150,230,' + (0.8 - k * 0.15).toFixed(2) + ')';
     for (let n = 0; n < groups; n++) g.fillRect(n * gw + 1, barsH + 4 + k * 5, gw - 2, 2);
   }
+}
+// Common stratifications for the pick-list under the field: numbers and a plain description.
+const STRAT_LIST = [
+  ['2 2', 'plain duple'], ['3 2', 'three beats, each in two (like 3/4)'], ['2 3', 'two beats, each in three (like 6/8)'],
+  ['5', 'five equal pulses, one strong'], ['7', 'seven equal pulses, one strong'],
+  ['2 2 2', 'duple all the way (like 4/4 in eighths)'], ['3 3', 'three beats, each in three (like 9/8)'],
+  ['5 2', 'five beats, each in two'], ['2 5', 'two beats, each in five'],
+  ['2 2 3', 'four beats in three (like 12/8)'], ['3 2 2', 'three beats in four (3/4 in sixteenths)'], ['2 3 2', 'two groups of three, split in two'],
+  ['7 2', 'seven beats, each in two'], ['5 3', 'five beats, each in three'],
+  ['2 2 2 2', 'duple, four levels deep'], ['3 3 2', 'nine beats in two'], ['7 3', 'seven beats, each in three'], ['2 2 2 3', 'eight beats in three'],
+];
+function stratListToggle() {
+  const box = document.getElementById('strat-list');
+  const open = box.style.display === 'none';
+  box.style.display = open ? 'block' : 'none';
+  document.getElementById('strat-pick').classList.toggle('on', open);
+  if (!open || box.childElementCount) return;
+  STRAT_LIST.forEach(([nums, desc]) => {   // built on first opening: the canvases need the box's width
+    const strat = parseStrat(nums), row = document.createElement('div');
+    row.className = 'strat-row';
+    row.innerHTML = '<div class="strat-row-txt"><b>' + nums + '</b><span>' + strat.reduce((a, b) => a * b, 1) + ' pulses \u00b7 ' + desc + '</span></div>' +
+                    '<canvas style="position:static;display:block;width:84px;flex-shrink:0"></canvas>';
+    row.addEventListener('click', () => {
+      const f = document.getElementById('strat');   // the same path as typing it and pressing Enter
+      f.value = nums; f.dataset.editing = '1'; f.dispatchEvent(new Event('change'));
+      stratListToggle();
+    });
+    box.appendChild(row);
+    stratDraw(row.querySelector('canvas'), strat, 84, 22, -1);
+  });
+}
+
+let stratVizKey = '';
+function stratVizTick() {
+  const cv = document.getElementById('strat-viz');
+  const w = cv ? cv.clientWidth : 0;
+  if (!w) return;   // section closed or another tab
+  const field = document.getElementById('strat');
+  let strat = P.strat, preview = false;
+  if (field.dataset.editing) {
+    const t = parseStrat(field.value);
+    if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
+  }
+  const raw = barlowIndis(strat), Q = raw.length;
+  let head = -1;
+  if (playing && !preview && Q === state.indis.length) {
+    const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
+    head = (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
+  }
+  const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
+  if (key === stratVizKey) return;
+  stratVizKey = key;
+  const tiers = strat.length - 1;
+  stratDraw(cv, strat, w, 44, head);
   const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
     (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
     '. Tall bar = strong pulse.';
