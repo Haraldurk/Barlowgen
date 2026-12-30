@@ -12,6 +12,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)
 - Duration: pulseDur * gate * (1.4 + 1.2 * nr)
+- Hold (not Barlow's): P.hold / params.hold 0–1 = chance a note lasts 1–4 more pulses;
+  S.holdLeft counts the covered pulses down in firePulse() (no new note, not a rest)
 - Stepwise (not Barlow's): P.stepwise / params.stepwise 0–1; weightedPick(…, last, step)
   scales each note's weight by exp(−d · step · 0.8), d = semitones from S.lastNote
 - barlowRandomStrat(): prime-weighted strat generator, P(p) ∝ 1/ξ(p)

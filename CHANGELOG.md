@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Hold: a new slider in each voice (RHYTHM in voice 1, under stepwise in
+  voice 2 and 3). `P.hold` / `params.hold`, 0–1 = the chance that a struck
+  note lasts 1–4 more pulses (short holds likelier; `S.holdLeft` counts them
+  down in `firePulse()`), during which the voice strikes nothing and no rest
+  is counted. A hold never crosses the loop's first pulse. Measured: mean
+  note length 1.6 pulses at 0, about 3 at 1. Stored in presets and sessions,
+  morphs, has the LFO / MIDI learn menu; older presets load it as 0. Not
+  touched by the randomizers.
 - Stepwise: a new slider in each voice (HARMONY in voice 1, beside tonality
   in voice 2 and 3). `P.stepwise` / `params.stepwise`, 0–1. `weightedPick()`
   multiplies each note's weight by exp(−d · stepwise · 0.8), d = semitones
