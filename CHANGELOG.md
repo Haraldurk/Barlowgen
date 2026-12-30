@@ -6,6 +6,20 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Chords: two new sliders in each voice (HARMONY in voice 1, under hold in
+  voice 2 and 3). `chord` 0–1 = how often a melody note brings a chord; the
+  chance is `chord × nr`, so strong pulses get them first. `chordSize` 1–3 =
+  notes added. `chordNotes(note, arr, size)` takes scale notes of other pitch
+  classes within 16 semitones, one at a time, by the summed Barlow harmonicity
+  of the real interval to the melody note and to the notes already taken; no
+  two lie closer than a minor third. The result is open chords of fifths and
+  fourths (A → D E B in A major), not triads. Chord notes play at 0.6 of the
+  melody note's level on the built-in oscillators. Over MIDI in pitch-bend
+  mode they are sent without bend (the channel's bend belongs to the melody
+  note); MPE and off are unaffected. The instrument dispatch moved from
+  `firePulse()` into `soundNote()`. Stored in presets and sessions, morphs
+  (size switches at the midpoint), LFO / MIDI learn menu; older presets load
+  chords as 0. Not touched by the randomizers.
 - Hold: a new slider in each voice (RHYTHM in voice 1, under stepwise in
   voice 2 and 3). `P.hold` / `params.hold`, 0–1 = the chance that a struck
   note lasts 1–4 more pulses (short holds likelier; `S.holdLeft` counts them

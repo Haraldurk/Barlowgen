@@ -80,6 +80,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 | **Stratification** | Metric structure as space-separated prime factors. `2 3 2` = 12 pulses felt as two groups of three pairs. |
 | **Metricity** | How strongly indispensability gates note probability. 0 = all pulses equally likely; 1 = only high-rank pulses fire. |
 | **Tonality** | How strongly harmonicity weights pitch selection. 0 = uniform; 1 = maximally tonal. |
+| **Chords / chord notes** | How often a melody note brings a chord with it (strong pulses first), and how many notes are added (1–3). The added notes are the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives open chords of fifths and fourths. One pair per voice. |
 | **Hold** | Chance that a note is held over the following 1–4 pulses instead of a new note being struck, which mixes long notes among the short ones. Not part of Barlow's system. One per voice. |
 | **Stepwise** | How much the melody moves by step. 0 = each note is chosen without regard to the last one; towards 1 the next note is drawn to the neighbours of the last and leaps become rare. Not part of Barlow's system. One per voice. |
 | **Density** | Fraction of scheduled pulses that actually sound. |

@@ -622,6 +622,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row"><div class="lbl"><span>tonic shift</span><span id="tsv">0.0</span></div><input type="range" id="tonicShift" data-param="tonicShift" min="-12" max="12" step="0.1" value="0"></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="syv">0.00</span></div><input type="range" id="synnefism" data-param="synnefism" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>stepwise</span><span id="stepwise-v">0.00</span></div><input type="range" id="stepwise" data-param="stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare."></div>
+    <div class="row"><div class="lbl"><span>chords</span><span id="chord-v">0.00</span></div><input type="range" id="chord" data-param="chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
+    <div class="row"><div class="lbl"><span>chord notes</span><span id="chordSize-v">2</span></div><input type="range" id="chordSize" data-param="chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
     <div class="row"><div class="lbl"><span>rotation</span><span id="rv">0.00</span></div><input type="range" id="rotation" data-param="rotation" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="complexity-v">1.00</span></div><input type="range" id="complexity" data-param="complexity" min="0" max="1" step="0.01" value="1.0"></div>
   </div>
@@ -740,6 +742,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>hold</span><span id="v2-hold-v">0.00</span></div>
       <input type="range" id="v2-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
     </div>
+    <div class="row"><div class="lbl"><span>chords</span><span id="v2-chord-v">0.00</span></div><input type="range" id="v2-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
+    <div class="row"><div class="lbl"><span>chord notes</span><span id="v2-chordSize-v">2</span></div><input type="range" id="v2-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -896,6 +900,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>hold</span><span id="v3-hold-v">0.00</span></div>
       <input type="range" id="v3-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
     </div>
+    <div class="row"><div class="lbl"><span>chords</span><span id="v3-chord-v">0.00</span></div><input type="range" id="v3-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
+    <div class="row"><div class="lbl"><span>chord notes</span><span id="v3-chordSize-v">2</span></div><input type="range" id="v3-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -1719,8 +1725,8 @@ function initAudio() {
   }
 }
 
-function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
-  if (audioIdle()) return playNoteMidi(freq, dur, t, bass, chan, nr);
+function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest, bend) {
+  if (audioIdle()) return playNoteMidi(freq, dur, t, bass, chan, nr, bend);
   const osc = AC.createOscillator();
   const env = AC.createGain();
   const flt = AC.createBiquadFilter();
@@ -1744,10 +1750,10 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest) {
   if (!bass) env.connect(reverbIn);
 
   osc.start(t); osc.stop(t + dur + 0.05);
-  playNoteMidi(freq, dur, t, bass, chan, nr);
+  playNoteMidi(freq, dur, t, bass, chan, nr, bend);
 }
 // The MIDI half of playNote(), also sent when the built-in sound is skipped
-function playNoteMidi(freq, dur, t, bass, chan, nr) {
+function playNoteMidi(freq, dur, t, bass, chan, nr, bend) {
   if (!bass && chan) {
     const mn = freqToMidi(freq);
     if (mn >= 0 && mn <= 127) {
@@ -1755,7 +1761,7 @@ function playNoteMidi(freq, dur, t, bass, chan, nr) {
       const vel = Math.max(1, Math.min(127,
         Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
       ));
-      midiPlay(freq, vel, chan, t, dur);
+      midiPlay(freq, vel, chan, t, dur, bend);
     }
   }
 }
@@ -2177,6 +2183,79 @@ function weightedPick(notes, normRank, tonality, synnefism, driftBias, driftDept
   return notes[n - 1];
 }
 
+// One note on the voice's instrument, built-in sound and MIDI. bend === false sends the
+// MIDI note without pitch bend (chord notes, which share the channel with the melody note)
+function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend) {
+  if (S.wave === 'karplus') {
+    const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+    const kVel = Math.max(1, Math.min(127,
+      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+    ));
+    playKarplus(playFreq, kVel, dur, tFire, nDest,
+      S.karplusDecay ?? 0.98,
+      S.karplusBrightness ?? 0.5,
+      S.karplusPluck ?? 0.5);
+    if (S.midiChan) {
+      const mn = freqToMidi(playFreq);
+      if (mn >= 0 && mn <= 127) midiPlay(playFreq, kVel, S.midiChan, tFire, dur, bend);
+    }
+  } else if (S.wave === 'fm') {
+    const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+    const fVel = Math.max(1, Math.min(127,
+      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+    ));
+    // The modulator is the tonic in the note's own octave: freq * q/p
+    const modFreq = (note.p && note.q) ? playFreq * note.q / note.p : playFreq;
+    playFM(playFreq, modFreq, amp, fVel, dur, tFire, nDest, S.fmDepth ?? 2.5);
+    if (S.midiChan) {
+      const mn = freqToMidi(playFreq);
+      if (mn >= 0 && mn <= 127) midiPlay(playFreq, fVel, S.midiChan, tFire, dur, bend);
+    }
+  } else if (MODAL[S.wave]) {
+    const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
+    const mVel = Math.max(1, Math.min(127,
+      Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
+    ));
+    playModal(S.wave, playFreq, mVel, dur, tFire, nDest);
+    if (S.midiChan) {
+      const mn = freqToMidi(playFreq);
+      if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur, bend);
+    }
+  } else {
+    playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest, bend);
+  }
+}
+
+// Chord notes for a melody note: scale notes of other pitch classes within 16 semitones,
+// taken one at a time by Barlow harmonicity of the real interval to the melody note and to
+// the chord notes already taken. No two chord notes lie closer than a minor third.
+function chordNotes(note, arr, size) {
+  const out = [];
+  if (!note || !note.p || !arr) return out;
+  const harm = (a, b) => {
+    const pcA = a.p / a.q, pcB = b.p / b.q;
+    const oct = Math.round(Math.log2((b.freq / a.freq) / (pcB / pcA)));
+    let num = b.p * a.q, den = b.q * a.p;
+    if (oct > 0) num *= Math.pow(2, oct); else den *= Math.pow(2, -oct);
+    return absHarm(num, den);
+  };
+  const semis = (a, b) => Math.abs(12 * Math.log2(b.freq / a.freq));
+  const samePc = (a, b) => a.p * b.q === a.q * b.p;
+  const cand = arr.filter(n => n.p && !samePc(n, note) && semis(note, n) <= 16);
+  while (out.length < size) {
+    let best = null, bestH = -1;
+    for (const n of cand) {
+      const taken = [note, ...out];
+      if (taken.some(c => samePc(c, n) || semis(c, n) < 2.5)) continue;
+      const h = taken.reduce((sum, c) => sum + harm(c, n), 0);
+      if (h > bestH) { bestH = h; best = n; }
+    }
+    if (!best) break;
+    out.push(best);
+  }
+  return out;
+}
+
 function firePulse(idx, t, S, voiceIdx) {
   S = S || state;
   voiceIdx = voiceIdx !== undefined ? voiceIdx : 0;
@@ -2276,43 +2355,15 @@ function firePulse(idx, t, S, voiceIdx) {
         const k = Math.min(1 + Math.floor(Math.pow(Math.random(), 2) * (1 + hold * 3)), Q - 1 - idx);
         if (k > 0) { dur += k * S.pulseDur; S.holdLeft = k; }
       }
-      if (S.wave === 'karplus') {
-        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
-        const kVel = Math.max(1, Math.min(127,
-          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
-        ));
-        playKarplus(playFreq, kVel, dur, tFire, nDest,
-          S.karplusDecay ?? 0.98,
-          S.karplusBrightness ?? 0.5,
-          S.karplusPluck ?? 0.5);
-        if (S.midiChan) {
-          const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) midiPlay(playFreq, kVel, S.midiChan, tFire, dur);
-        }
-      } else if (S.wave === 'fm') {
-        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
-        const fVel = Math.max(1, Math.min(127,
-          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
-        ));
-        // The modulator is the tonic in the note's own octave: freq * q/p
-        const modFreq = (note.p && note.q) ? playFreq * note.q / note.p : playFreq;
-        playFM(playFreq, modFreq, amp, fVel, dur, tFire, nDest, S.fmDepth ?? 2.5);
-        if (S.midiChan) {
-          const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) midiPlay(playFreq, fVel, S.midiChan, tFire, dur);
-        }
-      } else if (MODAL[S.wave]) {
-        const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
-        const mVel = Math.max(1, Math.min(127,
-          Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
-        ));
-        playModal(S.wave, playFreq, mVel, dur, tFire, nDest);
-        if (S.midiChan) {
-          const mn = freqToMidi(playFreq);
-          if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur);
-        }
-      } else {
-        playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest);
+      soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest);
+      // Chord: on strong pulses the melody note brings its most harmonic neighbours along
+      const chordAmt = S.chord || 0;
+      if (chordAmt > 0 && Math.random() < chordAmt * nr) {
+        chordNotes(note, noteArr, Math.round(S.chordSize || 2)).forEach(cn => {
+          const cf = cn.freq * tonicMult;
+          soundNote(S, cn, cf, amp * 0.6, nr, dur, tFire, nDest, midiCfg.tuning !== 'bend');
+          kbNoteOn(freqToMidi(cf), voiceIdx, tFire, tFire + dur);
+        });
       }
       kbNoteOn(freqToMidi(playFreq), voiceIdx, tFire, tFire + dur);
       if (!document.hidden) vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
@@ -2590,6 +2641,7 @@ const P = {
   synnefism: 0,
   stepwise: 0,
   hold: 0,
+  chord: 0, chordSize: 2,
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
@@ -2624,7 +2676,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2663,6 +2715,7 @@ function rebuildVoiceState(ve) {
   vs.density = vp.density;
   vs.stepwise = vp.stepwise || 0;
   vs.hold = vp.hold || 0;
+  vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
@@ -2710,18 +2763,21 @@ function applyState(snap) {
   Object.assign(P, v1);
   if (v1.stepwise === undefined) P.stepwise = 0;   // presets saved before the slider existed
   if (v1.hold === undefined) P.hold = 0;
+  if (v1.chord === undefined) { P.chord = 0; P.chordSize = 2; }
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
     Object.assign(voiceExts[0].params, snap.v2);
     if (snap.v2.stepwise === undefined) voiceExts[0].params.stepwise = 0;
     if (snap.v2.hold === undefined) voiceExts[0].params.hold = 0;
+    if (snap.v2.chord === undefined) { voiceExts[0].params.chord = 0; voiceExts[0].params.chordSize = 2; }
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
     Object.assign(voiceExts[1].params, snap.v3);
     if (snap.v3.stepwise === undefined) voiceExts[1].params.stepwise = 0;
     if (snap.v3.hold === undefined) voiceExts[1].params.hold = 0;
+    if (snap.v3.chord === undefined) { voiceExts[1].params.chord = 0; voiceExts[1].params.chordSize = 2; }
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -2821,6 +2877,9 @@ function syncUI() {
   if (ts) { ts.value = P.tonicShift||0; const tsv=document.getElementById('tsv'); if(tsv) tsv.textContent=(P.tonicShift||0).toFixed(1); }
   const sy = document.getElementById('synnefism');
   if (sy) { sy.value = P.synnefism||0; const syv=document.getElementById('syv'); if(syv) syv.textContent=(P.synnefism||0).toFixed(2); }
+  const chd = document.getElementById('chord');
+  if (chd) { chd.value = P.chord||0; document.getElementById('chord-v').textContent = (P.chord||0).toFixed(2);
+    document.getElementById('chordSize').value = P.chordSize||2; document.getElementById('chordSize-v').textContent = Math.round(P.chordSize||2); }
   const hld = document.getElementById('hold');
   if (hld) { hld.value = P.hold||0; document.getElementById('hold-v').textContent = (P.hold||0).toFixed(2); }
   const stw = document.getElementById('stepwise');
@@ -2854,6 +2913,8 @@ function syncVoiceUI() {
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-stepwise', vp.stepwise||0); s(pfx+'-stepwise-v', (vp.stepwise||0).toFixed(2));
     g(pfx+'-hold', vp.hold||0);         s(pfx+'-hold-v', (vp.hold||0).toFixed(2));
+    g(pfx+'-chord', vp.chord||0);       s(pfx+'-chord-v', (vp.chord||0).toFixed(2));
+    g(pfx+'-chordSize', vp.chordSize||2); s(pfx+'-chordSize-v', Math.round(vp.chordSize||2));
     g(pfx+'-scale', vp.scale);
     g(pfx+'-tonic', vp.tonic);
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
@@ -3006,6 +3067,8 @@ function applyMorphBetween(a, b, t) {
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
   P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
   P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
+  P.chord = (av1.chord || 0) + ((bv1.chord || 0) - (av1.chord || 0)) * t;
+  P.chordSize = (t > 0.5 ? bv1.chordSize : av1.chordSize) || 2;
   syncUI();
   rebuildState();
   const VOICE_NUMERIC = [
@@ -3023,6 +3086,8 @@ function applyMorphBetween(a, b, t) {
     });
     vp.stepwise = (va.stepwise || 0) + ((vb.stepwise || 0) - (va.stepwise || 0)) * t;
     vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
+    vp.chord = (va.chord || 0) + ((vb.chord || 0) - (va.chord || 0)) * t;
+    vp.chordSize = (t > 0.5 ? vb.chordSize : va.chordSize) || 2;
     if (t > 0.5) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
       if (vb.strat) vp.strat = vb.strat;
@@ -3522,6 +3587,7 @@ function rebuildState() {
   state.echoProbability = P.echoProbability;
   state.stepwise = P.stepwise || 0;
   state.hold = P.hold || 0;
+  state.chord = P.chord || 0; state.chordSize = P.chordSize || 2;
   state.complexity = P.complexity;
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
@@ -4618,6 +4684,14 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.synnefism = +e.target.value;
     document.getElementById('syv').textContent = (+e.target.value).toFixed(2);
   });
+  document.getElementById('chord')?.addEventListener('input', e => {
+    P.chord = +e.target.value; state.chord = P.chord;
+    document.getElementById('chord-v').textContent = P.chord.toFixed(2);
+  });
+  document.getElementById('chordSize')?.addEventListener('input', e => {
+    P.chordSize = Math.round(+e.target.value); state.chordSize = P.chordSize;
+    document.getElementById('chordSize-v').textContent = P.chordSize;
+  });
   document.getElementById('hold')?.addEventListener('input', e => {
     P.hold = +e.target.value; state.hold = P.hold;
     document.getElementById('hold-v').textContent = P.hold.toFixed(2);
@@ -4730,6 +4804,14 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.tonality = +e.target.value;
     ve.state.tonality = ve.params.tonality;
     document.getElementById(pfx+'tv').textContent = ve.params.tonality.toFixed(2);
+  });
+  document.getElementById(pfx+'-chord').addEventListener('input', e => {
+    ve.params.chord = +e.target.value; ve.state.chord = ve.params.chord;
+    document.getElementById(pfx+'-chord-v').textContent = ve.params.chord.toFixed(2);
+  });
+  document.getElementById(pfx+'-chordSize').addEventListener('input', e => {
+    ve.params.chordSize = Math.round(+e.target.value); ve.state.chordSize = ve.params.chordSize;
+    document.getElementById(pfx+'-chordSize-v').textContent = ve.params.chordSize;
   });
   document.getElementById(pfx+'-hold').addEventListener('input', e => {
     ve.params.hold = +e.target.value;
