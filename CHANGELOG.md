@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Strum: a slider in each voice under chord type (`P.strum` / `params.strum`,
+  0–1). The notes of a chord, the melody note included, are struck one after
+  another: gap = strum × 80 ms, never more than 0.8 × pulseDur / chord notes,
+  so the strum fits inside one pulse. Lowest note first when nr ≥ 0.5, highest
+  first on weaker pulses. 0 = all together, as before. The gaps go out over
+  MIDI too. Stored in presets and sessions, morphs, LFO / MIDI learn menu;
+  older presets load it as 0.
 - Chords, type: a "chord type" list in each voice, open | triad
   (`P.chordType` / `params.chordType`, default open = as before).
   `triadNotes(note, arr, size)` stacks thirds in the scale on the melody note
