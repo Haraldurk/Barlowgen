@@ -279,3 +279,11 @@ burst above 6 kHz at a tenth of a note's level. The timing test passed; on an
 iPad the drum and shaker could not be heard. Rule: give every low sound some
 energy above 150 Hz (an octave partial or a click), and compare each new
 sound's measured peak with a melody note before shipping it.
+
+**A preset saved before a parameter existed does not reset it.**
+`applyState()` copies the preset over `P` with `Object.assign`, so a key the
+preset lacks keeps whatever value is live. Loading an old preset with stepwise
+at 0.8 would have kept 0.8, and the same preset would sound different each time.
+Rule: when a new parameter changes the sound, give it its default in
+`applyState()` when the preset has no such key, and treat a missing key as the
+default in `applyMorphBetween()`.
