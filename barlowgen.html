@@ -631,6 +631,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triad">triad (thirds)</option>
       </select>
     </div>
+    <div class="row"><div class="lbl"><span>strum</span><span id="strum-v">0.00</span></div><input type="range" id="strum" data-param="strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
     <div class="row"><div class="lbl"><span>rotation</span><span id="rv">0.00</span></div><input type="range" id="rotation" data-param="rotation" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="complexity-v">1.00</span></div><input type="range" id="complexity" data-param="complexity" min="0" max="1" step="0.01" value="1.0"></div>
   </div>
@@ -758,6 +759,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triad">triad (thirds)</option>
       </select>
     </div>
+    <div class="row"><div class="lbl"><span>strum</span><span id="v2-strum-v">0.00</span></div><input type="range" id="v2-strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -923,6 +925,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="triad">triad (thirds)</option>
       </select>
     </div>
+    <div class="row"><div class="lbl"><span>strum</span><span id="v3-strum-v">0.00</span></div><input type="range" id="v3-strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -2415,20 +2418,24 @@ function firePulse(idx, t, S, voiceIdx) {
         const k = Math.min(1 + Math.floor(Math.pow(Math.random(), 2) * (1 + hold * 3)), Q - 1 - idx);
         if (k > 0) { dur += k * S.pulseDur; S.holdLeft = k; }
       }
-      soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest);
       // Chord: on strong pulses the melody note brings its most harmonic neighbours along
       const chordAmt = S.chord || 0;
-      if (chordAmt > 0 && Math.random() < chordAmt * nr) {
-        const cns = chordNotes(note, noteArr, Math.round(S.chordSize || 2), S.chordType);
-        // The more notes, the quieter each, so a chord stays near the level of a single note
-        const cLevel = 0.55 / Math.sqrt(cns.length || 1);
-        cns.forEach(cn => {
-          const cf = cn.freq * tonicMult;
-          soundNote(S, cn, cf, amp, nr, dur, tFire, nDest, midiCfg.tuning !== 'bend', cLevel);
-          kbNoteOn(freqToMidi(cf), voiceIdx, tFire, tFire + dur);
-        });
-      }
-      kbNoteOn(freqToMidi(playFreq), voiceIdx, tFire, tFire + dur);
+      const cns = (chordAmt > 0 && Math.random() < chordAmt * nr)
+        ? chordNotes(note, noteArr, Math.round(S.chordSize || 2), S.chordType) : [];
+      // The more notes, the quieter each, so a chord stays near the level of a single note
+      const cLevel = 0.55 / Math.sqrt(cns.length || 1);
+      // Strum: the notes are struck one after another like a hand passing over strings,
+      // lowest first on strong pulses and highest first on weak ones. 0 = all together.
+      // Up to 80 ms between notes, and the whole strum fits inside one pulse
+      const strike = [{ n: note, f: playFreq, own: true }].concat(cns.map(cn => ({ n: cn, f: cn.freq * tonicMult })));
+      const gap = cns.length ? Math.min((S.strum || 0) * 0.08, S.pulseDur * 0.8 / cns.length) : 0;
+      if (gap > 0) strike.sort((x, y) => nr >= 0.5 ? x.f - y.f : y.f - x.f);
+      strike.forEach((x, i) => {
+        const ts = tFire + i * gap;
+        if (x.own) soundNote(S, x.n, x.f, amp, nr, dur, ts, nDest);
+        else soundNote(S, x.n, x.f, amp, nr, dur, ts, nDest, midiCfg.tuning !== 'bend', cLevel);
+        kbNoteOn(freqToMidi(x.f), voiceIdx, ts, ts + dur);
+      });
       if (!document.hidden) vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
       if (voiceIdx === 0) { lastFireTime = tFire; lastFireNH = note.nh || 0.5; }
     } else { S.lastWasRest = true; }
@@ -2704,7 +2711,7 @@ const P = {
   synnefism: 0,
   stepwise: 0,
   hold: 0,
-  chord: 0, chordSize: 2, chordType: 'open',
+  chord: 0, chordSize: 2, chordType: 'open', strum: 0,
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
@@ -2739,7 +2746,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open',
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2778,7 +2785,7 @@ function rebuildVoiceState(ve) {
   vs.density = vp.density;
   vs.stepwise = vp.stepwise || 0;
   vs.hold = vp.hold || 0;
-  vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2; vs.chordType = vp.chordType || 'open';
+  vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2; vs.chordType = vp.chordType || 'open'; vs.strum = vp.strum || 0;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
@@ -2880,6 +2887,7 @@ function applyState(snap) {
   if (v1.hold === undefined) P.hold = 0;
   if (v1.chord === undefined) { P.chord = 0; P.chordSize = 2; }
   if (v1.chordType === undefined) P.chordType = 'open';
+  if (v1.strum === undefined) P.strum = 0;
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
@@ -2888,6 +2896,7 @@ function applyState(snap) {
     if (snap.v2.hold === undefined) voiceExts[0].params.hold = 0;
     if (snap.v2.chord === undefined) { voiceExts[0].params.chord = 0; voiceExts[0].params.chordSize = 2; }
     if (snap.v2.chordType === undefined) voiceExts[0].params.chordType = 'open';
+    if (snap.v2.strum === undefined) voiceExts[0].params.strum = 0;
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
@@ -2896,6 +2905,7 @@ function applyState(snap) {
     if (snap.v3.hold === undefined) voiceExts[1].params.hold = 0;
     if (snap.v3.chord === undefined) { voiceExts[1].params.chord = 0; voiceExts[1].params.chordSize = 2; }
     if (snap.v3.chordType === undefined) voiceExts[1].params.chordType = 'open';
+    if (snap.v3.strum === undefined) voiceExts[1].params.strum = 0;
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -2999,7 +3009,8 @@ function syncUI() {
   const chd = document.getElementById('chord');
   if (chd) { chd.value = P.chord||0; document.getElementById('chord-v').textContent = (P.chord||0).toFixed(2);
     document.getElementById('chordSize').value = P.chordSize||2; document.getElementById('chordSize-v').textContent = Math.round(P.chordSize||2);
-    document.getElementById('chordType').value = P.chordType || 'open'; }
+    document.getElementById('chordType').value = P.chordType || 'open';
+    document.getElementById('strum').value = P.strum||0; document.getElementById('strum-v').textContent = (P.strum||0).toFixed(2); }
   const hld = document.getElementById('hold');
   if (hld) { hld.value = P.hold||0; document.getElementById('hold-v').textContent = (P.hold||0).toFixed(2); }
   const stw = document.getElementById('stepwise');
@@ -3036,6 +3047,7 @@ function syncVoiceUI() {
     g(pfx+'-chord', vp.chord||0);       s(pfx+'-chord-v', (vp.chord||0).toFixed(2));
     g(pfx+'-chordSize', vp.chordSize||2); s(pfx+'-chordSize-v', Math.round(vp.chordSize||2));
     g(pfx+'-chordType', vp.chordType || 'open');
+    g(pfx+'-strum', vp.strum||0);       s(pfx+'-strum-v', (vp.strum||0).toFixed(2));
     g(pfx+'-scale', vp.scale);
     g(pfx+'-tonic', vp.tonic);
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
@@ -3190,6 +3202,7 @@ function applyMorphBetween(a, b, t) {
   P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
   P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
   P.chord = (av1.chord || 0) + ((bv1.chord || 0) - (av1.chord || 0)) * t;
+  P.strum = (av1.strum || 0) + ((bv1.strum || 0) - (av1.strum || 0)) * t;
   P.chordSize = (t > 0.5 ? bv1.chordSize : av1.chordSize) || 2;
   P.chordType = (t > 0.5 ? bv1.chordType : av1.chordType) || 'open';
   syncUI();
@@ -3210,6 +3223,7 @@ function applyMorphBetween(a, b, t) {
     vp.stepwise = (va.stepwise || 0) + ((vb.stepwise || 0) - (va.stepwise || 0)) * t;
     vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
     vp.chord = (va.chord || 0) + ((vb.chord || 0) - (va.chord || 0)) * t;
+    vp.strum = (va.strum || 0) + ((vb.strum || 0) - (va.strum || 0)) * t;
     vp.chordSize = (t > 0.5 ? vb.chordSize : va.chordSize) || 2;
     vp.chordType = (t > 0.5 ? vb.chordType : va.chordType) || 'open';
     if (t > 0.5) {
@@ -3717,7 +3731,7 @@ function rebuildState() {
   state.echoProbability = P.echoProbability;
   state.stepwise = P.stepwise || 0;
   state.hold = P.hold || 0;
-  state.chord = P.chord || 0; state.chordSize = P.chordSize || 2; state.chordType = P.chordType || 'open';
+  state.chord = P.chord || 0; state.chordSize = P.chordSize || 2; state.chordType = P.chordType || 'open'; state.strum = P.strum || 0;
   state.complexity = P.complexity;
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
@@ -4823,6 +4837,10 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     document.getElementById('chordSize-v').textContent = P.chordSize;
   });
   document.getElementById('chordType')?.addEventListener('change', e => { P.chordType = e.target.value; state.chordType = P.chordType; });
+  document.getElementById('strum')?.addEventListener('input', e => {
+    P.strum = +e.target.value; state.strum = P.strum;
+    document.getElementById('strum-v').textContent = P.strum.toFixed(2);
+  });
   document.getElementById('hold')?.addEventListener('input', e => {
     P.hold = +e.target.value; state.hold = P.hold;
     document.getElementById('hold-v').textContent = P.hold.toFixed(2);
@@ -4945,6 +4963,10 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     document.getElementById(pfx+'-chordSize-v').textContent = ve.params.chordSize;
   });
   document.getElementById(pfx+'-chordType').addEventListener('change', e => { ve.params.chordType = e.target.value; ve.state.chordType = ve.params.chordType; });
+  document.getElementById(pfx+'-strum').addEventListener('input', e => {
+    ve.params.strum = +e.target.value; ve.state.strum = ve.params.strum;
+    document.getElementById(pfx+'-strum-v').textContent = ve.params.strum.toFixed(2);
+  });
   document.getElementById(pfx+'-hold').addEventListener('input', e => {
     ve.params.hold = +e.target.value;
     ve.state.hold = ve.params.hold;
