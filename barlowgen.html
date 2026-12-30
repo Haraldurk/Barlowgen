@@ -2037,7 +2037,7 @@ function playModal(kind, freq, velocity, duration, t, dest) {
 // SCHEDULER
 // ═══════════════════════════════════════════════════════════
 
-let pTime = 0, pIdx = 0, schedTick = null, playing = false;
+let pTime = 0, pIdx = 0, cycleN = 0, schedTick = null, playing = false;
 
 // Piano keyboard overlay
 const kbActive = []; // { midi, voice, startAC, endAC }
@@ -2334,7 +2334,7 @@ function scheduler() {
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
     pTime += state.pulseDur;
-    if (pIdx === 0) evolveTick();
+    if (pIdx === 0) { cycleN++; evolveTick(); }
   }
   tanpuraTick();
   if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
@@ -2447,7 +2447,7 @@ function startEngine() {
   rebuildState();
   for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
-  pTime = clockNow() + 0.06; pIdx = 0;
+  pTime = clockNow() + 0.06; pIdx = 0; cycleN = 0;
   perc.pTime = null;
   for (const ve of voiceExts) { ve.pTime = clockNow() + 0.06; ve.pIdx = 0; }
   scheduler();
@@ -3547,9 +3547,16 @@ function tickModulators(dt) {
     const pName = lfoKeys[i];
     if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
-    const ph = lfo.phase + dt * lfoHz(lfo.rate);
-    if (ph >= 1) lfo.sh = Math.random();   // sample and hold: a new value each cycle
-    lfo.phase = ph % 1;
+    if (lfo.sync && playing) {   // locked to voice 1: one LFO cycle = lfo.sync loops
+      const ph = (lfoCyclePos() / lfo.sync) % 1;
+      if (ph < lfo.phase) lfo.sh = Math.random();
+      lfo.phase = ph;
+    } else {
+      const hz = lfo.sync ? 1 / (lfo.sync * (state.indis.length || 1) * state.pulseDur) : lfoHz(lfo.rate);
+      const ph = lfo.phase + dt * hz;
+      if (ph >= 1) lfo.sh = Math.random();   // sample and hold: a new value each cycle
+      lfo.phase = ph % 1;
+    }
     // The LFO drives the parameter itself, through the slider, so the slider
     // moves and every parameter responds (after ImWeb). 20 times a second is
     // enough; the slider's own handler rebuilds the state.
@@ -3570,6 +3577,12 @@ function tickModulators(dt) {
     lfo.last = P[pName];
   }
 }
+// Where voice 1 is, in loops since play started: whole loops + the part of this one.
+// pIdx is the next pulse to fire, at pTime, so the position now lies before it.
+function lfoCyclePos() {
+  const Q = state.indis.length || 1;
+  return Math.max(0, cycleN + (pIdx - (pTime - clockNow()) / state.pulseDur) / Q);
+}
 // LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
 function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
 // Shapes return 0–1 for a phase 0–1. Sine and triangle start in the middle, rising.
@@ -3584,8 +3597,12 @@ function lfoShape(shape, t, sh) {
   }
 }
 function lfoRateText() {
-  const hz = lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
+  const sync = parseFloat(document.getElementById('ctx-lfo-sync').value) || 0;
+  const hz = sync ? 1 / (sync * (state.indis.length || 1) * state.pulseDur)
+                  : lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
   document.getElementById('ctx-lfo-rate-v').textContent = hz >= 1 ? hz.toFixed(1) + ' Hz' : (1 / hz).toFixed(1) + ' s';
+  const rate = document.getElementById('ctx-lfo-rate');   // the tempo sets the rate while synced
+  rate.disabled = !!sync; rate.style.opacity = sync ? 0.3 : 1;
   ['min', 'max'].forEach(k => {
     const el = document.getElementById('ctx-lfo-' + k), step = parseFloat(el.step) || 0.01;
     document.getElementById('ctx-lfo-' + k + '-v').textContent =
@@ -4943,6 +4960,7 @@ function showCtxMenu(e, paramName, tip) {
     document.getElementById('ctx-lfo-rate').value  = lfo.rate;
     document.getElementById('ctx-lfo-shape').value = lfo.shape;
   }
+  document.getElementById('ctx-lfo-sync').value = String(lfo ? lfo.sync || 0 : 0);
   // Min and Max take the slider's own range; a new LFO starts as half of it, around the value
   const src = document.querySelector('input[data-param="' + paramName + '"]');
   if (src) {
@@ -5051,7 +5069,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // LFO apply
   const loEl = document.getElementById('ctx-lfo-ok');
-  ['ctx-lfo-rate', 'ctx-lfo-min', 'ctx-lfo-max'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
+  ['ctx-lfo-rate', 'ctx-lfo-min', 'ctx-lfo-max', 'ctx-lfo-sync'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
   if (loEl) loEl.addEventListener('click', () => {
     if (!ctxParam) return;
     const old = lfoSlots[ctxParam];
@@ -5060,6 +5078,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
       shape: document.getElementById('ctx-lfo-shape').value,
+      sync:  parseFloat(document.getElementById('ctx-lfo-sync').value) || 0,   // loops per LFO cycle, 0 = free
       lo:    Math.min(lfoA, lfoB),
       hi:    Math.max(lfoA, lfoB),
       phase: old ? old.phase : 0,
@@ -5226,6 +5245,13 @@ document.querySelectorAll('[data-tip]').forEach(el => {
     </div>
     <div style="margin:4px 0 2px;font-size:10px;color:#888">Max <span id="ctx-lfo-max-v" style="float:right"></span>
       <input type="range" id="ctx-lfo-max" min="0" max="1" step="0.01" value="0.75" style="width:100%;margin-top:2px">
+    </div>
+    <div style="margin:6px 0 2px;font-size:10px;color:#888">Sync to the loop
+      <select id="ctx-lfo-sync" style="width:100%;margin-top:2px">
+        <option value="0">Free (Rate)</option><option value="0.25">1/4 loop</option><option value="0.5">1/2 loop</option>
+        <option value="1">1 loop</option><option value="2">2 loops</option><option value="4">4 loops</option>
+        <option value="8">8 loops</option><option value="16">16 loops</option>
+      </select>
     </div>
     <div style="margin:6px 0 2px;font-size:10px;color:#888">Shape
       <select id="ctx-lfo-shape" style="width:100%;margin-top:2px">

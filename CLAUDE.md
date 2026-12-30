@@ -29,7 +29,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
 - Slider LFO: lfoSlots[param] = { rate, shape, lo, hi, phase, sh, base, last }, stepped in
   tickModulators(); sweeps lo–hi (slider units) with lfoShape(), sets the slider's value and
-  dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to
+  dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to. lfo.sync =
+  loops per LFO cycle (0 = free): phase = lfoCyclePos() / sync, from cycleN (voice 1 loops since
+  play), pIdx and pTime
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers

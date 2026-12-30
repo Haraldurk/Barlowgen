@@ -112,7 +112,7 @@ Connect a MIDI interface before opening the page. Select your output device in t
 On a touch screen, long-press a slider's name instead of right-clicking.
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
-**LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle), Min and Max (the range it sweeps, in the slider's own units) and shape (sine, triangle, sawtooth, ramp down, square, sample + hold). The LFO moves the slider itself; moving the slider by hand shifts the range. Clear returns the slider to the value it had.
+**LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle), Min and Max (the range it sweeps, in the slider's own units) and shape (sine, triangle, sawtooth, ramp down, square, sample + hold). Sync locks it to the primary voice's loop instead of Rate: one LFO cycle per 1/4 to 16 loops, starting on the downbeat. The LFO moves the slider itself; moving the slider by hand shifts the range. Clear returns the slider to the value it had.
 
 ---
 
