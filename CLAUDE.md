@@ -39,7 +39,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   play), pIdx and pTime; on bpm it free-runs at lfoSyncSecs(sync, mid tempo) to avoid feedback.
   shape 'seq' = step sequencer: lfo.steps[16] (0–1), lfo.count, lfo.glide, lfo.chance (a
   missed step holds lfo.cur), one pass per LFO
-  cycle; edited on #ctx-seq-cv through seqDraft (seqLoad / seqLive / seqDraw)
+  cycle; edited on #ctx-seq-cv through seqDraft (seqLoad / seqLive / seqDraw). seqDraft.sel =
+  the step last touched, shown as #ctx-seq-sel with its value in slider units (#ctx-seq-val,
+  typed values set the step; seqRange() = Min/Max fields)
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - Score lanes: SC_LANES (name, label, min, max, decimals) → one canvas per parameter in
   #sc-lanes (initScoreLanes, drawn by scoreLanesTick() from frame(), redraws when scLaneKey
@@ -99,7 +101,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
 - Right panel 280px: tab strip (MASTER · VOICE 1 · VOICE 2 · VOICE 3); .vtab[data-voice]
-  shows .voice-panel[data-vpanel] with the same value: m, 0, 1, 2. VOICE 1 is open at load
+  shows .voice-panel[data-vpanel] with the same value: m, 0, 1, 2. MASTER is open at load
   Tab m: GLOBAL (tempo, master volume, evolve, stereo width) · PERCUSSION · DRONE · ECHO
   Tab 0: RHYTHM · HARMONY · TIMBRE (voice 1, the primary voice: P)
   Tab 1: VOICE 2 controls
