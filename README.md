@@ -45,7 +45,7 @@ Barlowgen runs up to three simultaneous voices, each with its own stratification
 - **VOICE 2** — independent stratification and harmonic field, MIDI-routable
 - **VOICE 3** — independent stratification and harmonic field, MIDI-routable
 
-The panel has four tabs. **MASTER** holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **VOICE 1**, **VOICE 2** and **VOICE 3** hold each voice's own rhythm, harmony and timbre. MASTER is the tab open at start.
+The panel has four tabs. **MASTER** holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **VOICE 1**, **VOICE 2** and **VOICE 3** hold each voice's own rhythm, harmony and timbre. MASTER is the tab open at start. The lock on the MASTER tab (and beside every scale and tonic field) gives all three voices the same scale and tonic.
 
 Each voice is visualized as a concentric ring on the canvas. Particles spawn at pulse positions and carry the harmonicity color of the note fired — amber for inharmonic intervals, blue-violet for consonant ones.
 

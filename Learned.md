@@ -219,6 +219,13 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**A rule enforced only in event handlers is broken by every other path.**
+The scale lock copied voice 1's scale to the others inside the dropdowns'
+`change` handlers. Randomizers, presets and morphs set `params.scale` directly,
+so one press of ⚄ gave three different scales with the padlock still closed.
+Rule: enforce an invariant where state is rebuilt (`rebuildVoiceState`,
+`rebuildState`), not where one control is handled.
+
 **A top-level `const` cannot be used by code that runs above it.**
 `initScoreLanes()` was called a few hundred lines above `const SC_LANES`. Function
 declarations are hoisted, `const` is not: the call threw "Cannot access before
