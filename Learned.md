@@ -219,6 +219,12 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**After resolving a merge, search every file for markers before committing.**
+A merge reported conflicts in two files; only one was seen (the output was cut
+to its last lines) and `git add -A` committed `README.md` with `<<<<<<<` and
+`>>>>>>>` in it, into main. Rule: after any merge with conflicts run
+`git diff --check` or grep all files for `^<<<<<<<` before `git add`.
+
 **Every `<canvas>` is `position: fixed` unless it says otherwise.**
 The page's first rule is `canvas { position: fixed; top: 0; left: 0 }`, for the
 full-screen drawing. A new canvas inside a panel or menu therefore jumps to the
