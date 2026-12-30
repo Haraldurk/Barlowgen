@@ -80,6 +80,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 | **Stratification** | Metric structure as space-separated prime factors. `2 3 2` = 12 pulses felt as two groups of three pairs. |
 | **Metricity** | How strongly indispensability gates note probability. 0 = all pulses equally likely; 1 = only high-rank pulses fire. |
 | **Tonality** | How strongly harmonicity weights pitch selection. 0 = uniform; 1 = maximally tonal. |
+| **Hold** | Chance that a note is held over the following 1–4 pulses instead of a new note being struck, which mixes long notes among the short ones. Not part of Barlow's system. One per voice. |
 | **Stepwise** | How much the melody moves by step. 0 = each note is chosen without regard to the last one; towards 1 the next note is drawn to the neighbours of the last and leaps become rare. Not part of Barlow's system. One per voice. |
 | **Density** | Fraction of scheduled pulses that actually sound. |
 | **Velocity depth** | 0 = flat dynamics; 1 = full Barlowian dynamics (strong beats loud, weak beats soft). |
