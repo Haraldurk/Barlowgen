@@ -3547,12 +3547,15 @@ function tickModulators(dt) {
     const pName = lfoKeys[i];
     if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
-    if (lfo.sync && playing) {   // locked to voice 1: one LFO cycle = lfo.sync loops
+    if (lfo.sync && playing && pName !== 'bpm') {   // locked to voice 1: one LFO cycle = lfo.sync loops
       const ph = (lfoCyclePos() / lfo.sync) % 1;
       if (ph < lfo.phase) lfo.sh = Math.random();
       lfo.phase = ph;
     } else {
-      const hz = lfo.sync ? 1 / (lfo.sync * (state.indis.length || 1) * state.pulseDur) : lfoHz(lfo.rate);
+      // An LFO on the tempo cannot be clocked by the loop: the loop's speed is the tempo it
+      // is changing, so it would crawl at the slow end and rush past the fast end. It runs
+      // on the wall clock instead, at the loop length of the tempo in the middle of its range.
+      const hz = lfo.sync ? 1 / lfoSyncSecs(lfo.sync, pName === 'bpm' ? (lfo.lo + lfo.hi) / 2 : 0) : lfoHz(lfo.rate);
       const ph = lfo.phase + dt * hz;
       if (ph >= 1) lfo.sh = Math.random();   // sample and hold: a new value each cycle
       lfo.phase = ph % 1;
@@ -3583,6 +3586,10 @@ function lfoCyclePos() {
   const Q = state.indis.length || 1;
   return Math.max(0, cycleN + (pIdx - (pTime - clockNow()) / state.pulseDur) / Q);
 }
+// Seconds for `loops` loops of voice 1, at the current tempo or at `bpm` if given
+function lfoSyncSecs(loops, bpm) {
+  return loops * (state.indis.length || 1) * state.pulseDur * (bpm ? P.bpm / bpm : 1);
+}
 // LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
 function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
 // Shapes return 0–1 for a phase 0–1. Sine and triangle start in the middle, rising.
@@ -3598,8 +3605,9 @@ function lfoShape(shape, t, sh) {
 }
 function lfoRateText() {
   const sync = parseFloat(document.getElementById('ctx-lfo-sync').value) || 0;
-  const hz = sync ? 1 / (sync * (state.indis.length || 1) * state.pulseDur)
-                  : lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
+  const mid = ctxParam === 'bpm'
+    ? (parseFloat(document.getElementById('ctx-lfo-min').value) + parseFloat(document.getElementById('ctx-lfo-max').value)) / 2 : 0;
+  const hz = sync ? 1 / lfoSyncSecs(sync, mid) : lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
   document.getElementById('ctx-lfo-rate-v').textContent = hz >= 1 ? hz.toFixed(1) + ' Hz' : (1 / hz).toFixed(1) + ' s';
   const rate = document.getElementById('ctx-lfo-rate');   // the tempo sets the rate while synced
   rate.disabled = !!sync; rate.style.opacity = sync ? 0.3 : 1;

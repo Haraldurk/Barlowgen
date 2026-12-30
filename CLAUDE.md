@@ -31,7 +31,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   tickModulators(); sweeps lo–hi (slider units) with lfoShape(), sets the slider's value and
   dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to. lfo.sync =
   loops per LFO cycle (0 = free): phase = lfoCyclePos() / sync, from cycleN (voice 1 loops since
-  play), pIdx and pTime
+  play), pIdx and pTime; on bpm it free-runs at lfoSyncSecs(sync, mid tempo) to avoid feedback
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
