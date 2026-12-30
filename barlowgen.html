@@ -693,6 +693,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row"><div class="lbl"><span>swing</span><span id="swing-v">0.00</span></div><input type="range" id="swing" data-param="swing" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>rest cluster</span><span id="restCluster-v">0.00</span></div><input type="range" id="restCluster" data-param="restCluster" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>echo prob</span><span id="echoProbability-v">0.00</span></div><input type="range" id="echoProbability" data-param="echoProbability" min="0" max="1" step="0.01" value="0"></div>
+    <div class="row"><div class="lbl"><span>hold</span><span id="hold-v">0.00</span></div><input type="range" id="hold" data-param="hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = every note lasts about one pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again."></div>
     <div style="text-align:right;margin:6px 0 4px"><span class="sec-rand inline" data-sec="drift" title="randomize drift">⚄ drift</span></div>
     <div class="row"><div class="lbl"><span>drift rate</span><span id="driftRate-v">0.00</span></div><input type="range" id="driftRate" data-param="driftRate" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>drift depth</span><span id="driftDepth-v">0.50</span></div><input type="range" id="driftDepth" data-param="driftDepth" min="0" max="1" step="0.01" value="0.5"></div>
@@ -734,6 +735,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>stepwise</span><span id="v2-stepwise-v">0.00</span></div>
       <input type="range" id="v2-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>hold</span><span id="v2-hold-v">0.00</span></div>
+      <input type="range" id="v2-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = every note lasts about one pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
     </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
@@ -886,6 +891,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>stepwise</span><span id="v3-stepwise-v">0.00</span></div>
       <input type="range" id="v3-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>hold</span><span id="v3-hold-v">0.00</span></div>
+      <input type="range" id="v3-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = every note lasts about one pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
     </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
@@ -2200,7 +2209,10 @@ function firePulse(idx, t, S, voiceIdx) {
   const dens = (S.lastWasRest && rc > 0) ? baseDens * (1 - rc) : baseDens;
   const prob = S.metricity < 0.001 ? dens : Math.max(0, dens * Math.pow(1 - S.metricity * (1 - nr), 1.5));
 
-  if (Math.random() < prob) {
+  // Hold: a note struck earlier is still sounding over this pulse — no new note, and not a rest
+  const held = S.holdLeft > 0;
+  if (held) S.holdLeft--;
+  if (!held && Math.random() < prob) {
     const noteArr = S.notes.directional
       ? (S.direction >= 0 ? S.notes.aroha : S.notes.avaroha)
       : (S.notes.aroha || S.notes);
@@ -2256,7 +2268,14 @@ function firePulse(idx, t, S, voiceIdx) {
         ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
       const tFire = t + jOff + swingOffset;
       // Barlow duration: minimum 1.5 + nr * 1.0 scaling
-      const dur = S.pulseDur * gate * (1.4 + 1.2 * nr);
+      let dur = S.pulseDur * gate * (1.4 + 1.2 * nr);
+      // Hold: with probability S.hold the note lasts 1–4 more pulses (short holds are
+      // likelier) and those pulses strike nothing. A hold never crosses the loop's first pulse
+      const hold = S.hold || 0;
+      if (hold > 0 && Math.random() < hold) {
+        const k = Math.min(1 + Math.floor(Math.pow(Math.random(), 2) * (1 + hold * 3)), Q - 1 - idx);
+        if (k > 0) { dur += k * S.pulseDur; S.holdLeft = k; }
+      }
       if (S.wave === 'karplus') {
         const vd = S.velocityDepth !== undefined ? S.velocityDepth : (P.velocityDepth || 0.7);
         const kVel = Math.max(1, Math.min(127,
@@ -2299,7 +2318,7 @@ function firePulse(idx, t, S, voiceIdx) {
       if (!document.hidden) vQueue.push({ idx, t: tFire, nh: note.nh, nr, bass: false, vi: voiceIdx });
       if (voiceIdx === 0) { lastFireTime = tFire; lastFireNH = note.nh || 0.5; }
     } else { S.lastWasRest = true; }
-  } else { S.lastWasRest = true; }
+  } else if (!held) { S.lastWasRest = true; }
 
   // Bass on strong pulses (coupled to harmonic field)
   if (nr > 0.68 && P.bassVel > 0 && Math.random() < 0.78) {
@@ -2570,6 +2589,7 @@ const P = {
   rotation: 0,
   synnefism: 0,
   stepwise: 0,
+  hold: 0,
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
@@ -2604,7 +2624,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2642,6 +2662,7 @@ function rebuildVoiceState(ve) {
   vs.tonality = vp.tonality;
   vs.density = vp.density;
   vs.stepwise = vp.stepwise || 0;
+  vs.hold = vp.hold || 0;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
@@ -2688,16 +2709,19 @@ function applyState(snap) {
   const v1 = snap.v1 || snap;
   Object.assign(P, v1);
   if (v1.stepwise === undefined) P.stepwise = 0;   // presets saved before the slider existed
+  if (v1.hold === undefined) P.hold = 0;
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
     Object.assign(voiceExts[0].params, snap.v2);
     if (snap.v2.stepwise === undefined) voiceExts[0].params.stepwise = 0;
+    if (snap.v2.hold === undefined) voiceExts[0].params.hold = 0;
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
     Object.assign(voiceExts[1].params, snap.v3);
     if (snap.v3.stepwise === undefined) voiceExts[1].params.stepwise = 0;
+    if (snap.v3.hold === undefined) voiceExts[1].params.hold = 0;
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -2797,6 +2821,8 @@ function syncUI() {
   if (ts) { ts.value = P.tonicShift||0; const tsv=document.getElementById('tsv'); if(tsv) tsv.textContent=(P.tonicShift||0).toFixed(1); }
   const sy = document.getElementById('synnefism');
   if (sy) { sy.value = P.synnefism||0; const syv=document.getElementById('syv'); if(syv) syv.textContent=(P.synnefism||0).toFixed(2); }
+  const hld = document.getElementById('hold');
+  if (hld) { hld.value = P.hold||0; document.getElementById('hold-v').textContent = (P.hold||0).toFixed(2); }
   const stw = document.getElementById('stepwise');
   if (stw) { stw.value = P.stepwise||0; document.getElementById('stepwise-v').textContent = (P.stepwise||0).toFixed(2); }
   const ro = document.getElementById('rotation');
@@ -2827,6 +2853,7 @@ function syncVoiceUI() {
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-stepwise', vp.stepwise||0); s(pfx+'-stepwise-v', (vp.stepwise||0).toFixed(2));
+    g(pfx+'-hold', vp.hold||0);         s(pfx+'-hold-v', (vp.hold||0).toFixed(2));
     g(pfx+'-scale', vp.scale);
     g(pfx+'-tonic', vp.tonic);
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
@@ -2978,6 +3005,7 @@ function applyMorphBetween(a, b, t) {
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
   P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
+  P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
   syncUI();
   rebuildState();
   const VOICE_NUMERIC = [
@@ -2994,6 +3022,7 @@ function applyMorphBetween(a, b, t) {
       if (k in va && k in vb) vp[k] = va[k] + (vb[k] - va[k]) * t;
     });
     vp.stepwise = (va.stepwise || 0) + ((vb.stepwise || 0) - (va.stepwise || 0)) * t;
+    vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
     if (t > 0.5) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
       if (vb.strat) vp.strat = vb.strat;
@@ -3492,6 +3521,7 @@ function rebuildState() {
   state.restCluster = P.restCluster;
   state.echoProbability = P.echoProbability;
   state.stepwise = P.stepwise || 0;
+  state.hold = P.hold || 0;
   state.complexity = P.complexity;
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
@@ -4588,6 +4618,10 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.synnefism = +e.target.value;
     document.getElementById('syv').textContent = (+e.target.value).toFixed(2);
   });
+  document.getElementById('hold')?.addEventListener('input', e => {
+    P.hold = +e.target.value; state.hold = P.hold;
+    document.getElementById('hold-v').textContent = P.hold.toFixed(2);
+  });
   document.getElementById('stepwise')?.addEventListener('input', e => {
     P.stepwise = +e.target.value; state.stepwise = P.stepwise;
     document.getElementById('stepwise-v').textContent = P.stepwise.toFixed(2);
@@ -4696,6 +4730,11 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.tonality = +e.target.value;
     ve.state.tonality = ve.params.tonality;
     document.getElementById(pfx+'tv').textContent = ve.params.tonality.toFixed(2);
+  });
+  document.getElementById(pfx+'-hold').addEventListener('input', e => {
+    ve.params.hold = +e.target.value;
+    ve.state.hold = ve.params.hold;
+    document.getElementById(pfx+'-hold-v').textContent = ve.params.hold.toFixed(2);
   });
   document.getElementById(pfx+'-stepwise').addEventListener('input', e => {
     ve.params.stepwise = +e.target.value;
