@@ -54,6 +54,12 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
     problems.push('keyboard overlay is misplaced or covered: ' + JSON.stringify(kb));
   }
   await page.click('#kb-toggle');                // ...and off again
+  for (const v of ['m', '1', '2', '0']) {         // every tab shows exactly its own panel
+    await page.click('.vtab[data-voice="' + v + '"]');
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.voice-panel')]
+      .filter(e => e.style.display !== 'none').map(e => e.dataset.vpanel).join(','));
+    if (shown !== v) problems.push('tab ' + v + ' shows panel(s): ' + shown);
+  }
   await page.click('#play-btn');                 // stop
   await page.waitForTimeout(300);
 

@@ -93,8 +93,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
-- Right panel 280px: voice tab strip (PRIMARY · VOICE 2 · VOICE 3)
-  Tab 0: RHYTHM · PERCUSSION · HARMONY · TIMBRE (PRIMARY VOICE)
+- Right panel 280px: tab strip (MASTER · VOICE 1 · VOICE 2 · VOICE 3); .vtab[data-voice]
+  shows .voice-panel[data-vpanel] with the same value: m, 0, 1, 2. VOICE 1 is open at load
+  Tab m: GLOBAL (tempo, master volume, evolve, stereo width) · PERCUSSION · DRONE · ECHO
+  Tab 0: RHYTHM · HARMONY · TIMBRE (voice 1, the primary voice: P)
   Tab 1: VOICE 2 controls
   Tab 2: VOICE 3 controls
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
@@ -118,8 +120,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   scrolls sideways
 
 ## Sections in right panel (current)
-Voice tabs: PRIMARY · VOICE 2 · VOICE 3 strip at top of panel.
-Tab 0 (PRIMARY): RHYTHM, PERCUSSION, HARMONY, TIMBRE
+Tabs: MASTER · VOICE 1 · VOICE 2 · VOICE 3 strip at top of panel.
+Tab m (MASTER): GLOBAL, PERCUSSION, DRONE, ECHO
+Tab 0 (VOICE 1): RHYTHM, HARMONY, TIMBRE
 Tab 1 (VOICE 2): Voice 2 controls
 Tab 2 (VOICE 3): Voice 3 controls
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION

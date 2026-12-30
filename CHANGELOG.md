@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Panel tabs are now MASTER · VOICE 1 · VOICE 2 · VOICE 3. MASTER holds what
+  belongs to the whole piece: Global (tempo, master volume, evolve, stereo
+  width), Percussion, Drone and Echo. VOICE 1 (was PRIMARY) keeps its own
+  rhythm, harmony and timbre. Layout only: no parameter, preset or sound
+  changed.
 - Stratification pick-list: the ▾ button beside the primary voice's
   stratification field opens 18 common stratifications, each with its pulse
   count, a plain description and a small diagram. Choosing one applies it.
