@@ -2769,8 +2769,60 @@ function captureState() {
     v1: JSON.parse(JSON.stringify(P)),
     v2: voiceExts[0] ? JSON.parse(JSON.stringify(voiceExts[0].params)) : null,
     v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null,
-    toneEnv: toneEnv.bps.map(bp => [bp[0], bp[1]])
+    toneEnv: toneEnv.bps.map(bp => [bp[0], bp[1]]),
+    lfo: lfoCapture()
   };
+}
+
+// ── LFOs and step sequencers in presets and sessions ─────
+// What is stored of a slot: its settings, not where it is in its cycle
+const LFO_KEEP = ['rate', 'shape', 'lo', 'hi', 'sync', 'count', 'glide', 'chance', 'base'];
+function lfoCapture() {
+  const out = {};
+  for (const k in lfoSlots) {
+    const o = {};
+    LFO_KEEP.forEach(f => { if (lfoSlots[k][f] !== undefined) o[f] = lfoSlots[k][f]; });
+    if (lfoSlots[k].steps) o.steps = lfoSlots[k].steps.slice();
+    out[k] = o;
+  }
+  return out;
+}
+// A recall lock covers the LFO on a locked slider as well as its value
+function lfoLocked(key) {
+  if (recallKeep.tempo && key === 'bpm') return true;
+  if (recallKeep.levels && ['volume', 'level', 'v2-level', 'v3-level'].includes(key)) return true;
+  return recallKeep.voices && /^v[23]-|-v[23]$/.test(key);
+}
+// Make the running LFOs those of `map`. A slot that stays keeps its place in the cycle.
+// everything = true ignores the recall locks (session load)
+function lfoRestore(map, everything) {
+  if (!map) return;   // presets saved before LFOs were stored leave the running ones alone
+  const locked = k => !everything && lfoLocked(k);
+  Object.keys(lfoSlots).forEach(k => {
+    if (!(k in map) && !locked(k)) { delete lfoSlots[k]; lfoMark(k, false); }
+  });
+  for (const k in map) {
+    const el = menuEl(k);
+    if (!el || locked(k)) continue;
+    const old = lfoSlots[k], slot = { phase: old ? old.phase : 0, sh: old ? old.sh : Math.random(), last: parseFloat(el.value) };
+    LFO_KEEP.forEach(f => { if (map[k][f] !== undefined) slot[f] = map[k][f]; });
+    slot.steps = (map[k].steps || []).slice();
+    lfoSlots[k] = slot;
+    lfoMark(k, true);
+  }
+}
+// The parameter a slot drives, as [scope, field] in a captured state
+function lfoField(key) {
+  let m = /^v([23])-(.+)$/.exec(key);
+  if (m) return ['v' + m[1], m[2]];
+  m = /^sl-(fmDepth|kDecay|kBright|kPluck)-v([23])$/.exec(key);
+  if (m) return ['v' + m[2], { fmDepth: 'fmDepth', kDecay: 'karplusDecay', kBright: 'karplusBrightness', kPluck: 'karplusPluck' }[m[1]]];
+  return ['v1', key];
+}
+// Two sets of slots compared by their settings, whatever order they were made in
+function lfoSig(map) {
+  map = map || {};
+  return JSON.stringify(Object.keys(map).sort().map(k => [k, LFO_KEEP.slice(0, 8).map(f => map[k][f]), map[k].steps]));
 }
 
 function applyState(snap) {
@@ -2797,6 +2849,7 @@ function applyState(snap) {
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
+  lfoRestore(snap.lfo);
 }
 
 // Show the fm depth slider only for wave = fm, and keep it in step with the value
@@ -2987,6 +3040,7 @@ function stripLocked(snap) {
     if (out.v3) { out.v3 = Object.assign({}, out.v3); delete out.v3.level; }
   }
   if (recallKeep.voices) { out.v2 = null; out.v3 = null; }
+  if (snap.lfo) { out.lfo = {}; for (const k in snap.lfo) if (!lfoLocked(k)) out.lfo[k] = snap.lfo[k]; }
   return out;
 }
 
@@ -3047,7 +3101,7 @@ function loadPreset(idx, snap) {
   if (!presets[idx] || !presets[idx].data) return;
   cancelPresetFade();
   const target = stripLocked(presets[idx].data);
-  if (presetFadeSecs > 0 && !snap) startPresetFade(target);
+  if (presetFadeSecs > 0 && !snap) { startPresetFade(target); lfoRestore(target.lfo); }   // LFOs change at once, values fade
   else applyState(target);
   Object.values(ccMap).forEach(name => { midiPickup[name] = true; });
   activeIdx = idx;
@@ -3192,12 +3246,18 @@ function liveIsUnsaved() {
   const live = captureState();
   const same = (a, b) => (typeof a === 'number' && typeof b === 'number')
     ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
-  const part = (st, lv) => {
+  // A slider an LFO is moving is not an unsaved change; a different set of LFOs is
+  const moving = {};
+  Object.keys(lfoSlots).forEach(k => { const f = lfoField(k); moving[f[0] + '.' + f[1]] = true; });
+  const part = (st, lv, scope) => {
     if (!st || !lv) return false;
-    for (const k in st) if (!same(st[k], lv[k])) return true;
+    for (const k in st) if (!moving[scope + '.' + k] && !same(st[k], lv[k])) return true;
     return false;
   };
-  if (part(stored.v1 || stored, live.v1) || part(stored.v2, live.v2) || part(stored.v3, live.v3)) return true;
+  if (part(stored.v1 || stored, live.v1, 'v1') || part(stored.v2, live.v2, 'v2') || part(stored.v3, live.v3, 'v3')) return true;
+  const liveLfo = {};
+  for (const k in live.lfo) if (!lfoLocked(k)) liveLfo[k] = live.lfo[k];
+  if (lfoSig(stored.lfo) !== lfoSig(liveLfo)) return true;
   return !!stored.toneEnv && !same(stored.toneEnv, live.toneEnv);
 }
 function updateUnsavedMark() {
@@ -5403,7 +5463,8 @@ function saveSession() {
     presets: presets.map(p => Object.assign({}, p)),
     score: scoreData,
     scaleLock: scaleLock,
-    toneEnv: toneEnv.bps
+    toneEnv: toneEnv.bps,
+    lfo: lfoCapture()
   };
   const blob = new Blob([JSON.stringify(session, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
@@ -5453,6 +5514,7 @@ function loadSession(file) {
     syncUI(); syncVoiceUI(); rebuildState();
     rebuildVoiceState(voiceExts[0]);
     rebuildVoiceState(voiceExts[1]);
+    lfoRestore(data.lfo, true);
     renderPresets();
     const st = document.getElementById('session-status');
     if (st) st.textContent = 'Loaded \u2713 ' + (data.savedAt || '').slice(0,10);

@@ -6,6 +6,18 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- LFOs and step sequencers are stored in presets and sessions.
+  `captureState()` adds `lfo` (`lfoCapture()`: each slot's rate, shape, lo,
+  hi, sync, steps, count, glide, chance and base; not its phase).
+  `applyState()` and `loadSession()` call `lfoRestore(map)`, which removes
+  slots the preset lacks, installs its own and keeps the phase of a slot that
+  stays. A preset or session saved before this has no `lfo` and leaves the
+  running LFOs alone. Recall locks: `lfoLocked(key)` (tempo → bpm, levels →
+  the level sliders, voices → every voice 2 and 3 slider), applied in
+  `stripLocked()` and `lfoRestore()`; a session load ignores the locks. With a
+  preset fade the LFOs change at the start and the values fade. Unsaved mark:
+  a slider an LFO is moving no longer counts (`lfoField(key)`), a different
+  set of LFOs does (`lfoSig()`). Morphing between A and B does not touch LFOs.
 - Chords, level: chord notes were too loud on handpan (heard on the iPad).
   On karplus, fm and the modal instruments they played at the melody note's
   full level, so a four-note chord measured about 6 dB above a single note.
