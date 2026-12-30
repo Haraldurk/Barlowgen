@@ -3558,6 +3558,7 @@ function tickModulators(dt) {
   for (let i = 0; i < lfoKeys.length; i++) {
     const pName = lfoKeys[i];
     const lfo = lfoSlots[pName];
+    if (lfo.shape === 'seq' && pName === ctxParam) seqDraw();
     if (lfo.sync && playing && pName !== 'bpm') {   // locked to voice 1: one LFO cycle = lfo.sync loops
       const ph = (lfoCyclePos() / lfo.sync) % 1;
       if (ph < lfo.phase) lfo.sh = Math.random();
@@ -3586,7 +3587,7 @@ function tickModulators(dt) {
       lfo.hi = lfo.lo + w;
     }
     // The LFO sweeps between lo and hi, in the slider's own units (after ImWeb's ctrlMin/ctrlMax)
-    el.value = lfo.lo + lfoShape(lfo.shape, lfo.phase, lfo.sh) * (lfo.hi - lfo.lo);
+    el.value = lfo.lo + lfoShape(lfo.shape, lfo.phase, lfo.sh, lfo) * (lfo.hi - lfo.lo);
     lfo.last = parseFloat(el.value);
     if (lfo.last !== cur) el.dispatchEvent(new Event('input', { bubbles: true }));
   }
@@ -3603,9 +3604,53 @@ function lfoSyncSecs(loops, bpm) {
 }
 // LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
 function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
+// Step sequencer editor in the slider menu. seqDraft is what the editor shows; Apply copies
+// it into the slot, and while a sequencer already runs on the slider, edits go to it live.
+const SEQ_MAX = 16;
+const seqDraft = { steps: [], count: 8, glide: 0 };
+function seqLoad(lfo) {
+  const src = lfo && lfo.shape === 'seq' ? lfo : null;
+  seqDraft.count = src ? src.count : 8;
+  seqDraft.glide = src ? src.glide : 0;
+  seqDraft.steps = Array.from({ length: SEQ_MAX }, (_, i) => src ? src.steps[i] : (i % 8) / 7);   // rising staircase
+  document.getElementById('ctx-seq-count').value = seqDraft.count;
+  document.getElementById('ctx-seq-glide').value = seqDraft.glide;
+}
+function seqLive() {   // a running sequencer on this slider follows the editor
+  const lfo = ctxParam && lfoSlots[ctxParam];
+  if (lfo && lfo.shape === 'seq') { lfo.steps = seqDraft.steps.slice(); lfo.count = seqDraft.count; lfo.glide = seqDraft.glide; }
+}
+function seqDraw() {
+  const isSeq = document.getElementById('ctx-lfo-shape').value === 'seq';
+  document.getElementById('ctx-seq').style.display = isSeq ? 'block' : 'none';
+  if (!isSeq) return;
+  document.getElementById('ctx-seq-count-v').textContent = seqDraft.count;
+  document.getElementById('ctx-seq-glide-v').textContent = Math.round(seqDraft.glide * 100) + '%';
+  const cv = document.getElementById('ctx-seq-cv');
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const n = seqDraft.count, bw = w / n;
+  const lfo = ctxParam && lfoSlots[ctxParam];
+  const head = lfo && lfo.shape === 'seq' ? Math.min(n - 1, Math.floor(lfo.phase * n)) : -1;
+  for (let i = 0; i < n; i++) {
+    const bh = Math.max(2, seqDraft.steps[i] * (h - 2));
+    g.fillStyle = i === head ? 'rgba(232,200,64,0.95)' : 'rgba(120,150,230,0.55)';
+    g.fillRect(i * bw + 1, h - bh, bw - 2, bh);
+  }
+}
+
 // Shapes return 0–1 for a phase 0–1. Sine and triangle start in the middle, rising.
-function lfoShape(shape, t, sh) {
+function lfoShape(shape, t, sh, lfo) {
   switch (shape) {
+    case 'seq': {   // step sequencer: one pass through the drawn row per LFO cycle (after ImWeb)
+      const n = lfo.count, pos = t * n, i = Math.min(n - 1, Math.floor(pos)), frac = pos - i;
+      const cur = lfo.steps[i], from = lfo.steps[(i + n - 1) % n];
+      return lfo.glide > 0 && frac < lfo.glide ? from + (cur - from) * (frac / lfo.glide) : cur;
+    }
     case 'triangle': { const u = (t + 0.25) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; }
     case 'saw':      return t;
     case 'ramp':     return 1 - t;
@@ -4990,6 +5035,8 @@ function showCtxMenu(e, paramName, tip) {
   if (lfo) {
     document.getElementById('ctx-lfo-rate').value  = lfo.rate;
     document.getElementById('ctx-lfo-shape').value = lfo.shape;
+  } else if (document.getElementById('ctx-lfo-shape').value === 'seq') {
+    document.getElementById('ctx-lfo-shape').value = 'sine';   // a new slider starts with a plain LFO
   }
   document.getElementById('ctx-lfo-sync').value = String(lfo ? lfo.sync || 0 : 0);
   // Min and Max take the slider's own range; a new LFO starts as half of it, around the value
@@ -5003,7 +5050,9 @@ function showCtxMenu(e, paramName, tip) {
       el.min = src.min; el.max = src.max; el.step = src.step; el.value = v;
     });
   }
-  document.getElementById('ctx-lfo-assign').textContent = lfo ? '∿ LFO on — edit' : '∿ Assign LFO';
+  document.getElementById('ctx-lfo-assign').textContent =
+    lfo ? (lfo.shape === 'seq' ? '∿ Step sequencer on \u2014 edit' : '∿ LFO on \u2014 edit') : '∿ LFO / step sequencer';
+  seqLoad(lfo);
   lfoRateText();
   const m = document.getElementById('ctx-menu');
   m.style.display = 'block';
@@ -5094,6 +5143,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (laEl) laEl.addEventListener('click', () => {
     const p = document.getElementById('ctx-lfo-panel');
     p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    seqDraw();
     const m = document.getElementById('ctx-menu');   // the open panel must stay on screen
     m.style.top = Math.max(8, Math.min(m.offsetTop, window.innerHeight - m.offsetHeight - 8)) + 'px';
   });
@@ -5101,6 +5151,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // LFO apply
   const loEl = document.getElementById('ctx-lfo-ok');
   ['ctx-lfo-rate', 'ctx-lfo-min', 'ctx-lfo-max', 'ctx-lfo-sync'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
+  // Step sequencer editor: pick the shape, draw the bars with a finger or the mouse
+  const keepMenuOnScreen = () => { const m = document.getElementById('ctx-menu');
+    m.style.top = Math.max(8, Math.min(m.offsetTop, window.innerHeight - m.offsetHeight - 8)) + 'px'; };
+  document.getElementById('ctx-lfo-shape').addEventListener('input', () => { seqDraw(); keepMenuOnScreen(); });
+  document.getElementById('ctx-seq-count').addEventListener('input', e => { seqDraft.count = parseInt(e.target.value); seqLive(); seqDraw(); });
+  document.getElementById('ctx-seq-glide').addEventListener('input', e => { seqDraft.glide = parseFloat(e.target.value); seqLive(); seqDraw(); });
+  const seqCv = document.getElementById('ctx-seq-cv');
+  const seqSet = e => {
+    const r = seqCv.getBoundingClientRect();
+    const i = Math.max(0, Math.min(seqDraft.count - 1, Math.floor((e.clientX - r.left) / r.width * seqDraft.count)));
+    seqDraft.steps[i] = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+    seqLive(); seqDraw();
+  };
+  seqCv.addEventListener('pointerdown', e => { e.preventDefault(); seqCv.setPointerCapture(e.pointerId); seqSet(e); });
+  seqCv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') { if (seqCv.hasPointerCapture(e.pointerId)) seqSet(e); } });
   if (loEl) loEl.addEventListener('click', () => {
     if (!ctxParam) return;
     const old = lfoSlots[ctxParam];
@@ -5109,6 +5174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
       shape: document.getElementById('ctx-lfo-shape').value,
+      steps: seqDraft.steps.slice(), count: seqDraft.count, glide: seqDraft.glide,   // used by shape 'seq'
       sync:  parseFloat(document.getElementById('ctx-lfo-sync').value) || 0,   // loops per LFO cycle, 0 = free
       lo:    Math.min(lfoA, lfoB),
       hi:    Math.max(lfoA, lfoB),
@@ -5288,7 +5354,17 @@ document.querySelectorAll('[data-tip]').forEach(el => {
       <select id="ctx-lfo-shape" style="width:100%;margin-top:2px">
         <option value="sine">Sine</option><option value="triangle">Triangle</option><option value="saw">Sawtooth</option>
         <option value="ramp">Ramp down</option><option value="square">Square</option><option value="sh">Sample + hold</option>
+        <option value="seq">Step sequencer (draw)</option>
       </select>
+    </div>
+    <div id="ctx-seq" style="display:none">
+      <canvas id="ctx-seq-cv" style="position:static;display:block;width:100%;height:72px;margin-top:10px;background:rgba(255,255,255,0.03);border:0.5px solid rgba(120,150,230,0.25);border-radius:3px;touch-action:none;cursor:crosshair"></canvas>
+      <div style="margin:6px 0 2px;font-size:10px;color:#888">Steps <span id="ctx-seq-count-v" style="float:right"></span>
+        <input type="range" id="ctx-seq-count" min="2" max="16" step="1" value="8" style="width:100%;margin-top:2px">
+      </div>
+      <div style="margin:4px 0 2px;font-size:10px;color:#888">Glide <span id="ctx-seq-glide-v" style="float:right"></span>
+        <input type="range" id="ctx-seq-glide" min="0" max="1" step="0.01" value="0" style="width:100%;margin-top:2px">
+      </div>
     </div>
     <div style="display:flex;gap:4px;margin-top:6px">
       <button id="ctx-lfo-ok" style="flex:1;padding:4px;background:rgba(40,80,160,0.18);border:0.5px solid rgba(80,120,220,0.3);border-radius:4px;color:rgba(140,170,240,0.9);font-family:var(--mono);font-size:10px;cursor:pointer">Apply</button>
