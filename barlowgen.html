@@ -3609,18 +3609,20 @@ function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
 // Step sequencer editor in the slider menu. seqDraft is what the editor shows; Apply copies
 // it into the slot, and while a sequencer already runs on the slider, edits go to it live.
 const SEQ_MAX = 16;
-const seqDraft = { steps: [], count: 8, glide: 0 };
+const seqDraft = { steps: [], count: 8, glide: 0, chance: 1 };
 function seqLoad(lfo) {
   const src = lfo && lfo.shape === 'seq' ? lfo : null;
   seqDraft.count = src ? src.count : 8;
   seqDraft.glide = src ? src.glide : 0;
+  seqDraft.chance = src ? src.chance : 1;
+  document.getElementById('ctx-seq-chance').value = seqDraft.chance;
   seqDraft.steps = Array.from({ length: SEQ_MAX }, (_, i) => src ? src.steps[i] : (i % 8) / 7);   // rising staircase
   document.getElementById('ctx-seq-count').value = seqDraft.count;
   document.getElementById('ctx-seq-glide').value = seqDraft.glide;
 }
 function seqLive() {   // a running sequencer on this slider follows the editor
   const lfo = ctxParam && lfoSlots[ctxParam];
-  if (lfo && lfo.shape === 'seq') { lfo.steps = seqDraft.steps.slice(); lfo.count = seqDraft.count; lfo.glide = seqDraft.glide; }
+  if (lfo && lfo.shape === 'seq') { lfo.steps = seqDraft.steps.slice(); lfo.count = seqDraft.count; lfo.glide = seqDraft.glide; lfo.chance = seqDraft.chance; }
 }
 function seqDraw() {
   const isSeq = document.getElementById('ctx-lfo-shape').value === 'seq';
@@ -3628,6 +3630,7 @@ function seqDraw() {
   if (!isSeq) return;
   document.getElementById('ctx-seq-count-v').textContent = seqDraft.count;
   document.getElementById('ctx-seq-glide-v').textContent = Math.round(seqDraft.glide * 100) + '%';
+  document.getElementById('ctx-seq-chance-v').textContent = Math.round(seqDraft.chance * 100) + '%';
   const cv = document.getElementById('ctx-seq-cv');
   const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (!w) return;
@@ -3640,7 +3643,8 @@ function seqDraw() {
   const head = lfo && lfo.shape === 'seq' ? Math.min(n - 1, Math.floor(lfo.phase * n)) : -1;
   for (let i = 0; i < n; i++) {
     const bh = Math.max(2, seqDraft.steps[i] * (h - 2));
-    g.fillStyle = i === head ? 'rgba(232,200,64,0.95)' : 'rgba(120,150,230,0.55)';
+    // the playing step is gold; dim gold when it lost its chance and the value before it is held
+    g.fillStyle = i === head ? (lfo.hit === false ? 'rgba(232,200,64,0.35)' : 'rgba(232,200,64,0.95)') : 'rgba(120,150,230,0.55)';
     g.fillRect(i * bw + 1, h - bh, bw - 2, bh);
   }
 }
@@ -3650,8 +3654,16 @@ function lfoShape(shape, t, sh, lfo) {
   switch (shape) {
     case 'seq': {   // step sequencer: one pass through the drawn row per LFO cycle (after ImWeb)
       const n = lfo.count, pos = t * n, i = Math.min(n - 1, Math.floor(pos)), frac = pos - i;
-      const cur = lfo.steps[i], from = lfo.steps[(i + n - 1) % n];
-      return lfo.glide > 0 && frac < lfo.glide ? from + (cur - from) * (frac / lfo.glide) : cur;
+      // Chance (after ImWeb): on each new step, roll whether it sounds. A step that loses
+      // HOLDS the value before it, so a miss is a rest in the pattern and not a jump.
+      if (i !== lfo.idx) {
+        lfo.idx = i;
+        lfo.from = lfo.cur === undefined ? lfo.steps[i] : lfo.cur;
+        if (lfo.cur === undefined || lfo.chance >= 1 || Math.random() < lfo.chance) lfo.cur = lfo.steps[i];
+        lfo.hit = lfo.cur === lfo.steps[i];
+      }
+      if (lfo.chance >= 1) lfo.cur = lfo.steps[i];   // nothing held: redrawing the playing step is heard at once
+      return lfo.glide > 0 && frac < lfo.glide ? lfo.from + (lfo.cur - lfo.from) * (frac / lfo.glide) : lfo.cur;
     }
     case 'triangle': { const u = (t + 0.25) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; }
     case 'saw':      return t;
@@ -5211,6 +5223,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('ctx-lfo-shape').addEventListener('input', () => { seqDraw(); keepMenuOnScreen(); });
   document.getElementById('ctx-seq-count').addEventListener('input', e => { seqDraft.count = parseInt(e.target.value); seqLive(); seqDraw(); });
   document.getElementById('ctx-seq-glide').addEventListener('input', e => { seqDraft.glide = parseFloat(e.target.value); seqLive(); seqDraw(); });
+  document.getElementById('ctx-seq-chance').addEventListener('input', e => { seqDraft.chance = parseFloat(e.target.value); seqLive(); seqDraw(); });
   const seqCv = document.getElementById('ctx-seq-cv');
   const seqSet = e => {
     const r = seqCv.getBoundingClientRect();
@@ -5228,7 +5241,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
       shape: document.getElementById('ctx-lfo-shape').value,
-      steps: seqDraft.steps.slice(), count: seqDraft.count, glide: seqDraft.glide,   // used by shape 'seq'
+      steps: seqDraft.steps.slice(), count: seqDraft.count, glide: seqDraft.glide, chance: seqDraft.chance,   // used by shape 'seq'
       sync:  parseFloat(document.getElementById('ctx-lfo-sync').value) || 0,   // loops per LFO cycle, 0 = free
       lo:    Math.min(lfoA, lfoB),
       hi:    Math.max(lfoA, lfoB),
@@ -5418,6 +5431,9 @@ document.querySelectorAll('[data-tip]').forEach(el => {
       </div>
       <div style="margin:4px 0 2px;font-size:10px;color:#888">Glide <span id="ctx-seq-glide-v" style="float:right"></span>
         <input type="range" id="ctx-seq-glide" min="0" max="1" step="0.01" value="0" style="width:100%;margin-top:2px">
+      </div>
+      <div style="margin:4px 0 2px;font-size:10px;color:#888">Chance <span id="ctx-seq-chance-v" style="float:right"></span>
+        <input type="range" id="ctx-seq-chance" min="0" max="1" step="0.01" value="1" style="width:100%;margin-top:2px">
       </div>
     </div>
     <div style="display:flex;gap:4px;margin-top:6px">

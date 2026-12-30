@@ -13,7 +13,9 @@ are kept on purpose — they are the quickest way back into the code.
 - Step sequencer on a slider (after ImWeb's step sequencer): in the slider menu,
   the shape "Step sequencer (draw)" shows a row of 2–16 bars to draw with the
   mouse or a finger. The slider steps through the row once per LFO cycle, so
-  Rate, Sync, Min and Max apply as for an LFO; Glide slides between steps. The
+  Rate, Sync, Min and Max apply as for an LFO; Glide slides between steps;
+  Chance is how likely each step is to sound (a step that misses holds the
+  value before it). The
   row can be redrawn while it plays, and the playing step is highlighted.
 - MIDI learn and LFO on Voice 2 and 3: every slider there now has the slider
   menu (right-click, or long press on touch). A mapped CC or an LFO moves the
