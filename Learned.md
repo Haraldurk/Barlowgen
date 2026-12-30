@@ -287,3 +287,9 @@ at 0.8 would have kept 0.8, and the same preset would sound different each time.
 Rule: when a new parameter changes the sound, give it its default in
 `applyState()` when the preset has no such key, and treat a missing key as the
 default in `applyMorphBetween()`.
+
+**A chain of shell commands after a failed script still runs.**
+A docs script stopped on an assertion, but the commands after it were joined
+with `;`, so the commit and pull request went out with the code alone and the
+changelog had to follow in a second commit. Rule: join edit → test → commit
+with `&&`, and read `git status -s` before the commit.
