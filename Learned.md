@@ -219,6 +219,13 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**A top-level `const` cannot be used by code that runs above it.**
+`initScoreLanes()` was called a few hundred lines above `const SC_LANES`. Function
+declarations are hoisted, `const` is not: the call threw "Cannot access before
+initialization", and everything after it in the script (keyboard, presets) never
+ran. The smoke test caught it. Rule: call an init function below the constants
+it reads, or right after its own definition.
+
 **After resolving a merge, search every file for markers before committing.**
 A merge reported conflicts in two files; only one was seen (the output was cut
 to its last lines) and `git add -A` committed `README.md` with `<<<<<<<` and

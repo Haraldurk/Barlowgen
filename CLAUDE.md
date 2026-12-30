@@ -41,6 +41,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   missed step holds lfo.cur), one pass per LFO
   cycle; edited on #ctx-seq-cv through seqDraft (seqLoad / seqLive / seqDraw)
 - scoreAuto / tickScore(): breakpoint automation, 12 params + morph
+- Score lanes: SC_LANES (name, label, min, max, decimals) → one canvas per parameter in
+  #sc-lanes (initScoreLanes, drawn by scoreLanesTick() from frame(), redraws when scLaneKey
+  changes). The sc-<name> text field stays the stored form (sessions); a lane parses it and
+  writes it back with scLaneWrite(). scLaneActive = the one lane open for editing; text rows
+  are hidden unless #body-score has .sc-text
 - morphTween / startTimedMorph(secs): timed A→B morph via setInterval
 - window.SCALES = SCALES: exposes scale dict to randomizers
 - Instruments: wave = sine | triangle | sawtooth (playNote), karplus (playKarplus —
