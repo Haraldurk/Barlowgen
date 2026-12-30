@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Stratification diagram under the primary voice's stratification field: one
+  bar per pulse (height = indispensability), lines for the grouping at each
+  level, a one-line description, a preview while typing and the playing pulse
+  lit.
 - Step sequencer on a slider (after ImWeb's step sequencer): in the slider menu,
   the shape "Step sequencer (draw)" shows a row of 2–16 bars to draw with the
   mouse or a finger. The slider steps through the row once per LFO cycle, so
