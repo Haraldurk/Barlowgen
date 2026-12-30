@@ -109,7 +109,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 Connect a MIDI interface before opening the page. Select your output device in the **MIDI** panel. Each voice routes to its own channel. By default notes are sent as plain note numbers, rounded to the nearest note. Set **tuning over midi** to *pitch bend* or *MPE* to carry the just intonation to the synth; see [MANUAL.md](MANUAL.md).
 
-On a touch screen, long-press a slider's name instead of right-clicking.
+On a touch screen, long-press a slider's name instead of right-clicking. The menu is on the main sliders of the primary voice and on every slider of Voice 2 and 3.
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller.
 **LFO assign:** right-click any slider → Assign LFO → set rate (0.2–50 s per cycle), Min and Max (the range it sweeps, in the slider's own units) and shape (sine, triangle, sawtooth, ramp down, square, sample + hold). Sync locks it to the primary voice's loop instead of Rate: one LFO cycle per 1/4 to 16 loops, starting on the downbeat. On the tempo slider a synced LFO keeps even time instead (the loop length at the middle of its range), because the loop it would follow is the thing it changes. The LFO moves the slider itself; moving the slider by hand shifts the range. Clear returns the slider to the value it had.

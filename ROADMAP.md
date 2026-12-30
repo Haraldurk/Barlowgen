@@ -23,9 +23,11 @@ None known. Add new ones here as they are found.
   control for how fast the brightness decays.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
-- Touch: the long-press menu (MIDI learn, LFO) covers the 27 primary-voice
-  sliders that carry `data-param`; Voice 2 and 3 sliders have no menu, with
-  mouse or touch. Tooltips on controls other than those sliders still need hover.
+- The slider menu (MIDI learn, LFO) covers the 27 primary-voice sliders that
+  carry `data-param` and all Voice 2 and 3 sliders. Not yet: evolve, the
+  percussion sliders, primary octave / ambitus / level / FM depth, drone jivari.
+  LFOs and CC mappings are not stored in presets or sessions.
+- Touch: tooltips on controls other than the menu sliders still need hover.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.
 

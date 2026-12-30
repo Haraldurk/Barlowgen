@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- MIDI learn and LFO on Voice 2 and 3: every slider there now has the slider
+  menu (right-click, or long press on touch). A mapped CC or an LFO moves the
+  slider itself, so the voice's own handler applies the value. Also fixes MIDI
+  CC range on the primary karplus sliders (their range was read as 0–1).
 - LFO sync (after ImWeb's beat sync): "Sync to the loop" in the slider menu locks
   an LFO to the primary voice, one LFO cycle per 1/4, 1/2, 1, 2, 4, 8 or 16
   loops, in phase with the downbeat and following tempo changes. Rate is greyed
