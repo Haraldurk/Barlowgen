@@ -29,6 +29,9 @@ None known. Add new ones here as they are found.
   LFOs, step sequencers and CC mappings are not stored in presets or sessions.
 - Step sequencer: per-step chance, skipped steps, direction and evolve (as in
   ImWeb) are not built; only forward stepping with glide.
+- Stratification: the diagram exists for the primary voice only; a list of
+  common stratifications to pick from, and the diagram for Voice 2, 3 and
+  percussion, are not built.
 - Touch: tooltips on controls other than the menu sliders still need hover.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.

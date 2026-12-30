@@ -374,6 +374,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
       </div>
+      <canvas id="strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
+      <div id="strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="mv">0.65</span></div>
@@ -3679,11 +3681,63 @@ function lfoMark(pName, on) {
   if (lbl && lbl.classList.contains('lbl')) lbl.classList.toggle('lfo-on', on);
 }
 
+// Live picture of the stratification under its field: one bar per pulse, the height is
+// the pulse's indispensability (tall = strong), the lines below show the grouping at each
+// level. While the field is being typed in it previews the typed entry; while playing the
+// sounding pulse is lit. Redrawn only when something it shows has changed.
+let stratVizKey = '';
+function stratVizTick() {
+  const cv = document.getElementById('strat-viz');
+  const w = cv ? cv.clientWidth : 0;
+  if (!w) return;   // section closed or another tab
+  const field = document.getElementById('strat');
+  let strat = P.strat, preview = false;
+  if (field.dataset.editing) {
+    const t = parseStrat(field.value);
+    if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
+  }
+  const raw = barlowIndis(strat), Q = raw.length;
+  let head = -1;
+  if (playing && !preview && Q === state.indis.length) {
+    const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
+    head = (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
+  }
+  const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
+  if (key === stratVizKey) return;
+  stratVizKey = key;
+  const tiers = strat.length - 1, barsH = 44, h = barsH + 4 + tiers * 5;
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bw = w / Q, gap = bw > 4 ? 1 : 0;
+  for (let i = 0; i < Q; i++) {
+    const nr = Q > 1 ? raw[i] / (Q - 1) : 1, bh = 3 + nr * (barsH - 3);
+    if (i === head) { g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(i * bw, 0, bw, barsH); }   // a weak pulse's bar is short: light its column too
+    g.fillStyle = i === head ? 'rgba(255,255,255,0.95)' : 'rgba(232,200,64,' + (0.25 + 0.6 * nr).toFixed(2) + ')';
+    g.fillRect(i * bw + gap, barsH - bh, Math.max(1, bw - 2 * gap), bh);
+  }
+  // Grouping: the first number's groups on the top line, each further number splits them
+  let groups = 1;
+  for (let k = 0; k < tiers; k++) {
+    groups *= strat[k];
+    const gw = w / groups;
+    g.fillStyle = 'rgba(120,150,230,' + (0.8 - k * 0.15).toFixed(2) + ')';
+    for (let n = 0; n < groups; n++) g.fillRect(n * gw + 1, barsH + 4 + k * 5, gw - 2, 2);
+  }
+  const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
+    (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
+    '. Tall bar = strong pulse.';
+  document.getElementById('strat-viz-txt').textContent = (preview ? 'preview: ' : '') + txt;
+}
+
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min((ts - last) / 1000, 0.05);
   last = ts;
   tickModulators(dt);
+  stratVizTick();
 
   // Drain visual event queue at audio time
   if (playing && AC) {
