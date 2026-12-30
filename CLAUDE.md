@@ -40,6 +40,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   lfoCyclePos()); redraws only when stratVizKey changes; previews the field while it is edited.
   stratDraw(cv, strat, w, barsH, head) does the drawing. Pick-list: #strat-pick toggles
   #strat-list, rows built from STRAT_LIST on first opening (stratListToggle)
+- LFOs in presets and sessions: captureState().lfo = lfoCapture() (settings, no phase);
+  lfoRestore(map, everything) from applyState() / loadSession(); undefined map (older
+  presets) = leave running LFOs alone; lfoLocked(key) = recall locks; lfoField(key) =
+  [scope, field] a slot drives; lfoSig(map) compares two sets of slots
 - Slider LFO: lfoSlots[param] = { rate, shape, lo, hi, phase, sh, base, last }, stepped in
   tickModulators(); sweeps lo–hi (slider units) with lfoShape(), sets the slider's value and
   dispatches input (20/s), lfoHz(rate) = 0.02–5 Hz, base = value Clear returns to. lfo.sync =

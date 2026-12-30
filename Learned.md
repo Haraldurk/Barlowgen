@@ -301,3 +301,11 @@ level from velocity. Chords were 6 dB too loud on exactly those, and it was
 heard on the iPad, not in the test. Rule: scale a note's level in one place
 that covers `amp` and velocity (`soundNote(…, level)`), and measure the result
 on one instrument of each kind.
+
+**A modulator saved with a preset needs the same gates as the values.**
+Storing LFOs in presets touched four places besides save and load: the recall
+locks (a locked tempo must keep its LFO too), the preset fade (the fade and
+the LFO both write the slider), the unsaved mark (an LFO moves the value, so
+every preset looked unsaved) and sessions.
+Rule: when something new is stored in a preset, walk `stripLocked()`,
+`startPresetFade()`, `liveIsUnsaved()` and `saveSession()` / `loadSession()`.
