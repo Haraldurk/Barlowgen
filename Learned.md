@@ -219,6 +219,12 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**A swing around the current value clips when the value sits at an end.**
+The LFO swung ± depth around the slider's value. Many sliders rest at 0 or 1
+(density, complexity), so half the swing was clamped and the slider sat still at
+the end for half of each cycle. Rule: give a modulator an explicit range
+(`lo`, `hi`) inside the slider's range, not a centre and a depth.
+
 **A long press on a slider moves the slider first.**
 In Chromium a touch anywhere on a range input jumps the thumb there, so a
 long-press menu attached only to the slider would change the value it is

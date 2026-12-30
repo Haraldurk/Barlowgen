@@ -3547,7 +3547,9 @@ function tickModulators(dt) {
     const pName = lfoKeys[i];
     if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
-    lfo.phase = (lfo.phase + dt * lfoHz(lfo.rate)) % 1;
+    const ph = lfo.phase + dt * lfoHz(lfo.rate);
+    if (ph >= 1) lfo.sh = Math.random();   // sample and hold: a new value each cycle
+    lfo.phase = ph % 1;
     // The LFO drives the parameter itself, through the slider, so the slider
     // moves and every parameter responds (after ImWeb). 20 times a second is
     // enough; the slider's own handler rebuilds the state.
@@ -3556,21 +3558,39 @@ function tickModulators(dt) {
     lfo.wait = 0;
     const el = document.querySelector('input[data-param="' + pName + '"]');
     if (!el) continue;
-    if (P[pName] !== lfo.last) lfo.base = P[pName];   // moved by hand, preset or CC: new centre
     const min = parseFloat(el.min), max = parseFloat(el.max);
-    const v = lfo.base + Math.sin(lfo.phase * Math.PI * 2) * lfo.depth * 0.5 * (max - min);
-    el.value = Math.max(min, Math.min(max, v));
+    if (P[pName] !== lfo.last) {   // moved by hand, preset or CC: the range moves with it
+      const w = lfo.hi - lfo.lo;
+      lfo.lo = Math.max(min, Math.min(max - w, lfo.lo + P[pName] - lfo.last));
+      lfo.hi = lfo.lo + w;
+    }
+    // The LFO sweeps between lo and hi, in the slider's own units (after ImWeb's ctrlMin/ctrlMax)
+    el.value = lfo.lo + lfoShape(lfo.shape, lfo.phase, lfo.sh) * (lfo.hi - lfo.lo);
     if (parseFloat(el.value) !== P[pName]) el.dispatchEvent(new Event('input', { bubbles: true }));
     lfo.last = P[pName];
   }
 }
 // LFO rate slider 0–1 → 0.02–5 Hz, logarithmic (50 s down to 0.2 s per cycle)
 function lfoHz(rate) { return 0.02 * Math.pow(250, rate); }
+// Shapes return 0–1 for a phase 0–1. Sine and triangle start in the middle, rising.
+function lfoShape(shape, t, sh) {
+  switch (shape) {
+    case 'triangle': { const u = (t + 0.25) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; }
+    case 'saw':      return t;
+    case 'ramp':     return 1 - t;
+    case 'square':   return t < 0.5 ? 1 : 0;
+    case 'sh':       return sh === undefined ? 0.5 : sh;
+    default:         return 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
+  }
+}
 function lfoRateText() {
   const hz = lfoHz(parseFloat(document.getElementById('ctx-lfo-rate').value));
   document.getElementById('ctx-lfo-rate-v').textContent = hz >= 1 ? hz.toFixed(1) + ' Hz' : (1 / hz).toFixed(1) + ' s';
-  document.getElementById('ctx-lfo-depth-v').textContent =
-    '±' + Math.round(parseFloat(document.getElementById('ctx-lfo-depth').value) * 50) + '%';
+  ['min', 'max'].forEach(k => {
+    const el = document.getElementById('ctx-lfo-' + k), step = parseFloat(el.step) || 0.01;
+    document.getElementById('ctx-lfo-' + k + '-v').textContent =
+      parseFloat(el.value).toFixed(step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
+  });
 }
 function lfoMark(pName, on) {
   const el = document.querySelector('input[data-param="' + pName + '"]');
@@ -4921,7 +4941,18 @@ function showCtxMenu(e, paramName, tip) {
   const lfo = lfoSlots[paramName];
   if (lfo) {
     document.getElementById('ctx-lfo-rate').value  = lfo.rate;
-    document.getElementById('ctx-lfo-depth').value = lfo.depth;
+    document.getElementById('ctx-lfo-shape').value = lfo.shape;
+  }
+  // Min and Max take the slider's own range; a new LFO starts as half of it, around the value
+  const src = document.querySelector('input[data-param="' + paramName + '"]');
+  if (src) {
+    const min = parseFloat(src.min), max = parseFloat(src.max), w = (max - min) / 2;
+    const lo = lfo ? lfo.lo : Math.max(min, Math.min(max - w, P[paramName] - w / 2));
+    const hi = lfo ? lfo.hi : lo + w;
+    [['min', lo], ['max', hi]].forEach(([k, v]) => {
+      const el = document.getElementById('ctx-lfo-' + k);
+      el.min = src.min; el.max = src.max; el.step = src.step; el.value = v;
+    });
   }
   document.getElementById('ctx-lfo-assign').textContent = lfo ? '∿ LFO on — edit' : '∿ Assign LFO';
   lfoRateText();
@@ -5014,19 +5045,26 @@ document.addEventListener('DOMContentLoaded', () => {
   if (laEl) laEl.addEventListener('click', () => {
     const p = document.getElementById('ctx-lfo-panel');
     p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    const m = document.getElementById('ctx-menu');   // the open panel must stay on screen
+    m.style.top = Math.max(8, Math.min(m.offsetTop, window.innerHeight - m.offsetHeight - 8)) + 'px';
   });
 
   // LFO apply
   const loEl = document.getElementById('ctx-lfo-ok');
-  ['ctx-lfo-rate', 'ctx-lfo-depth'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
+  ['ctx-lfo-rate', 'ctx-lfo-min', 'ctx-lfo-max'].forEach(id => document.getElementById(id).addEventListener('input', lfoRateText));
   if (loEl) loEl.addEventListener('click', () => {
     if (!ctxParam) return;
     const old = lfoSlots[ctxParam];
+    const lfoA = parseFloat(document.getElementById('ctx-lfo-min').value);
+    const lfoB = parseFloat(document.getElementById('ctx-lfo-max').value);
     lfoSlots[ctxParam] = {
       rate:  parseFloat(document.getElementById('ctx-lfo-rate').value),
-      depth: parseFloat(document.getElementById('ctx-lfo-depth').value),
+      shape: document.getElementById('ctx-lfo-shape').value,
+      lo:    Math.min(lfoA, lfoB),
+      hi:    Math.max(lfoA, lfoB),
       phase: old ? old.phase : 0,
-      base:  old ? old.base : P[ctxParam],   // the value the LFO swings around
+      sh:    old ? old.sh : Math.random(),
+      base:  old ? old.base : P[ctxParam],   // the value Clear returns to
       last:  P[ctxParam]
     };
     lfoMark(ctxParam, true);
@@ -5183,8 +5221,17 @@ document.querySelectorAll('[data-tip]').forEach(el => {
     <div style="margin:4px 0 2px;font-size:10px;color:#888">Rate <span id="ctx-lfo-rate-v" style="float:right"></span>
       <input type="range" id="ctx-lfo-rate" min="0" max="1" step="0.01" value="0.5" style="width:100%;margin-top:2px">
     </div>
-    <div style="margin:4px 0 2px;font-size:10px;color:#888">Depth <span id="ctx-lfo-depth-v" style="float:right"></span>
-      <input type="range" id="ctx-lfo-depth" min="0" max="1" step="0.01" value="0.3" style="width:100%;margin-top:2px">
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Min <span id="ctx-lfo-min-v" style="float:right"></span>
+      <input type="range" id="ctx-lfo-min" min="0" max="1" step="0.01" value="0.25" style="width:100%;margin-top:2px">
+    </div>
+    <div style="margin:4px 0 2px;font-size:10px;color:#888">Max <span id="ctx-lfo-max-v" style="float:right"></span>
+      <input type="range" id="ctx-lfo-max" min="0" max="1" step="0.01" value="0.75" style="width:100%;margin-top:2px">
+    </div>
+    <div style="margin:6px 0 2px;font-size:10px;color:#888">Shape
+      <select id="ctx-lfo-shape" style="width:100%;margin-top:2px">
+        <option value="sine">Sine</option><option value="triangle">Triangle</option><option value="saw">Sawtooth</option>
+        <option value="ramp">Ramp down</option><option value="square">Square</option><option value="sh">Sample + hold</option>
+      </select>
     </div>
     <div style="display:flex;gap:4px;margin-top:6px">
       <button id="ctx-lfo-ok" style="flex:1;padding:4px;background:rgba(40,80,160,0.18);border:0.5px solid rgba(80,120,220,0.3);border-radius:4px;color:rgba(140,170,240,0.9);font-family:var(--mono);font-size:10px;cursor:pointer">Apply</button>
