@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Chords, type: a "chord type" list in each voice, open | triad
+  (`P.chordType` / `params.chordType`, default open = as before).
+  `triadNotes(note, arr, size)` stacks thirds in the scale on the melody note
+  (third, fifth, seventh), starting from the note an octave below so the chord
+  lies under the melody: A → C♯ E G♯ in A major. Each step takes the scale
+  note 2.5–5.5 semitones up, a third before any other; in five-note scales
+  some steps are fourths and a chord may have fewer notes. Stored in presets
+  and sessions, switches at the midpoint of a morph; older presets load open.
 - LFOs and step sequencers are stored in presets and sessions.
   `captureState()` adds `lfo` (`lfoCapture()`: each slot's rate, shape, lo,
   hi, sync, steps, count, glide, chance and base; not its phase).

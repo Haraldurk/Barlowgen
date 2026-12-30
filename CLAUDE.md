@@ -12,8 +12,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)
 - Duration: pulseDur * gate * (1.4 + 1.2 * nr)
-- Chords: P.chord / params.chord 0–1 (chance = chord × nr), chordSize 1–3; chordNotes(note,
-  arr, size) picks by harmonicity of the real interval; soundNote(S, note, freq, amp, nr, dur,
+- Chords: P.chord / params.chord 0–1 (chance = chord × nr), chordSize 1–3, chordType open |
+  triad; chordNotes(note, arr, size, type) picks by harmonicity of the real interval (open)
+  or calls triadNotes() (thirds stacked in the scale, under the melody); soundNote(S, note, freq, amp, nr, dur,
   t, dest, bend, level) plays one note on the voice's instrument (melody and chord notes
   alike); chord notes get level 0.55 / √n
 - Hold (not Barlow's): P.hold / params.hold 0–1 = chance a note lasts 1–4 more pulses;

@@ -624,6 +624,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row"><div class="lbl"><span>stepwise</span><span id="stepwise-v">0.00</span></div><input type="range" id="stepwise" data-param="stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare."></div>
     <div class="row"><div class="lbl"><span>chords</span><span id="chord-v">0.00</span></div><input type="range" id="chord" data-param="chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
     <div class="row"><div class="lbl"><span>chord notes</span><span id="chordSize-v">2</span></div><input type="range" id="chordSize" data-param="chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
+    <div class="row">
+      <div class="lbl"><span>chord type</span></div>
+      <select id="chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
+        <option value="open" selected>open (fifths, fourths)</option>
+        <option value="triad">triad (thirds)</option>
+      </select>
+    </div>
     <div class="row"><div class="lbl"><span>rotation</span><span id="rv">0.00</span></div><input type="range" id="rotation" data-param="rotation" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="complexity-v">1.00</span></div><input type="range" id="complexity" data-param="complexity" min="0" max="1" step="0.01" value="1.0"></div>
   </div>
@@ -744,6 +751,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row"><div class="lbl"><span>chords</span><span id="v2-chord-v">0.00</span></div><input type="range" id="v2-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
     <div class="row"><div class="lbl"><span>chord notes</span><span id="v2-chordSize-v">2</span></div><input type="range" id="v2-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
+    <div class="row">
+      <div class="lbl"><span>chord type</span></div>
+      <select id="v2-chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
+        <option value="open" selected>open (fifths, fourths)</option>
+        <option value="triad">triad (thirds)</option>
+      </select>
+    </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -902,6 +916,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row"><div class="lbl"><span>chords</span><span id="v3-chord-v">0.00</span></div><input type="range" id="v3-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
     <div class="row"><div class="lbl"><span>chord notes</span><span id="v3-chordSize-v">2</span></div><input type="range" id="v3-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
+    <div class="row">
+      <div class="lbl"><span>chord type</span></div>
+      <select id="v3-chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
+        <option value="open" selected>open (fifths, fourths)</option>
+        <option value="triad">triad (thirds)</option>
+      </select>
+    </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
@@ -2242,9 +2263,35 @@ function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend, level) {
 // Chord notes for a melody note: scale notes of other pitch classes within 16 semitones,
 // taken one at a time by Barlow harmonicity of the real interval to the melody note and to
 // the chord notes already taken. No two chord notes lie closer than a minor third.
-function chordNotes(note, arr, size) {
+// Triad: thirds stacked in the scale on the melody note (third, fifth, then seventh), built
+// from the note an octave below so the chord lies under the melody. Each step takes the
+// scale note 2.5–5.5 semitones above the last one, a third (3–4 semitones) before any
+// other, the more harmonic with the melody note first. In a five-note scale some steps
+// are fourths, since the scale has no third there.
+function triadNotes(note, arr, size) {
+  const semis = (a, b) => 12 * Math.log2(b.freq / a.freq);
+  const base = arr.find(n => Math.abs(n.freq * 2 / note.freq - 1) < 0.003) || note;
+  const out = [];
+  let prev = base;
+  while (out.length < size) {
+    let best = null, bestS = -1;
+    for (const n of arr) {
+      const d = semis(prev, n);
+      if (d < 2.5 || d > 5.5 || !n.p) continue;
+      if (n.p * note.q === n.q * note.p) continue;   // not the melody note's own pitch again
+      const sc = (d >= 2.9 && d <= 4.1 ? 1000 : 0) + absHarm(n.p * note.q, n.q * note.p);
+      if (sc > bestS) { bestS = sc; best = n; }
+    }
+    if (!best) break;
+    out.push(best); prev = best;
+  }
+  return out;
+}
+
+function chordNotes(note, arr, size, type) {
   const out = [];
   if (!note || !note.p || !arr) return out;
+  if (type === 'triad') return triadNotes(note, arr, size);
   const harm = (a, b) => {
     const pcA = a.p / a.q, pcB = b.p / b.q;
     const oct = Math.round(Math.log2((b.freq / a.freq) / (pcB / pcA)));
@@ -2372,7 +2419,7 @@ function firePulse(idx, t, S, voiceIdx) {
       // Chord: on strong pulses the melody note brings its most harmonic neighbours along
       const chordAmt = S.chord || 0;
       if (chordAmt > 0 && Math.random() < chordAmt * nr) {
-        const cns = chordNotes(note, noteArr, Math.round(S.chordSize || 2));
+        const cns = chordNotes(note, noteArr, Math.round(S.chordSize || 2), S.chordType);
         // The more notes, the quieter each, so a chord stays near the level of a single note
         const cLevel = 0.55 / Math.sqrt(cns.length || 1);
         cns.forEach(cn => {
@@ -2657,7 +2704,7 @@ const P = {
   synnefism: 0,
   stepwise: 0,
   hold: 0,
-  chord: 0, chordSize: 2,
+  chord: 0, chordSize: 2, chordType: 'open',
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
@@ -2692,7 +2739,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open',
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2731,7 +2778,7 @@ function rebuildVoiceState(ve) {
   vs.density = vp.density;
   vs.stepwise = vp.stepwise || 0;
   vs.hold = vp.hold || 0;
-  vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2;
+  vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2; vs.chordType = vp.chordType || 'open';
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
@@ -2832,6 +2879,7 @@ function applyState(snap) {
   if (v1.stepwise === undefined) P.stepwise = 0;   // presets saved before the slider existed
   if (v1.hold === undefined) P.hold = 0;
   if (v1.chord === undefined) { P.chord = 0; P.chordSize = 2; }
+  if (v1.chordType === undefined) P.chordType = 'open';
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
@@ -2839,6 +2887,7 @@ function applyState(snap) {
     if (snap.v2.stepwise === undefined) voiceExts[0].params.stepwise = 0;
     if (snap.v2.hold === undefined) voiceExts[0].params.hold = 0;
     if (snap.v2.chord === undefined) { voiceExts[0].params.chord = 0; voiceExts[0].params.chordSize = 2; }
+    if (snap.v2.chordType === undefined) voiceExts[0].params.chordType = 'open';
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
@@ -2846,6 +2895,7 @@ function applyState(snap) {
     if (snap.v3.stepwise === undefined) voiceExts[1].params.stepwise = 0;
     if (snap.v3.hold === undefined) voiceExts[1].params.hold = 0;
     if (snap.v3.chord === undefined) { voiceExts[1].params.chord = 0; voiceExts[1].params.chordSize = 2; }
+    if (snap.v3.chordType === undefined) voiceExts[1].params.chordType = 'open';
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -2948,7 +2998,8 @@ function syncUI() {
   if (sy) { sy.value = P.synnefism||0; const syv=document.getElementById('syv'); if(syv) syv.textContent=(P.synnefism||0).toFixed(2); }
   const chd = document.getElementById('chord');
   if (chd) { chd.value = P.chord||0; document.getElementById('chord-v').textContent = (P.chord||0).toFixed(2);
-    document.getElementById('chordSize').value = P.chordSize||2; document.getElementById('chordSize-v').textContent = Math.round(P.chordSize||2); }
+    document.getElementById('chordSize').value = P.chordSize||2; document.getElementById('chordSize-v').textContent = Math.round(P.chordSize||2);
+    document.getElementById('chordType').value = P.chordType || 'open'; }
   const hld = document.getElementById('hold');
   if (hld) { hld.value = P.hold||0; document.getElementById('hold-v').textContent = (P.hold||0).toFixed(2); }
   const stw = document.getElementById('stepwise');
@@ -2984,6 +3035,7 @@ function syncVoiceUI() {
     g(pfx+'-hold', vp.hold||0);         s(pfx+'-hold-v', (vp.hold||0).toFixed(2));
     g(pfx+'-chord', vp.chord||0);       s(pfx+'-chord-v', (vp.chord||0).toFixed(2));
     g(pfx+'-chordSize', vp.chordSize||2); s(pfx+'-chordSize-v', Math.round(vp.chordSize||2));
+    g(pfx+'-chordType', vp.chordType || 'open');
     g(pfx+'-scale', vp.scale);
     g(pfx+'-tonic', vp.tonic);
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
@@ -3139,6 +3191,7 @@ function applyMorphBetween(a, b, t) {
   P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
   P.chord = (av1.chord || 0) + ((bv1.chord || 0) - (av1.chord || 0)) * t;
   P.chordSize = (t > 0.5 ? bv1.chordSize : av1.chordSize) || 2;
+  P.chordType = (t > 0.5 ? bv1.chordType : av1.chordType) || 'open';
   syncUI();
   rebuildState();
   const VOICE_NUMERIC = [
@@ -3158,6 +3211,7 @@ function applyMorphBetween(a, b, t) {
     vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
     vp.chord = (va.chord || 0) + ((vb.chord || 0) - (va.chord || 0)) * t;
     vp.chordSize = (t > 0.5 ? vb.chordSize : va.chordSize) || 2;
+    vp.chordType = (t > 0.5 ? vb.chordType : va.chordType) || 'open';
     if (t > 0.5) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
       if (vb.strat) vp.strat = vb.strat;
@@ -3663,7 +3717,7 @@ function rebuildState() {
   state.echoProbability = P.echoProbability;
   state.stepwise = P.stepwise || 0;
   state.hold = P.hold || 0;
-  state.chord = P.chord || 0; state.chordSize = P.chordSize || 2;
+  state.chord = P.chord || 0; state.chordSize = P.chordSize || 2; state.chordType = P.chordType || 'open';
   state.complexity = P.complexity;
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
@@ -4768,6 +4822,7 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.chordSize = Math.round(+e.target.value); state.chordSize = P.chordSize;
     document.getElementById('chordSize-v').textContent = P.chordSize;
   });
+  document.getElementById('chordType')?.addEventListener('change', e => { P.chordType = e.target.value; state.chordType = P.chordType; });
   document.getElementById('hold')?.addEventListener('input', e => {
     P.hold = +e.target.value; state.hold = P.hold;
     document.getElementById('hold-v').textContent = P.hold.toFixed(2);
@@ -4889,6 +4944,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.chordSize = Math.round(+e.target.value); ve.state.chordSize = ve.params.chordSize;
     document.getElementById(pfx+'-chordSize-v').textContent = ve.params.chordSize;
   });
+  document.getElementById(pfx+'-chordType').addEventListener('change', e => { ve.params.chordType = e.target.value; ve.state.chordType = ve.params.chordType; });
   document.getElementById(pfx+'-hold').addEventListener('input', e => {
     ve.params.hold = +e.target.value;
     ve.state.hold = ve.params.hold;
