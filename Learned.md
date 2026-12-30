@@ -219,6 +219,13 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**A modulator must not be clocked by the thing it modulates.**
+The synced LFO takes its phase from voice 1's loop position. On the tempo slider
+that is a feedback loop: phase speed ∝ bpm, so the LFO crawled through the slow
+end and rushed past the fast end (measured: sine 60–180 bpm, the fall from the
+peak took a third of the time of the rise into it). Rule: an LFO on `bpm` runs
+on the wall clock, with the period of the tempo in the middle of its range.
+
 **A swing around the current value clips when the value sits at an end.**
 The LFO swung ± depth around the slider's value. Many sliders rest at 0 or 1
 (density, complexity), so half the swing was clamped and the slider sat still at

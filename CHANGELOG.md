@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- LFO sync (after ImWeb's beat sync): "Sync to the loop" in the slider menu locks
+  an LFO to the primary voice, one LFO cycle per 1/4, 1/2, 1, 2, 4, 8 or 16
+  loops, in phase with the downbeat and following tempo changes. Rate is greyed
+  out while synced. On the tempo slider itself a synced LFO runs in even time.
 - LFO range and shape (after ImWeb's ctrlMin/ctrlMax and LFO shapes): Min and
   Max replace Depth, so the sweep is set in the slider's own units and no longer
   clips at the end of the slider; six shapes (sine, triangle, sawtooth, ramp
