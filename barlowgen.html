@@ -3052,7 +3052,7 @@ function onMidiMessage(e) {
   if (ccMap[data[1]] !== undefined) {
     const pName = ccMap[data[1]];
     if (Object.prototype.hasOwnProperty.call(P, pName)) {
-      const el = document.getElementById(pName);
+      const el = menuEl(pName);   // by data-param: the karplus sliders' ids differ from their names
       const min = el ? parseFloat(el.min) : 0;
       const max = el ? parseFloat(el.max) : 1;
       const val = min + (data[2] / 127) * (max - min);
@@ -3064,6 +3064,18 @@ function onMidiMessage(e) {
       P[pName] = val;
       syncUI();
       rebuildState();
+    } else {
+      // A slider of voice 2 or 3: set the slider and let its own handler do the rest
+      const el = menuEl(pName);
+      if (!el) return;
+      const min = parseFloat(el.min), max = parseFloat(el.max);
+      const val = min + (data[2] / 127) * (max - min);
+      if (midiPickup[pName]) {
+        if (Math.abs(val - parseFloat(el.value)) > (max - min) * 0.04) return;
+        delete midiPickup[pName];
+      }
+      el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
 }
@@ -3545,7 +3557,6 @@ function tickModulators(dt) {
   const lfoKeys = Object.keys(lfoSlots);
   for (let i = 0; i < lfoKeys.length; i++) {
     const pName = lfoKeys[i];
-    if (!Object.prototype.hasOwnProperty.call(P, pName)) continue;
     const lfo = lfoSlots[pName];
     if (lfo.sync && playing && pName !== 'bpm') {   // locked to voice 1: one LFO cycle = lfo.sync loops
       const ph = (lfoCyclePos() / lfo.sync) % 1;
@@ -3566,18 +3577,18 @@ function tickModulators(dt) {
     lfo.wait = (lfo.wait || 0) + dt;
     if (lfo.wait < 0.05) continue;
     lfo.wait = 0;
-    const el = document.querySelector('input[data-param="' + pName + '"]');
+    const el = menuEl(pName);
     if (!el) continue;
-    const min = parseFloat(el.min), max = parseFloat(el.max);
-    if (P[pName] !== lfo.last) {   // moved by hand, preset or CC: the range moves with it
+    const min = parseFloat(el.min), max = parseFloat(el.max), cur = parseFloat(el.value);
+    if (cur !== lfo.last) {   // moved by hand, preset or CC: the range moves with it
       const w = lfo.hi - lfo.lo;
-      lfo.lo = Math.max(min, Math.min(max - w, lfo.lo + P[pName] - lfo.last));
+      lfo.lo = Math.max(min, Math.min(max - w, lfo.lo + cur - lfo.last));
       lfo.hi = lfo.lo + w;
     }
     // The LFO sweeps between lo and hi, in the slider's own units (after ImWeb's ctrlMin/ctrlMax)
     el.value = lfo.lo + lfoShape(lfo.shape, lfo.phase, lfo.sh) * (lfo.hi - lfo.lo);
-    if (parseFloat(el.value) !== P[pName]) el.dispatchEvent(new Event('input', { bubbles: true }));
-    lfo.last = P[pName];
+    lfo.last = parseFloat(el.value);
+    if (lfo.last !== cur) el.dispatchEvent(new Event('input', { bubbles: true }));
   }
 }
 // Where voice 1 is, in loops since play started: whole loops + the part of this one.
@@ -3618,7 +3629,7 @@ function lfoRateText() {
   });
 }
 function lfoMark(pName, on) {
-  const el = document.querySelector('input[data-param="' + pName + '"]');
+  const el = menuEl(pName);
   const lbl = el && el.previousElementSibling;
   if (lbl && lbl.classList.contains('lbl')) lbl.classList.toggle('lfo-on', on);
 }
@@ -4950,11 +4961,23 @@ document.getElementById('input-load-session').addEventListener('change', e => {
   e.target.value = '';
 });
 
+// Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders
+// and every slider of voice 2 and 3. The key is data-param, or the element's id.
+const MENU_SEL = 'input[data-param], input[type=range][id^="v2-"], input[type=range][id^="v3-"], ' +
+                 'input[type=range][id$="-v2"], input[type=range][id$="-v3"]';
+function menuKey(el) { return el.dataset.param || el.id; }
+function menuEl(key) { return document.querySelector('input[data-param="' + key + '"]') || document.getElementById(key); }
+function menuName(key) {   // v2-density, sl-kDecay-v3 → voice 2 · density, voice 3 · kDecay
+  const m = /^v([23])-(.+)$/.exec(key) || /^sl-(.+)-v([23])$/.exec(key);
+  if (!m) return key;
+  return /^v/.test(key) ? 'voice ' + m[1] + ' \u00b7 ' + m[2] : 'voice ' + m[2] + ' \u00b7 ' + m[1];
+}
+
 // Context menu
 function showCtxMenu(e, paramName, tip) {
   e.preventDefault();
   ctxParam = paramName;
-  document.getElementById('ctx-label').textContent = paramName;
+  document.getElementById('ctx-label').textContent = menuName(paramName);
   const tipLine = document.getElementById('ctx-tip');   // touch only: stands in for the hover tooltip
   tipLine.textContent = tip || '';
   tipLine.style.display = tip ? 'block' : 'none';
@@ -4970,10 +4993,10 @@ function showCtxMenu(e, paramName, tip) {
   }
   document.getElementById('ctx-lfo-sync').value = String(lfo ? lfo.sync || 0 : 0);
   // Min and Max take the slider's own range; a new LFO starts as half of it, around the value
-  const src = document.querySelector('input[data-param="' + paramName + '"]');
+  const src = menuEl(paramName);
   if (src) {
     const min = parseFloat(src.min), max = parseFloat(src.max), w = (max - min) / 2;
-    const lo = lfo ? lfo.lo : Math.max(min, Math.min(max - w, P[paramName] - w / 2));
+    const lo = lfo ? lfo.lo : Math.max(min, Math.min(max - w, parseFloat(src.value) - w / 2));
     const hi = lfo ? lfo.hi : lo + w;
     [['min', lo], ['max', hi]].forEach(([k, v]) => {
       const el = document.getElementById('ctx-lfo-' + k);
@@ -4998,9 +5021,9 @@ function hideCtxMenu() {
 
 // Right-click delegation on the right panel
 document.getElementById('panel').addEventListener('contextmenu', e => {
-  const el = e.target.closest('[data-param]');
+  const el = e.target.closest(MENU_SEL);
   if (!el) return;
-  showCtxMenu(e, el.dataset.param);
+  showCtxMenu(e, menuKey(el));
 });
 
 // Touch has no right-click: a long press on a slider, or on its label, opens
@@ -5013,10 +5036,10 @@ let ctxOpenedAt = 0;
   document.addEventListener('pointerdown', e => {
     cancel();
     if (e.pointerType !== 'touch' || e.target.closest('#ctx-menu')) return;
-    let t = e.target.closest('[data-param]');
+    let t = e.target.closest(MENU_SEL);
     if (!t) {
       const lbl = e.target.closest('.lbl'), next = lbl && lbl.nextElementSibling;
-      if (next && next.matches('[data-param]')) t = next;
+      if (next && next.matches(MENU_SEL)) t = next;
     }
     if (!t) return;
     el = t; sx = e.clientX; sy = e.clientY;
@@ -5024,9 +5047,9 @@ let ctxOpenedAt = 0;
     timer = setTimeout(() => {
       const hit = el;
       cancel();
-      if (!hit || (hit.value !== v0 && !lfoSlots[hit.dataset.param])) return;
+      if (!hit || (hit.value !== v0 && !lfoSlots[menuKey(hit)])) return;
       ctxOpenedAt = performance.now();
-      showCtxMenu({ preventDefault() {}, clientX: sx, clientY: sy }, hit.dataset.param,
+      showCtxMenu({ preventDefault() {}, clientX: sx, clientY: sy }, menuKey(hit),
         hit.dataset.tip || (hit.previousElementSibling && hit.previousElementSibling.dataset.tip));
       const m = document.getElementById('ctx-menu');
       m.style.top = Math.max(8, sy - m.offsetHeight - 16) + 'px';
@@ -5091,8 +5114,8 @@ document.addEventListener('DOMContentLoaded', () => {
       hi:    Math.max(lfoA, lfoB),
       phase: old ? old.phase : 0,
       sh:    old ? old.sh : Math.random(),
-      base:  old ? old.base : P[ctxParam],   // the value Clear returns to
-      last:  P[ctxParam]
+      base:  old ? old.base : parseFloat(menuEl(ctxParam).value),   // the value Clear returns to
+      last:  parseFloat(menuEl(ctxParam).value)
     };
     lfoMark(ctxParam, true);
     hideCtxMenu();
@@ -5105,7 +5128,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (old) {
       delete lfoSlots[ctxParam];
       lfoMark(ctxParam, false);
-      const el = document.querySelector('input[data-param="' + ctxParam + '"]');
+      const el = menuEl(ctxParam);
       if (el) { el.value = old.base; el.dispatchEvent(new Event('input', { bubbles: true })); } // back to the centre
     }
     hideCtxMenu();

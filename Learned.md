@@ -219,6 +219,12 @@ dispatches `input`, so it takes the same path as a hand; keep the centre in
 `lfo.base` and treat any change it did not make (`P[name] !== lfo.last`) as a
 new centre.
 
+**Look a slider up by what names it, not by guessing its id.**
+MIDI CC looked up the slider with `getElementById(paramName)`. The karplus
+sliders have ids like `sl-kDecay`, so no element was found, the range fell back
+to 0–1 and a CC drove karplus decay (0.90–0.999) far out of range. Rule: use
+`menuEl(key)`, which finds a slider by `data-param` first and by id second.
+
 **A modulator must not be clocked by the thing it modulates.**
 The synced LFO takes its phase from voice 1's loop position. On the tempo slider
 that is a feedback loop: phase speed ∝ bpm, so the LFO crawled through the slow
