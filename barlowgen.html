@@ -621,6 +621,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row"><div class="lbl"><span>tonic shift</span><span id="tsv">0.0</span></div><input type="range" id="tonicShift" data-param="tonicShift" min="-12" max="12" step="0.1" value="0"></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="syv">0.00</span></div><input type="range" id="synnefism" data-param="synnefism" min="0" max="1" step="0.01" value="0"></div>
+    <div class="row"><div class="lbl"><span>stepwise</span><span id="stepwise-v">0.00</span></div><input type="range" id="stepwise" data-param="stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare."></div>
     <div class="row"><div class="lbl"><span>rotation</span><span id="rv">0.00</span></div><input type="range" id="rotation" data-param="rotation" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="complexity-v">1.00</span></div><input type="range" id="complexity" data-param="complexity" min="0" max="1" step="0.01" value="1.0"></div>
   </div>
@@ -729,6 +730,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>tonality</span><span id="v2tv">0.65</span></div>
       <input type="range" id="v2-tonality" min="0" max="1" step="0.01" value="0.65">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>stepwise</span><span id="v2-stepwise-v">0.00</span></div>
+      <input type="range" id="v2-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
     </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
@@ -877,6 +882,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>tonality</span><span id="v3tv">0.65</span></div>
       <input type="range" id="v3-tonality" min="0" max="1" step="0.01" value="0.65">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>stepwise</span><span id="v3-stepwise-v">0.00</span></div>
+      <input type="range" id="v3-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
     </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
@@ -2131,9 +2140,12 @@ const lfoSlots = {};
 let probVizVisible = false, probVizOn = false, randomBurst = 0;
 const phraseLoop = { active: false, len: 8, buf: [], pos: 0 };
 
-function weightedPick(notes, normRank, tonality, synnefism, driftBias, driftDepth) {
+function weightedPick(notes, normRank, tonality, synnefism, driftBias, driftDepth, last, step) {
   synnefism = synnefism || 0; driftBias = driftBias || 0; driftDepth = driftDepth || 0;
   if (!notes.length) return null;
+  // Stepwise: weigh each note by its distance in semitones from the last one played.
+  // 0 leaves the choice as it was; at 1 a fifth is about 50 times less likely than a whole step
+  const lastF = (step > 0.001 && last && last.freq) ? last.freq : 0;
   const k = tonality * 3.0;  // 0=flat/random → 3=strongly tonic-weighted
   const n = notes.length;
   const weights = notes.map((note, i) => {
@@ -2143,7 +2155,13 @@ function weightedPick(notes, normRank, tonality, synnefism, driftBias, driftDept
     const pos = n > 1 ? i / (n - 1) : 0.5;
     const driftW = driftDepth > 0.001
       ? Math.max(0.01, 1 + (pos - 0.5) * driftBias * driftDepth * 4) : 1;
-    return hw_syn * driftW;
+    let stepW = 1;
+    if (lastF) {
+      let d = Math.abs(12 * Math.log2(note.freq / lastF));
+      if (d < 0.5) d = 4;   // the same note again counts as a third, so steps come first (echo prob is the control for repeats)
+      stepW = Math.exp(-d * step * 0.8);
+    }
+    return hw_syn * driftW * stepW;
   });
   let r = Math.random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < n; i++) { r -= weights[i]; if (r <= 0) return notes[i]; }
@@ -2192,11 +2210,11 @@ function firePulse(idx, t, S, voiceIdx) {
     if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length >= phraseLoop.len) {
       const bufNote = phraseLoop.buf[phraseLoop.pos];
       note = (bufNote && Math.random() >= 0.2) ? bufNote
-        : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+        : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
       phraseLoop.buf[phraseLoop.pos] = note;
       phraseLoop.pos = (phraseLoop.pos + 1) % phraseLoop.len;
     } else if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length < phraseLoop.len) {
-      note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0);
+      note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
       phraseLoop.buf.push(note);
     }
     if (note === null) {
@@ -2207,7 +2225,8 @@ function firePulse(idx, t, S, voiceIdx) {
         note = weightedPick(pool, nr, ton,
           S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0),
           S.driftBias || 0,
-          S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0));
+          S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0),
+          S.lastNote, S.stepwise);
       }
     }
     const tonicMult = S.tonicMult || 1;
@@ -2550,6 +2569,7 @@ const P = {
   tonicShift: 0,
   rotation: 0,
   synnefism: 0,
+  stepwise: 0,
   jitter: 0,
   bassVel: 0.5,
   droneLevel: 0, droneType: 'pad', droneFirst: 'auto', droneJivari: 0.6,
@@ -2584,7 +2604,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
   fmDepth: 2.5
@@ -2621,6 +2641,7 @@ function rebuildVoiceState(ve) {
   vs.metricity = vp.metricity;
   vs.tonality = vp.tonality;
   vs.density = vp.density;
+  vs.stepwise = vp.stepwise || 0;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
   vs.fmDepth = vp.fmDepth ?? 2.5;
@@ -2666,14 +2687,17 @@ function applyState(snap) {
   if (!snap) return;
   const v1 = snap.v1 || snap;
   Object.assign(P, v1);
+  if (v1.stepwise === undefined) P.stepwise = 0;   // presets saved before the slider existed
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   if (snap.v2 && voiceExts[0]) {
     Object.assign(voiceExts[0].params, snap.v2);
+    if (snap.v2.stepwise === undefined) voiceExts[0].params.stepwise = 0;
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
     Object.assign(voiceExts[1].params, snap.v3);
+    if (snap.v3.stepwise === undefined) voiceExts[1].params.stepwise = 0;
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -2773,6 +2797,8 @@ function syncUI() {
   if (ts) { ts.value = P.tonicShift||0; const tsv=document.getElementById('tsv'); if(tsv) tsv.textContent=(P.tonicShift||0).toFixed(1); }
   const sy = document.getElementById('synnefism');
   if (sy) { sy.value = P.synnefism||0; const syv=document.getElementById('syv'); if(syv) syv.textContent=(P.synnefism||0).toFixed(2); }
+  const stw = document.getElementById('stepwise');
+  if (stw) { stw.value = P.stepwise||0; document.getElementById('stepwise-v').textContent = (P.stepwise||0).toFixed(2); }
   const ro = document.getElementById('rotation');
   if (ro) { ro.value = P.rotation||0; const rv=document.getElementById('rv'); if(rv) rv.textContent=(P.rotation||0).toFixed(2); }
   const cxEl = document.getElementById('complexity');
@@ -2800,6 +2826,7 @@ function syncVoiceUI() {
     setStratField(pfx+'-strat', vp.strat);
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
+    g(pfx+'-stepwise', vp.stepwise||0); s(pfx+'-stepwise-v', (vp.stepwise||0).toFixed(2));
     g(pfx+'-scale', vp.scale);
     g(pfx+'-tonic', vp.tonic);
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
@@ -2950,6 +2977,7 @@ function applyMorphBetween(a, b, t) {
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
+  P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
   syncUI();
   rebuildState();
   const VOICE_NUMERIC = [
@@ -2965,6 +2993,7 @@ function applyMorphBetween(a, b, t) {
     VOICE_NUMERIC.forEach(k => {
       if (k in va && k in vb) vp[k] = va[k] + (vb[k] - va[k]) * t;
     });
+    vp.stepwise = (va.stepwise || 0) + ((vb.stepwise || 0) - (va.stepwise || 0)) * t;
     if (t > 0.5) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
       if (vb.strat) vp.strat = vb.strat;
@@ -3462,6 +3491,7 @@ function rebuildState() {
   state.swing = P.swing;
   state.restCluster = P.restCluster;
   state.echoProbability = P.echoProbability;
+  state.stepwise = P.stepwise || 0;
   state.complexity = P.complexity;
   state.driftRate = P.driftRate;
   state.driftDepth = P.driftDepth;
@@ -4558,6 +4588,10 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
     P.synnefism = +e.target.value;
     document.getElementById('syv').textContent = (+e.target.value).toFixed(2);
   });
+  document.getElementById('stepwise')?.addEventListener('input', e => {
+    P.stepwise = +e.target.value; state.stepwise = P.stepwise;
+    document.getElementById('stepwise-v').textContent = P.stepwise.toFixed(2);
+  });
   document.getElementById('complexity')?.addEventListener('input', e => {
     P.complexity = +e.target.value;
     document.getElementById('complexity-v').textContent = P.complexity.toFixed(2);
@@ -4662,6 +4696,11 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.params.tonality = +e.target.value;
     ve.state.tonality = ve.params.tonality;
     document.getElementById(pfx+'tv').textContent = ve.params.tonality.toFixed(2);
+  });
+  document.getElementById(pfx+'-stepwise').addEventListener('input', e => {
+    ve.params.stepwise = +e.target.value;
+    ve.state.stepwise = ve.params.stepwise;
+    document.getElementById(pfx+'-stepwise-v').textContent = ve.params.stepwise.toFixed(2);
   });
   document.getElementById(pfx+'-scale').addEventListener('change', e => {
     if (scaleLock) P.scale = e.target.value;   // before rebuildVoiceState, which holds the voice to P

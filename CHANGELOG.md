@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Stepwise: a new slider in each voice (HARMONY in voice 1, beside tonality
+  in voice 2 and 3). `P.stepwise` / `params.stepwise`, 0–1. `weightedPick()`
+  multiplies each note's weight by exp(−d · stepwise · 0.8), d = semitones
+  from the voice's last note (the same note counts as d = 4, so steps come
+  before repeats). 0 = as before. Measured on the default scale: leaps larger
+  than a major third fall from about 85% of the moves to under 10%. Stored in
+  presets and sessions, morphs, and has the LFO / MIDI learn menu; presets
+  saved before it load it as 0. Not touched by the randomizers.
 - Scale lock: a "same scale and tonic in all voices" lock on the MASTER tab
   (the same lock as the small padlock beside each scale and tonic field).
   Fixed: the lock was broken by the randomizers, which gave each voice its
