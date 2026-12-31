@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Randomizers cover the newer controls. `randomChordsOf(o)` (chords 0.2–0.8
+  or off, 1–3 notes, open or triad, strum 0–0.6 or off), `randomMelodyOf(o)`
+  (stepwise 0.2–0.9 or off, hold 0–0.5 or off), `randomTimingOf(vp)` (gate
+  0.4–1, jitter 0–0.3, swing 0–0.5, drift), each group off about half the
+  time. Used by the master randomizer, the harmony / expression randomizers
+  (stepwise / hold) and the voice 2 and 3 randomizers. The CHORDS and TIMING
+  sections have their own ⚄ (`randomizeChords(vi)`, `randomizeTiming(vi)`).
 - Panel sections: the controls added lately have their own collapsible,
   detachable sections. Voice 1: CHORDS (`hdr-chords`: chords, chord notes,
   chord type, strum) between HARMONY and TIMBRE. Voice 2 and 3: TIMING
@@ -69,15 +76,14 @@ are kept on purpose — they are the quickest way back into the code.
   note); MPE and off are unaffected. The instrument dispatch moved from
   `firePulse()` into `soundNote()`. Stored in presets and sessions, morphs
   (size switches at the midpoint), LFO / MIDI learn menu; older presets load
-  chords as 0. Not touched by the randomizers.
+  chords as 0.
 - Hold: a new slider in each voice (RHYTHM in voice 1, under stepwise in
   voice 2 and 3). `P.hold` / `params.hold`, 0–1 = the chance that a struck
   note lasts 1–4 more pulses (short holds likelier; `S.holdLeft` counts them
   down in `firePulse()`), during which the voice strikes nothing and no rest
   is counted. A hold never crosses the loop's first pulse. Measured: mean
   note length 1.6 pulses at 0, about 3 at 1. Stored in presets and sessions,
-  morphs, has the LFO / MIDI learn menu; older presets load it as 0. Not
-  touched by the randomizers.
+  morphs, has the LFO / MIDI learn menu; older presets load it as 0.
 - Stepwise: a new slider in each voice (HARMONY in voice 1, beside tonality
   in voice 2 and 3). `P.stepwise` / `params.stepwise`, 0–1. `weightedPick()`
   multiplies each note's weight by exp(−d · stepwise · 0.8), d = semitones
@@ -85,7 +91,7 @@ are kept on purpose — they are the quickest way back into the code.
   before repeats). 0 = as before. Measured on the default scale: leaps larger
   than a major third fall from about 85% of the moves to under 10%. Stored in
   presets and sessions, morphs, and has the LFO / MIDI learn menu; presets
-  saved before it load it as 0. Not touched by the randomizers.
+  saved before it load it as 0.
 - Scale lock: a "same scale and tonic in all voices" lock on the MASTER tab
   (the same lock as the small padlock beside each scale and tonic field).
   Fixed: the lock was broken by the randomizers, which gave each voice its

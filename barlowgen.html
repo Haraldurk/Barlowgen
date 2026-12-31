@@ -632,6 +632,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-title">Chords</span>
     <span class="sec-help" data-tip="Chords: how often a melody note brings a chord (strong pulses first), how many notes, open chords or triads, and strum, which strikes the notes one after another."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
+    <span class="sec-rand" data-sec="chords" title="randomize chords">⚄</span>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords')">&#10530;</span>
   </div>
   <div id="body-chords" class="sec-body">
@@ -877,6 +878,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-title">Timing</span>
     <span class="sec-help" data-tip="Timing of this voice: note length (gate), random shift (jitter), swing, held notes, and the slow drift of its register."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
+    <span class="sec-rand" data-sec="timing2" title="randomize voice 2 timing">⚄</span>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing2')">&#10530;</span>
   </div>
   <div id="body-timing2" class="sec-body">
@@ -896,6 +898,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-title">Chords</span>
     <span class="sec-help" data-tip="Chords: how often a melody note brings a chord (strong pulses first), how many notes, open chords or triads, and strum, which strikes the notes one after another."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
+    <span class="sec-rand" data-sec="chords2" title="randomize voice 2 chords">⚄</span>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords2')">&#10530;</span>
   </div>
   <div id="body-chords2" class="sec-body">
@@ -1068,6 +1071,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-title">Timing</span>
     <span class="sec-help" data-tip="Timing of this voice: note length (gate), random shift (jitter), swing, held notes, and the slow drift of its register."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
+    <span class="sec-rand" data-sec="timing3" title="randomize voice 3 timing">⚄</span>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing3')">&#10530;</span>
   </div>
   <div id="body-timing3" class="sec-body">
@@ -1087,6 +1091,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-title">Chords</span>
     <span class="sec-help" data-tip="Chords: how often a melody note brings a chord (strong pulses first), how many notes, open chords or triads, and strum, which strikes the notes one after another."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
+    <span class="sec-rand" data-sec="chords3" title="randomize voice 3 chords">⚄</span>
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords3')">&#10530;</span>
   </div>
   <div id="body-chords3" class="sec-body">
@@ -4479,6 +4484,36 @@ function barlowRandomStrat(maxPulses, maxFactors) {
   return factors.length ? factors : [4];
 }
 
+// Randomizers for the newer controls. Kept moderate: each group is off about half the
+// time, so a random piece is not always full of chords, holds and swing. o = P or a
+// voice's params
+function randomChordsOf(o) {
+  o.chord = Math.random() < 0.55 ? 0.2 + Math.random() * 0.6 : 0;
+  o.chordSize = 1 + Math.floor(Math.random() * 3);
+  o.chordType = Math.random() < 0.5 ? 'open' : 'triad';
+  o.strum = Math.random() < 0.5 ? Math.random() * 0.6 : 0;
+}
+function randomMelodyOf(o) {
+  o.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
+  o.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
+}
+function randomTimingOf(vp) {   // voice 2 and 3
+  vp.gate = 0.4 + Math.random() * 0.6;
+  vp.jitter = Math.random() < 0.5 ? Math.random() * 0.3 : 0;
+  vp.swing = Math.random() < 0.4 ? Math.random() * 0.5 : 0;
+  vp.driftRate = Math.random() < 0.5 ? Math.random() : 0;
+  vp.driftDepth = 0.2 + Math.random() * 0.6;
+  vp.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
+}
+// Section buttons: vi undefined = voice 1, 0 / 1 = voice 2 / 3
+function randomizeChords(vi) {
+  if (vi === undefined) { randomChordsOf(P); syncUI(); rebuildState(); }
+  else { randomChordsOf(voiceExts[vi].params); rebuildVoiceState(voiceExts[vi]); syncVoiceUI(); }
+  randomBurst = 1;
+}
+function randomizeTiming(vi) {
+  randomTimingOf(voiceExts[vi].params); rebuildVoiceState(voiceExts[vi]); syncVoiceUI(); randomBurst = 1;
+}
 function randomizeRhythm() {
   P.strat = barlowRandomStrat(12, 3);
   P.metricity = 0.15 + Math.random() * 0.75;
@@ -4496,6 +4531,7 @@ function randomizeHarmony() {
   P.tonality = 0.20 + Math.random() * 0.75;
   P.complexity = 0.4 + Math.random() * 0.6;
   P.tonicShift = Math.random() < 0.2 ? (Math.floor(Math.random() * 7) - 3) : 0;
+  P.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
   syncUI(); rebuildState(); randomBurst = 1;
 }
 
@@ -4520,6 +4556,7 @@ function randomizeExpression() {
     P.echoProbability *= 0.4;
   }
   P.velocityDepth = 0.2 + Math.random() * 0.8;
+  P.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
   syncUI(); rebuildState(); randomBurst = 1;
 }
 
@@ -4538,6 +4575,7 @@ function randomizeVoice2() {
   ve.params.metricity = 0.2 + Math.random() * 0.7;
   ve.params.tonality = 0.2 + Math.random() * 0.75;
   ve.params.density = 0.4 + Math.random() * 0.6;
+  randomMelodyOf(ve.params); randomChordsOf(ve.params); randomTimingOf(ve.params);
   rebuildVoiceState(ve);
   syncVoiceUI(); randomBurst = 1;
 }
@@ -4549,6 +4587,7 @@ function randomizeVoice3() {
   ve.params.metricity = 0.2 + Math.random() * 0.7;
   ve.params.tonality = 0.2 + Math.random() * 0.75;
   ve.params.density = 0.4 + Math.random() * 0.6;
+  randomMelodyOf(ve.params); randomChordsOf(ve.params); randomTimingOf(ve.params);
   rebuildVoiceState(ve);
   syncVoiceUI(); randomBurst = 1;
 }
@@ -4562,6 +4601,7 @@ function randomizeVoices() {
     ve.params.metricity = 0.2 + Math.random() * 0.7;
     ve.params.tonality = 0.2 + Math.random() * 0.75;
     ve.params.density = 0.4 + Math.random() * 0.6;
+    randomMelodyOf(ve.params); randomChordsOf(ve.params); randomTimingOf(ve.params);
     rebuildVoiceState(ve);
   });
   syncVoiceUI(); randomBurst = 1;
@@ -4573,6 +4613,7 @@ function doRandomize() {
   randomizeTimbre();
   randomizeExpression();
   randomizeDrift();
+  randomChordsOf(P);
   randomizeVoices();
   // Constraint: metricity and tonality not both below 0.25
   if (P.metricity < 0.25 && P.tonality < 0.25) P.tonality = 0.25;
@@ -5614,6 +5655,11 @@ document.querySelectorAll('.sec-rand').forEach(btn => {
     else if (sec === 'voice3')    randomizeVoice3();
     else if (sec === 'expression') randomizeExpression();
     else if (sec === 'drift')     randomizeDrift();
+    else if (sec === 'chords')    randomizeChords();
+    else if (sec === 'chords2')   randomizeChords(0);
+    else if (sec === 'chords3')   randomizeChords(1);
+    else if (sec === 'timing2')   randomizeTiming(0);
+    else if (sec === 'timing3')   randomizeTiming(1);
   });
 });
 // Session save / load
