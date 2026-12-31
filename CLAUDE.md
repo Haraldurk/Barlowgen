@@ -28,7 +28,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Single file: barlowgen.html (~3500+ lines)
 - P object: all V1 parameters
 - state object: derived from P via rebuildState()
-- voiceExts[0,1]: V2 and V3, each has params+state+pTime+pIdx
+- voiceExts[0,1]: V2 and V3, each has params+state+pTime+pIdx (+driftPhase). Own gate,
+  jitter, swing, driftRate, driftDepth (VOICE_TIMING); voiceFill(vp, src) gives older
+  presets and sessions the values that keep their sound
 - firePulse(idx, t, S, vIdx): parameterized, no globals
 - scheduler(): runs every 48ms, lookahead 150ms
 - vQueue: visual events keyed to audio time

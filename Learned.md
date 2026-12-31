@@ -309,3 +309,11 @@ the LFO both write the slider), the unsaved mark (an LFO moves the value, so
 every preset looked unsaved) and sessions.
 Rule: when something new is stored in a preset, walk `stripLocked()`,
 `startPresetFade()`, `liveIsUnsaved()` and `saveSession()` / `loadSession()`.
+
+**Making a shared control per-voice changes old presets unless they inherit it.**
+Jitter was read from `P` for all three voices. Giving voice 2 and 3 their own
+jitter with a default of 0 would have made every old preset with jitter sound
+tighter in two voices. `voiceFill()` copies voice 1's jitter into a voice
+whose preset has none.
+Rule: when a shared value becomes per-voice, a preset without the new key
+gets the value it used to share, not the new default.
