@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Gate goes up to 3 in every voice (sliders `gate` and `v2-gate` … `v4-gate`,
+  were 0.05–1). The length formula is unchanged, `pulseDur * gate * (1.4 + 1.2
+  * nr)`, so gate 3 gives notes of 4.2 to 7.8 pulses. The randomizers and
+  evolve still stay at 1 or below. Voice 1's gate slider has a help text.
+
 - Docs: new `screenshot.png` (four voices, keyboard overlay, tab 4 of the
   M · 1 · 2 · 3 · 4 strip open).
 
