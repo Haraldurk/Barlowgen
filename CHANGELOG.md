@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- The dot in a voice's tab dims when the voice is switched off (voice 1: when its
+  audio is muted). `voiceDotSync(n, off)` sets the tab dot and the status bar's mute
+  dot together. Fix: the mute dots of voices that start switched off were bright at
+  load; they are now dimmed from the start.
+
 - Fix: over MIDI, a pitch struck again while it still sounded was cut short by the
   earlier note's note-off (common with gate above 1, hold, and voices sharing a
   channel). Note-offs now wait in `midiOffs` until they are due (`midiFlushOffs()`,

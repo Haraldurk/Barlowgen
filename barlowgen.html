@@ -227,7 +227,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   cursor: pointer;
   text-transform: uppercase;
 }
-.vtab-dot { font-size: 8px; margin-right: 5px; vertical-align: 1px; }   /* the voice's colour */
+.vtab-dot { font-size: 8px; margin-right: 5px; vertical-align: 1px; transition: opacity 0.15s; }   /* the voice's colour */
+.vtab.off .vtab-dot { opacity: 0.22; }   /* voice switched off (voice 1: audio muted) */
 .vtab.active {
   color: var(--accent);
   border-bottom-color: var(--accent);
@@ -3010,9 +3011,16 @@ function syncVoiceUI() {
     g(pfx+'-level', vp.level ?? 1); s(pfx+'-level-v', (vp.level ?? 1).toFixed(2));
     const enCb = document.getElementById(pfx+'-en');
     if (enCb) enCb.checked = vp.enabled;
-    const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
-    if (dot) dot.classList.toggle('muted', !vp.enabled);
+    voiceDotSync(vi + 1, !vp.enabled);
   });
+}
+// A voice that is off: its mute dot in the status bar and the dot in its tab are dimmed.
+// n = 0 for voice 1 (audio mute), i + 1 for voiceExts[i] (switched off)
+function voiceDotSync(n, off) {
+  const dot = document.querySelector(`.sb-mute-dot[data-vmute="${n}"]`);
+  if (dot) dot.classList.toggle('muted', off);
+  const tab = document.querySelector(`.vtab[data-voice="${n}"]`);
+  if (tab) tab.classList.toggle('off', off);
 }
 
 function savePreset(idx) {
@@ -4577,13 +4585,13 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
     if (i === 0) {
       // V1: audio mute only (no enable checkbox)
       voiceMuted[0] = !voiceMuted[0];
-      dot.classList.toggle('muted', voiceMuted[0]);
+      voiceDotSync(0, voiceMuted[0]);
       updateVoiceGains();
     } else {
       // the other voices: toggle voice enable
       const ve = voiceExts[i - 1];
       ve.params.enabled = !ve.params.enabled;
-      dot.classList.toggle('muted', !ve.params.enabled);
+      voiceDotSync(i, !ve.params.enabled);
       const cb = document.getElementById(voiceKey(i - 1) + '-en');
       if (cb) cb.checked = ve.params.enabled;
       if (ve.params.enabled) rebuildVoiceState(ve);
@@ -4976,8 +4984,7 @@ voiceExts.forEach((ve, vi) => {
   document.getElementById(pfx+'-en').addEventListener('change', e => {
     ve.params.enabled = e.target.checked;
     if (e.target.checked) rebuildVoiceState(ve);
-    const dot = document.querySelector(`.sb-mute-dot[data-vmute="${vi + 1}"]`);
-    if (dot) dot.classList.toggle('muted', !ve.params.enabled);
+    voiceDotSync(vi + 1, !ve.params.enabled);
   });
   wireStratField(pfx+'-strat', () => ve.params.strat, s => { ve.params.strat = s; rebuildVoiceState(ve); });
   document.getElementById(pfx+'-metricity').addEventListener('input', e => {
@@ -5521,6 +5528,7 @@ if (navigator.requestMIDIAccess) {
     acc.onstatechange = populateMidiDevices;
   }).catch(() => {});
 }
+voiceExts.forEach((ve, i) => voiceDotSync(i + 1, !ve.params.enabled));   // dots of voices that start switched off
 requestAnimationFrame(frame);
 // Strat randomizer button
 const stratRandBtn = document.getElementById('strat-rand');
