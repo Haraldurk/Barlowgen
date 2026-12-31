@@ -823,6 +823,11 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>density</span><span id="v2-density-v">1.00</span></div>
       <input type="range" id="v2-density" min="0" max="1" step="0.01" value="1.0">
     </div>
+    <div class="row"><div class="lbl"><span>gate</span><span id="v2-gate-v">0.80</span></div><input type="range" id="v2-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
+    <div class="row"><div class="lbl"><span>jitter</span><span id="v2-jitter-v">0.00</span></div><input type="range" id="v2-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
+    <div class="row"><div class="lbl"><span>swing</span><span id="v2-swing-v">0.00</span></div><input type="range" id="v2-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
+    <div class="row"><div class="lbl"><span>drift rate</span><span id="v2-driftRate-v">0.00</span></div><input type="range" id="v2-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
+    <div class="row"><div class="lbl"><span>drift depth</span><span id="v2-driftDepth-v">0.50</span></div><input type="range" id="v2-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
     <div class="row">
       <div class="lbl"><span>wave</span></div>
       <select id="v2-wave">
@@ -989,6 +994,11 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>density</span><span id="v3-density-v">1.00</span></div>
       <input type="range" id="v3-density" min="0" max="1" step="0.01" value="1.0">
     </div>
+    <div class="row"><div class="lbl"><span>gate</span><span id="v3-gate-v">0.80</span></div><input type="range" id="v3-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
+    <div class="row"><div class="lbl"><span>jitter</span><span id="v3-jitter-v">0.00</span></div><input type="range" id="v3-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
+    <div class="row"><div class="lbl"><span>swing</span><span id="v3-swing-v">0.00</span></div><input type="range" id="v3-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
+    <div class="row"><div class="lbl"><span>drift rate</span><span id="v3-driftRate-v">0.00</span></div><input type="range" id="v3-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
+    <div class="row"><div class="lbl"><span>drift depth</span><span id="v3-driftDepth-v">0.50</span></div><input type="range" id="v3-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
     <div class="row">
       <div class="lbl"><span>wave</span></div>
       <select id="v3-wave">
@@ -2405,9 +2415,11 @@ function firePulse(idx, t, S, voiceIdx) {
       const playFreq = note.freq * tonicMult;
       const amp = 0.07 + 0.14 * nr;
       const gate = S.gate !== undefined ? S.gate : 0.8;
-      const jOff = P.jitter > 0 ? (Math.random() - 0.5) * P.jitter * S.pulseDur * 0.5 : 0;
-      const swingOffset = (voiceIdx === 0 && idx % 2 === 1 && (S.swing || P.swing || 0) > 0)
-        ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
+      // Voice 1 reads P; voice 2 and 3 have their own jitter and swing in their state
+      const jit = voiceIdx === 0 ? P.jitter : (S.jitter || 0);
+      const swAmt = voiceIdx === 0 ? (S.swing || P.swing || 0) : (S.swing || 0);
+      const jOff = jit > 0 ? (Math.random() - 0.5) * jit * S.pulseDur * 0.5 : 0;
+      const swingOffset = (idx % 2 === 1 && swAmt > 0) ? swAmt * 0.33 * S.pulseDur : 0;
       const tFire = t + jOff + swingOffset;
       // Barlow duration: minimum 1.5 + nr * 1.0 scaling
       let dur = S.pulseDur * gate * (1.4 + 1.2 * nr);
@@ -2749,6 +2761,7 @@ function makeVoiceParams(strat, chan) {
     wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
+    jitter: 0, swing: 0, driftRate: 0, driftDepth: 0.5,
   fmDepth: 2.5
   };
 }
@@ -2788,6 +2801,9 @@ function rebuildVoiceState(ve) {
   vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2; vs.chordType = vp.chordType || 'open'; vs.strum = vp.strum || 0;
   vs.wave = vp.wave;
   vs.gate = vp.gate;
+  vs.jitter = vp.jitter || 0;
+  vs.swing = vp.swing || 0;
+  vs.driftDepth = vp.driftDepth ?? 0.5;
   vs.fmDepth = vp.fmDepth ?? 2.5;
   updateVoiceGains();
   vs.karplusDecay = vp.karplusDecay ?? 0.98;
@@ -2879,6 +2895,15 @@ function lfoSig(map) {
   return JSON.stringify(Object.keys(map).sort().map(k => [k, LFO_KEEP.slice(0, 8).map(f => map[k][f]), map[k].steps]));
 }
 
+// Controls voice 2 and 3 got later. A preset or session saved before them loads the values
+// that give the sound it had: no swing or drift, and voice 1's jitter, which used to be shared
+function voiceFill(vp, src) {
+  if (src.jitter === undefined) vp.jitter = P.jitter || 0;
+  if (src.swing === undefined) vp.swing = 0;
+  if (src.driftRate === undefined) vp.driftRate = 0;
+  if (src.driftDepth === undefined) vp.driftDepth = 0.5;
+}
+
 function applyState(snap) {
   if (!snap) return;
   const v1 = snap.v1 || snap;
@@ -2897,6 +2922,7 @@ function applyState(snap) {
     if (snap.v2.chord === undefined) { voiceExts[0].params.chord = 0; voiceExts[0].params.chordSize = 2; }
     if (snap.v2.chordType === undefined) voiceExts[0].params.chordType = 'open';
     if (snap.v2.strum === undefined) voiceExts[0].params.strum = 0;
+    voiceFill(voiceExts[0].params, snap.v2);
     rebuildVoiceState(voiceExts[0]);
   }
   if (snap.v3 && voiceExts[1]) {
@@ -2906,6 +2932,7 @@ function applyState(snap) {
     if (snap.v3.chord === undefined) { voiceExts[1].params.chord = 0; voiceExts[1].params.chordSize = 2; }
     if (snap.v3.chordType === undefined) voiceExts[1].params.chordType = 'open';
     if (snap.v3.strum === undefined) voiceExts[1].params.strum = 0;
+    voiceFill(voiceExts[1].params, snap.v3);
     rebuildVoiceState(voiceExts[1]);
   }
   syncUI(); syncVoiceUI(); rebuildState();
@@ -3033,6 +3060,8 @@ function syncUI() {
   if (vdEl) { vdEl.value = P.velocityDepth??0.7; const vdv=document.getElementById('velocityDepth-v'); if(vdv) vdv.textContent=(P.velocityDepth??0.7).toFixed(2); }
 }
 
+// Timing controls of voice 2 and 3: name and default
+const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5]];
 function syncVoiceUI() {
   [['v2', 0], ['v3', 1]].forEach(([pfx, vi]) => {
     const vp = voiceExts[vi] && voiceExts[vi].params;
@@ -3053,6 +3082,7 @@ function syncVoiceUI() {
     g(pfx+'-octave', vp.octave);       s(pfx+'ov', vp.octave);
     g(pfx+'-ambitus', vp.ambitus);     s(pfx+'-ambitus-v', vp.ambitus + ' oct');
     g(pfx+'-density', vp.density);     s(pfx+'-density-v', vp.density.toFixed(2));
+    VOICE_TIMING.forEach(([k, d]) => { g(pfx+'-'+k, vp[k] ?? d); s(pfx+'-'+k+'-v', (vp[k] ?? d).toFixed(2)); });
     g(pfx+'-wave', vp.wave);
     const kcEl = document.getElementById(pfx === 'v2' ? 'kc-v2' : 'kc-v3');
     if (kcEl) kcEl.style.display = vp.wave === 'karplus' ? 'block' : 'none';
@@ -3209,7 +3239,8 @@ function applyMorphBetween(a, b, t) {
   rebuildState();
   const VOICE_NUMERIC = [
     'metricity','tonality','density','gate','gateMin','gateMax',
-    'octave','ambitus','velocityMin','velocityMax','level'
+    'octave','ambitus','velocityMin','velocityMax','level',
+    'jitter','swing','driftRate','driftDepth'
   ];
   const VOICE_DISCRETE = ['scale','tonic','wave','midiChan','enabled'];
   [0, 1].forEach(vi => {
@@ -3890,6 +3921,12 @@ function tickModulators(dt) {
   const driftPeriod = 120 / (P.driftRate * 0.9 + 0.1);
   driftPhase = (driftPhase + dt / driftPeriod) % 1;
   state.driftBias = P.driftRate > 0.001 ? Math.sin(driftPhase * Math.PI * 2) : 0;
+  // Voice 2 and 3 drift on their own, each with its own phase
+  voiceExts.forEach(ve => {
+    const r = ve.params.driftRate || 0;
+    ve.driftPhase = ((ve.driftPhase || 0) + dt / (120 / (r * 0.9 + 0.1))) % 1;
+    ve.state.driftBias = r > 0.001 ? Math.sin(ve.driftPhase * Math.PI * 2) : 0;
+  });
 
   // Resonance detection
   if (playing && AC) {
@@ -5010,6 +5047,13 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
     ve.state.density = ve.params.density;
     document.getElementById(pfx+'-density-v').textContent = (+e.target.value).toFixed(2);
   });
+  VOICE_TIMING.forEach(([k]) => {
+    document.getElementById(pfx+'-'+k).addEventListener('input', e => {
+      ve.params[k] = +e.target.value;
+      if (k !== 'driftRate') ve.state[k] = ve.params[k];   // drift rate is read by tickModulators()
+      document.getElementById(pfx+'-'+k+'-v').textContent = ve.params[k].toFixed(2);
+    });
+  });
   document.getElementById(pfx+'-wave').addEventListener('change', e => {
     ve.params.wave = e.target.value; ve.state.wave = e.target.value;
     const kcId = vi === 0 ? 'kc-v2' : 'kc-v3';
@@ -5570,8 +5614,8 @@ function loadSession(file) {
       return;
     }
     if (data.v1) Object.assign(P, data.v1);
-    if (data.v2) Object.assign(voiceExts[0].params, data.v2);
-    if (data.v3) Object.assign(voiceExts[1].params, data.v3);
+    if (data.v2) { Object.assign(voiceExts[0].params, data.v2); voiceFill(voiceExts[0].params, data.v2); }
+    if (data.v3) { Object.assign(voiceExts[1].params, data.v3); voiceFill(voiceExts[1].params, data.v3); }
     if (data.presets) {
       presets.length = 0;
       data.presets.forEach(p => presets.push(p));

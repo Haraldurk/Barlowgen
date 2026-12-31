@@ -6,6 +6,17 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Voice 2 and 3 have their own gate, jitter, swing, drift rate and drift
+  depth (`VOICE_TIMING`; sliders `v2-gate` … `v3-driftDepth` under density).
+  Before: jitter was voice 1's for every voice, swing and drift were voice 1
+  only, and gate was a parameter without a slider. `firePulse()` reads
+  `S.jitter` / `S.swing` for voice 2 and 3; `tickModulators()` gives each
+  voice its own drift wave (`ve.driftPhase` → `state.driftBias`).
+  `voiceFill()` loads older presets and sessions with voice 1's jitter, no
+  swing and no drift, so they sound as before. Stored in presets and
+  sessions, morphs, LFO / MIDI learn menu. Still shared with voice 1:
+  rest cluster, complexity, synnefism, velocity depth; voice 1 only: echo
+  prob, phrase loop, rotation, tonic shift.
 - Strum: a slider in each voice under chord type (`P.strum` / `params.strum`,
   0–1). The notes of a chord, the melody note included, are struck one after
   another: gap = strum × 80 ms, never more than 0.8 × pulseDur / chord notes,
