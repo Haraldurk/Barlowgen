@@ -121,6 +121,17 @@ channel (fixed in `6239102`).
 session save/load. Missing one link gives a control that works until a preset
 is loaded. The Karplus parameters took six commits for this reason.
 
+**Prove a refactor with a recording, not with a reading.**
+Making the code loop over `voiceExts` touched some sixty places. The check was a
+script that seeds `Math.random`, runs the randomizers, fires a few hundred pulses
+per voice straight through `firePulse()`, applies presets, morphs, locks and a
+session, moves every voice control, and writes all of it to a file; the file
+from `main` and the file from the branch had to be identical. Values that follow
+the clock (`driftBias`, the lit pulse) are left out, or two runs of the same
+code differ.
+Rule: before a change that must not alter behaviour, record the behaviour of
+`main` with a fixed seed and compare. Run the recording twice on `main` first.
+
 **One piece of state, however many controls show it.**
 The mute dots and the voice-enable checkbox drifted apart until both were made
 to read and write the same value (`ec4c65c`).

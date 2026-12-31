@@ -6,6 +6,17 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- More than three voices, step 1 of 4: the code no longer names voice 2 and 3
+  by their place. `voiceKey(i)` gives a voice's key (`'v2'`, `'v3'`) in presets
+  and sessions and the prefix of its element ids; `captureState()`,
+  `applyState()`, `stripLocked()`, `applyMorphBetween()`, `liveIsUnsaved()`,
+  sessions, `syncVoiceUI()`, the control wiring, `STRAT_VIEWS`, the rings and
+  the randomizers loop over `voiceExts`. `voiceGains[]` replaces `v1Gain` /
+  `v2Gain` / `v3Gain`, `randomizeVoice(vi)` replaces `randomizeVoice2()` /
+  `randomizeVoice3()`, and the LFO and menu keys accept any voice number. No
+  change in sound or layout; there are still two entries in `voiceExts` and
+  the panels of voice 2 and 3 are still written out by hand.
+
 - Voice 2 and 3 have their own rest cluster, complexity, synnefism and
   velocity depth (sliders `v2-restCluster` … `v3-velocityDepth`; listed in
   `VOICE_TIMING`). They used to follow voice 1's values (`VOICE_SHARED`):

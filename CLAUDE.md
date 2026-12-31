@@ -28,7 +28,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Single file: barlowgen.html (~3500+ lines)
 - P object: all V1 parameters
 - state object: derived from P via rebuildState()
-- voiceExts[0,1]: V2 and V3, each has params+state+pTime+pIdx (+driftPhase). Own gate,
+- voiceExts: the voices after the first (now V2 and V3). Code loops over it and never names
+  a voice by its place: voiceKey(i) = 'v2', 'v3' … is the voice's key in presets and sessions
+  and the prefix of its element ids; voiceGains[] holds one gain per voice ([0] = voice 1);
+  randomizeVoice(vi) randomizes one. Each has params+state+pTime+pIdx (+driftPhase). Own gate,
   jitter, swing, driftRate, driftDepth, restCluster, complexity, synnefism, velocityDepth
   (VOICE_TIMING); voiceFill(vp, src) gives older presets and sessions the values that keep
   their sound (VOICE_SHARED = the four that used to follow voice 1)
