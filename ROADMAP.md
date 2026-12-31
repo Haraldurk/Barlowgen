@@ -17,8 +17,6 @@ None known. Add new ones here as they are found.
 - Voices: there are four. A fifth is one more line in `VOICE_DEFS`, but the tab strip and
   the ring radii are laid out for four. Not yet checked: the load of four voices with chords
   and echo on the iPad. In pitch-bend tuning each voice needs its own MIDI channel.
-- MIDI out: a note that starts while the same pitch is still sounding on the same channel
-  is cut short by the earlier note's note-off. Long gates and holds make this more likely.
 - Percussion, next steps: more sounds by rank (five bands), ghost notes and
   fills, stereo placement and an echo send, MIDI out on channel 10, tap pads
   and a mute per sound.

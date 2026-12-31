@@ -344,3 +344,16 @@ tighter in two voices. `voiceFill()` copies voice 1's jitter into a voice
 whose preset has none.
 Rule: when a shared value becomes per-voice, a preset without the new key
 gets the value it used to share, not the new default.
+
+## A MIDI note-off sent ahead of time cannot be taken back
+
+`midiPlay()` sent each note-off together with its note-on, timed `t + dur`. When the
+same pitch was struck again on the same channel before that time, the old note-off
+arrived in the middle of the new note and ended it: with gate 3, 28 of 103 notes were
+cut short, and 89 of 219 with chords, hold and two voices on one channel.
+
+Rule: a message that a later event may need to change is kept in the page until it is
+due (here `midiOffs`, sent by `midiFlushOffs()` at the end of `scheduler()`, after
+every voice has fired). Measure what a synth hears per key (note-on to the next
+note-off on that key), not what the page asked for.
+
