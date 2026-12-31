@@ -39,11 +39,14 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (clockFree), audioIdle() then skips built-in sounds, shiftClocks() rejoins the audio clock
 - hcolor(nh, alpha, hoff): amber(38)→blue(226) harmonicity encoding
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
-- Stratification diagram: #strat-viz canvas + #strat-viz-txt under the primary strat field,
-  drawn by stratVizTick() from frame() (bars = barlowIndis, lines = grouping, lit pulse from
-  lfoCyclePos()); redraws only when stratVizKey changes; previews the field while it is edited.
-  stratDraw(cv, strat, w, barsH, head) does the drawing. Pick-list: #strat-pick toggles
-  #strat-list, rows built from STRAT_LIST on first opening (stratListToggle)
+- Stratification diagram, one per voice: canvas strat-viz + strat-viz-txt under the strat
+  field (voice 2 / 3: v2-strat-viz …; stratId(v, name) builds the ids, v = '' | 'v2' | 'v3'),
+  drawn by stratVizTick() from frame() for each entry of STRAT_VIEWS ({ v, strat(), head(Q),
+  key }; bars = barlowIndis, lines = grouping, lit pulse from lfoCyclePos() for voice 1 and
+  from the voice's own pIdx / pTime for voice 2 and 3); redraws only when the view's key
+  changes; previews the field while it is edited. stratDraw(cv, strat, w, barsH, head) does
+  the drawing. Pick-list: .strat-pick toggles .strat-list, rows built from STRAT_LIST on
+  first opening (stratListToggle(v))
 - LFOs in presets and sessions: captureState().lfo = lfoCapture() (settings, no phase);
   lfoRestore(map, everything) from applyState() / loadSession(); undefined map (older
   presets) = leave running LFOs alone; lfoLocked(key) = recall locks; lfoField(key) =

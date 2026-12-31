@@ -81,9 +81,9 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 #sc-lanes canvas.active { touch-action: none; cursor: crosshair; background: rgba(255,255,255,0.05); }
 #sc-text-toggle { padding: 3px 8px; background: none; border: 0.5px solid rgba(160,165,190,0.3); border-radius: 3px; color: rgba(160,165,190,0.7); font-family: var(--mono); font-size: 10px; cursor: pointer; }
 #body-score.sc-text #sc-text-toggle { color: #e8c840; border-color: rgba(232,200,64,0.5); }
-#strat-pick { flex-shrink: 0; padding: 2px 7px; background: rgba(120,150,230,0.08); border: 1px solid rgba(120,150,230,0.3); color: rgba(150,175,240,0.8); font-family: var(--mono); font-size: 12px; border-radius: 3px; cursor: pointer; }
-#strat-pick.on { background: rgba(120,150,230,0.25); }
-#strat-list { margin-top: 8px; max-height: 264px; overflow-y: auto; border: 0.5px solid rgba(120,150,230,0.25); border-radius: 4px; }
+.strat-pick { flex-shrink: 0; padding: 2px 7px; background: rgba(120,150,230,0.08); border: 1px solid rgba(120,150,230,0.3); color: rgba(150,175,240,0.8); font-family: var(--mono); font-size: 12px; border-radius: 3px; cursor: pointer; }
+.strat-pick.on { background: rgba(120,150,230,0.25); }
+.strat-list { margin-top: 8px; max-height: 264px; overflow-y: auto; border: 0.5px solid rgba(120,150,230,0.25); border-radius: 4px; }
 .strat-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; cursor: pointer; border-bottom: 0.5px solid rgba(255,255,255,0.05); }
 .strat-row:hover { background: rgba(120,150,230,0.10); }
 .strat-row-txt { flex: 1; min-width: 0; font-size: 10px; line-height: 1.35; color: rgba(160,165,190,0.7); }
@@ -303,7 +303,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 
   /* Long-press menu (MIDI learn, LFO): larger rows; a held label must not select text */
   .lbl { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-  #strat-pick, #strat-rand { min-width: 36px; min-height: 36px; font-size: 14px !important; }
+  .strat-pick, #strat-rand { min-width: 36px; min-height: 36px; font-size: 14px !important; }
   .strat-row { padding: 10px 8px; }
   .seq-nav { min-width: 36px; min-height: 32px; font-size: 14px; }
   #ctx-menu { min-width: 220px !important; max-width: 260px; font-size: 13px !important; }
@@ -527,12 +527,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>stratification</span></div>
       <div style="display:flex;gap:6px;align-items:center">
         <input type="text" id="strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="3 2" style="flex:1;min-width:0" spellcheck="false">
-        <button id="strat-pick" title="Choose a common stratification" onclick="stratListToggle()">&#9662;</button>
+        <button id="strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle()">&#9662;</button>
         <button id="strat-rand" title="Barlowian random stratification"
           data-tip="Generates stratification by weighted prime selection.&#10;Probability ∝ 1/ξ(p) — prime 2 most likely (ξ=1),&#10;then 3 (ξ=2.67), 5 (ξ=6.4), 7 (ξ=14.7) rarely.&#10;Barlow's indigestibility drives the meter vocabulary."
           style="flex-shrink:0;padding:2px 7px;background:rgba(232,200,64,0.08);border:1px solid rgba(232,200,64,0.25);color:rgba(232,200,64,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;cursor:pointer;transition:all 0.15s">⚄</button>
       </div>
-      <div id="strat-list" style="display:none"></div>
+      <div id="strat-list" class="strat-list" style="display:none"></div>
       <canvas id="strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
       <div id="strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
@@ -744,7 +744,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" spellcheck="false">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" style="flex:1;min-width:0" spellcheck="false">
+        <button id="v2-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('v2')">&#9662;</button>
+      </div>
+      <div id="v2-strat-list" class="strat-list" style="display:none"></div>
+      <canvas id="v2-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
+      <div id="v2-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v2mv">0.50</span></div>
@@ -937,7 +943,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
-      <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" spellcheck="false">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" style="flex:1;min-width:0" spellcheck="false">
+        <button id="v3-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('v3')">&#9662;</button>
+      </div>
+      <div id="v3-strat-list" class="strat-list" style="display:none"></div>
+      <canvas id="v3-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
+      <div id="v3-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="v3mv">0.50</span></div>
@@ -4202,11 +4214,15 @@ const STRAT_LIST = [
   ['7 2', 'seven beats, each in two'], ['5 3', 'five beats, each in three'],
   ['2 2 2 2', 'duple, four levels deep'], ['3 3 2', 'nine beats in two'], ['7 3', 'seven beats, each in three'], ['2 2 2 3', 'eight beats in three'],
 ];
-function stratListToggle() {
-  const box = document.getElementById('strat-list');
+// One diagram and pick-list per voice. v = '' (voice 1), 'v2' or 'v3'; element ids are
+// strat… for voice 1 and v2-strat… / v3-strat… for the others
+const stratId = (v, name) => (v ? v + '-' : '') + name;
+function stratListToggle(v) {
+  v = v || '';
+  const box = document.getElementById(stratId(v, 'strat-list'));
   const open = box.style.display === 'none';
   box.style.display = open ? 'block' : 'none';
-  document.getElementById('strat-pick').classList.toggle('on', open);
+  document.getElementById(stratId(v, 'strat-pick')).classList.toggle('on', open);
   if (!open || box.childElementCount) return;
   STRAT_LIST.forEach(([nums, desc]) => {   // built on first opening: the canvases need the box's width
     const strat = parseStrat(nums), row = document.createElement('div');
@@ -4214,41 +4230,53 @@ function stratListToggle() {
     row.innerHTML = '<div class="strat-row-txt"><b>' + nums + '</b><span>' + strat.reduce((a, b) => a * b, 1) + ' pulses \u00b7 ' + desc + '</span></div>' +
                     '<canvas style="position:static;display:block;width:84px;flex-shrink:0"></canvas>';
     row.addEventListener('click', () => {
-      const f = document.getElementById('strat');   // the same path as typing it and pressing Enter
+      const f = document.getElementById(stratId(v, 'strat'));   // the same path as typing it and pressing Enter
       f.value = nums; f.dataset.editing = '1'; f.dispatchEvent(new Event('change'));
-      stratListToggle();
+      stratListToggle(v);
     });
     box.appendChild(row);
     stratDraw(row.querySelector('canvas'), strat, 84, 22, -1);
   });
 }
 
-let stratVizKey = '';
+// What each diagram shows: the voice's strat, and head() = the pulse playing now (-1 = none)
+const STRAT_VIEWS = [
+  { v: '', strat: () => P.strat, head: Q => {
+      if (Q !== state.indis.length) return -1;
+      const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
+      return (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
+    } },
+  ...[0, 1].map(i => ({ v: 'v' + (i + 2), strat: () => voiceExts[i].params.strat, head: Q => {
+      const ve = voiceExts[i];
+      if (!ve.params.enabled || ve.pTime === null || Q !== ve.state.indis.length) return -1;
+      // pIdx is the next pulse to fire, at pTime, so the one sounding now lies before it
+      const pos = ve.pIdx - (ve.pTime - clockNow()) / ve.state.pulseDur;
+      return ((Math.floor(pos) % Q) + Q) % Q;
+    } })),
+];
 function stratVizTick() {
-  const cv = document.getElementById('strat-viz');
-  const w = cv ? cv.clientWidth : 0;
-  if (!w) return;   // section closed or another tab
-  const field = document.getElementById('strat');
-  let strat = P.strat, preview = false;
-  if (field.dataset.editing) {
-    const t = parseStrat(field.value);
-    if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
-  }
-  const raw = barlowIndis(strat), Q = raw.length;
-  let head = -1;
-  if (playing && !preview && Q === state.indis.length) {
-    const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
-    head = (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
-  }
-  const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
-  if (key === stratVizKey) return;
-  stratVizKey = key;
-  const tiers = strat.length - 1;
-  stratDraw(cv, strat, w, 44, head);
-  const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
-    (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
-    '. Tall bar = strong pulse.';
-  document.getElementById('strat-viz-txt').textContent = (preview ? 'preview: ' : '') + txt;
+  STRAT_VIEWS.forEach(view => {
+    const cv = document.getElementById(stratId(view.v, 'strat-viz'));
+    const w = cv ? cv.clientWidth : 0;
+    if (!w) return;   // section closed or another tab
+    const field = document.getElementById(stratId(view.v, 'strat'));
+    let strat = view.strat(), preview = false;
+    if (field.dataset.editing) {
+      const t = parseStrat(field.value);
+      if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
+    }
+    const Q = strat.reduce((a, b) => a * b, 1);
+    const head = (playing && !preview) ? view.head(Q) : -1;
+    const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
+    if (key === view.key) return;
+    view.key = key;
+    const tiers = strat.length - 1;
+    stratDraw(cv, strat, w, 44, head);
+    const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
+      (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
+      '. Tall bar = strong pulse.';
+    document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = (preview ? 'preview: ' : '') + txt;
+  });
 }
 
 function frame(ts) {
