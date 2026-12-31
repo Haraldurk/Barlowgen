@@ -758,6 +758,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>metricity</span><span id="{v}mv">0.50</span></div>
       <input type="range" id="{v}-metricity" min="0" max="1" step="0.01" value="0.5">
     </div>
+    <div class="row"><div class="lbl"><span>rotation</span><span id="{v}-rotation-v">0.00</span></div><input type="range" id="{v}-rotation" min="0" max="1" step="0.01" value="0" data-tip="Shifts this voice's pattern of strong and weak pulses round its loop. 0 = the strongest pulse comes first; 0.5 = it comes halfway through."></div>
     <div class="row">
       <div class="lbl"><span>tonality</span><span id="{v}tv">0.65</span></div>
       <input type="range" id="{v}-tonality" min="0" max="1" step="0.01" value="0.65">
@@ -827,6 +828,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>ambitus</span><span id="{v}-ambitus-v">2 oct</span></div>
       <input type="range" id="{v}-ambitus" min="1" max="4" step="1" value="2">
     </div>
+    <div class="row"><div class="lbl"><span>tonic shift</span><span id="{v}-tonicShift-v">0.0</span></div><input type="range" id="{v}-tonicShift" min="-12" max="12" step="0.1" value="0" data-tip="Moves this voice's whole scale up or down, in semitones (7 = a fifth up). Fractions give microtonal shifts. 0 = on the tonic."></div>
     <div class="row">
       <div class="lbl"><span>density</span><span id="{v}-density-v">1.00</span></div>
       <input type="range" id="{v}-density" min="0" max="1" step="0.01" value="1.0">
@@ -900,6 +902,12 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row">
       <div class="lbl"><span>hold</span><span id="{v}-hold-v">0.00</span></div>
       <input type="range" id="{v}-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
+    </div>
+    <div class="row"><div class="lbl"><span>echo prob</span><span id="{v}-echoProbability-v">0.00</span></div><input type="range" id="{v}-echoProbability" min="0" max="1" step="0.01" value="0" data-tip="Chance that this voice repeats the note it played last instead of choosing a new one."></div>
+    <div class="row">
+      <label title="Phrase loop: the voice remembers its last 8 notes and replays them, changing about one in five" style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(160,165,190,0.65);cursor:pointer">
+        <input type="checkbox" id="{v}-loop"> phrase loop
+      </label>
     </div>
     <div class="row"><div class="lbl"><span>drift rate</span><span id="{v}-driftRate-v">0.00</span></div><input type="range" id="{v}-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
     <div class="row"><div class="lbl"><span>drift depth</span><span id="{v}-driftDepth-v">0.50</span></div><input type="range" id="{v}-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
@@ -2282,15 +2290,16 @@ function firePulse(idx, t, S, voiceIdx) {
     const filtered = noteArr.filter(n => n.nh >= (1 - (S.complexity !== undefined ? S.complexity : (P.complexity || 1))));
     const pool = filtered.length ? filtered : noteArr;
     let note = null;
-    if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length >= phraseLoop.len) {
-      const bufNote = phraseLoop.buf[phraseLoop.pos];
+    const lp = S.loop;   // the voice's own phrase loop (voice 1: phraseLoop)
+    if (lp && lp.active && lp.buf.length >= lp.len) {
+      const bufNote = lp.buf[lp.pos];
       note = (bufNote && Math.random() >= 0.2) ? bufNote
         : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
-      phraseLoop.buf[phraseLoop.pos] = note;
-      phraseLoop.pos = (phraseLoop.pos + 1) % phraseLoop.len;
-    } else if (voiceIdx === 0 && phraseLoop.active && phraseLoop.buf.length < phraseLoop.len) {
+      lp.buf[lp.pos] = note;
+      lp.pos = (lp.pos + 1) % lp.len;
+    } else if (lp && lp.active && lp.buf.length < lp.len) {
       note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
-      phraseLoop.buf.push(note);
+      lp.buf.push(note);
     }
     if (note === null) {
       const ep = S.echoProbability || 0;
@@ -2534,7 +2543,7 @@ function logVoiceSummary() {
     if (!ve.params.enabled) return;
     voices.push({
       label: 'voice ' + (i + 2), ch: ve.state.midiChan,
-      scale: ve.params.scale, tonic: ve.params.tonic, tonicShift: 0,
+      scale: ve.params.scale, tonic: ve.params.tonic, tonicShift: ve.params.tonicShift || 0,
       tonality: ve.state.tonality,
       pool: ve.state.notes.aroha || ve.state.notes
     });
@@ -2678,6 +2687,7 @@ function makeVoiceParams(strat, chan) {
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
     jitter: 0, swing: 0, driftRate: 0, driftDepth: 0.5,
     restCluster: 0, complexity: 1, synnefism: 0, velocityDepth: 0.7,
+    echoProbability: 0, rotation: 0, tonicShift: 0,
   fmDepth: 2.5
   };
 }
@@ -2685,7 +2695,8 @@ function makeVoiceState() {
   return {
     indis: [], notes: [], pulseDur: 0.4,
     metricity: 0.5, tonality: 0.5, density: 1,
-    wave: 'triangle', gate: 0.8, lastFreq: 440, midiChan: 1
+    wave: 'triangle', gate: 0.8, lastFreq: 440, midiChan: 1,
+    loop: { active: false, len: 8, buf: [], pos: 0 }   // phrase loop, like voice 1's phraseLoop; not saved
   };
 }
 
@@ -2693,6 +2704,7 @@ function makeVoiceState() {
 // and sessions and the prefix of its element ids, so code loops over voiceExts and never
 // names a voice by its place
 function voiceKey(i) { return 'v' + (i + 2); }
+state.loop = phraseLoop;   // firePulse() reads every voice's phrase loop from its state
 const voiceExts = VOICE_DEFS.map(d =>
   ({ params: makeVoiceParams(d.strat.slice(), d.chan), state: makeVoiceState(), pTime: null, pIdx: 0 }));
 
@@ -2707,8 +2719,10 @@ function rebuildVoiceState(ve) {
     if (se) se.value = vp.scale;
     if (te) te.value = vp.tonic;
   }
-  vs.indis = barlowIndis(vp.strat);
-  vs.notes = buildNotes(vp.scale, vp.tonic, vp.octave, vp.ambitus);
+  const raw = barlowIndis(vp.strat), off = Math.round((vp.rotation || 0) * raw.length) % raw.length;
+  vs.indis = off ? [...raw.slice(off), ...raw.slice(0, off)] : raw;
+  vs.notes = buildNotes(vp.scale, vp.tonic, vp.octave, vp.ambitus, vp.tonicShift || 0);
+  vs.echoProbability = vp.echoProbability || 0;
   const iQ = vp.strat.slice(1).reduce((a,b) => a*b, 1) || 1;
   vs.pulseDur = 60 / (P.bpm * iQ);
   vs.metricity = vp.metricity;
@@ -2815,6 +2829,7 @@ function lfoSig(map) {
   return JSON.stringify(Object.keys(map).sort().map(k => [k, LFO_KEEP.slice(0, 8).map(f => map[k][f]), map[k].steps]));
 }
 
+const VOICE_OWN = ['echoProbability', 'rotation', 'tonicShift'];
 const VOICE_SHARED = ['restCluster', 'complexity', 'synnefism', 'velocityDepth'];
 // Controls voice 2 and 3 got later. A preset or session saved before them loads the values
 // that give the sound it had: no swing or drift, and voice 1's jitter, which used to be shared
@@ -2824,6 +2839,7 @@ function voiceFill(vp, src) {
   if (src.driftRate === undefined) vp.driftRate = 0;
   if (src.driftDepth === undefined) vp.driftDepth = 0.5;
   VOICE_SHARED.forEach(k => { if (src[k] === undefined) vp[k] = P[k]; });   // these followed voice 1 too
+  VOICE_OWN.forEach(k => { if (src[k] === undefined) vp[k] = 0; });         // only voice 1 had these
 }
 
 function applyState(snap) {
@@ -2979,7 +2995,8 @@ function syncUI() {
 
 // Timing controls of voice 2 and 3: name and default
 const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5],
-  ['restCluster', 0], ['complexity', 1], ['synnefism', 0], ['velocityDepth', 0.7]];
+  ['restCluster', 0], ['complexity', 1], ['synnefism', 0], ['velocityDepth', 0.7],
+  ['echoProbability', 0], ['rotation', 0]];
 function syncVoiceUI() {
   voiceExts.forEach((ve, vi) => {
     const pfx = voiceKey(vi), vp = ve.params;
@@ -3000,6 +3017,9 @@ function syncVoiceUI() {
     g(pfx+'-ambitus', vp.ambitus);     s(pfx+'-ambitus-v', vp.ambitus + ' oct');
     g(pfx+'-density', vp.density);     s(pfx+'-density-v', vp.density.toFixed(2));
     VOICE_TIMING.forEach(([k, d]) => { g(pfx+'-'+k, vp[k] ?? d); s(pfx+'-'+k+'-v', (vp[k] ?? d).toFixed(2)); });
+    g(pfx+'-tonicShift', vp.tonicShift || 0); s(pfx+'-tonicShift-v', (vp.tonicShift || 0).toFixed(1));
+    const lpCb = document.getElementById(pfx+'-loop');
+    if (lpCb) lpCb.checked = ve.state.loop.active;
     g(pfx+'-wave', vp.wave);
     const kcEl = document.getElementById('kc-' + pfx);
     if (kcEl) kcEl.style.display = vp.wave === 'karplus' ? 'block' : 'none';
@@ -3187,6 +3207,7 @@ function applyMorphBetween(a, b, t) {
     vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
     vp.chord = (va.chord || 0) + ((vb.chord || 0) - (va.chord || 0)) * t;
     vp.strum = (va.strum || 0) + ((vb.strum || 0) - (va.strum || 0)) * t;
+    VOICE_OWN.forEach(k => { vp[k] = (va[k] || 0) + ((vb[k] || 0) - (va[k] || 0)) * t; });
     vp.chordSize = (t > 0.5 ? vb.chordSize : va.chordSize) || 2;
     vp.chordType = (t > 0.5 ? vb.chordType : va.chordType) || 'open';
     if (t > 0.5) {
@@ -4133,7 +4154,8 @@ const STRAT_VIEWS = [
       if (!ve.params.enabled || ve.pTime === null || Q !== ve.state.indis.length) return -1;
       // pIdx is the next pulse to fire, at pTime, so the one sounding now lies before it
       const pos = ve.pIdx - (ve.pTime - clockNow()) / ve.state.pulseDur;
-      return ((Math.floor(pos) % Q) + Q) % Q;
+      const off = Math.round((ve.params.rotation || 0) * Q) % Q;   // state.indis is the row rotated by off
+      return (((Math.floor(pos) + off) % Q) + Q) % Q;
     } })),
 ];
 function stratVizTick() {
@@ -5057,8 +5079,18 @@ voiceExts.forEach((ve, vi) => {
     document.getElementById(pfx+'-'+k).addEventListener('input', e => {
       ve.params[k] = +e.target.value;
       if (k !== 'driftRate') ve.state[k] = ve.params[k];   // drift rate is read by tickModulators()
+      if (k === 'rotation') rebuildVoiceState(ve);          // the rotated row is built there
       document.getElementById(pfx+'-'+k+'-v').textContent = ve.params[k].toFixed(2);
     });
+  });
+  document.getElementById(pfx+'-tonicShift').addEventListener('input', e => {
+    ve.params.tonicShift = +e.target.value;
+    ve.state.notes = buildNotes(ve.params.scale, ve.params.tonic, ve.params.octave, ve.params.ambitus, ve.params.tonicShift);
+    document.getElementById(pfx+'-tonicShift-v').textContent = ve.params.tonicShift.toFixed(1);
+  });
+  document.getElementById(pfx+'-loop').addEventListener('change', e => {
+    const lp = ve.state.loop;
+    lp.active = e.target.checked; lp.buf = []; lp.pos = 0;
   });
   document.getElementById(pfx+'-wave').addEventListener('change', e => {
     ve.params.wave = e.target.value; ve.state.wave = e.target.value;

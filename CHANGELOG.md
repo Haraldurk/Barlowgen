@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Voices 2 to 4 get their own **echo prob**, **rotation**, **tonic shift** and
+  **phrase loop**, which only voice 1 had. Sliders `v2-echoProbability`,
+  `v2-rotation`, `v2-tonicShift` and checkbox `v2-loop` (and v3, v4) in the voice
+  template; params `echoProbability`, `rotation`, `tonicShift` (`VOICE_OWN`).
+  `firePulse()` reads the phrase loop from `S.loop` (voice 1: `phraseLoop`).
+  Presets and sessions saved before this load the three as 0. The phrase loop is
+  not saved, as for voice 1. The randomizers leave the new controls alone.
+
 - The dot in a voice's tab dims when the voice is switched off (voice 1: when its
   audio is muted). `voiceDotSync(n, off)` sets the tab dot and the status bar's mute
   dot together. Fix: the mute dots of voices that start switched off were bright at
