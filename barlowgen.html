@@ -1399,7 +1399,7 @@ function parseSclFile(text) {
 
 function applyTuning(name, ratios) {
   SCALES[name] = ratios;
-  for (const id of ['scale', 'v2-scale', 'v3-scale']) {
+  for (const id of ['scale', ...voiceExts.map((ve, i) => voiceKey(i) + '-scale')]) {
     const sel = document.getElementById(id);
     if (!sel) continue;
     if (!sel.querySelector(`option[value="${name}"]`)) {
@@ -1551,7 +1551,7 @@ const midiCfg = (() => {
 const MPE_BEND_RANGE = 48;                 // semitones, the MPE default for member channels
 const mpeBusy = new Array(17).fill(0);     // audio time until which each member channel (2-16) is sounding
 let AC=null,master=null,reverbIn=null,midiOut=null,midiAccess=null;
-let v1Gain=null,v2Gain=null,v3Gain=null;
+let voiceGains = [];   // one gain per voice: [0] voice 1, [1] voice 2, …
 let echoNodes = null; // { d1, d2, fb1, fb2, wet } — the echo, set in initAudio()
 let audioMuted = false;
 let voiceMuted = [false, false, false]; // V1, V2, V3
@@ -1725,14 +1725,13 @@ function updateEcho() {
   }
 }
 
-// Per-voice level: P.level (V1) and params.level (V2, V3) set the three voice gains.
+// Per-voice level: P.level (V1) and params.level (V2 and up) set the voice gains.
 // The V1 mute dot wins over its level. Called from rebuildState() and rebuildVoiceState().
 function updateVoiceGains() {
-  if (!AC || !v1Gain) return;
+  if (!AC || !voiceGains.length) return;
   const t = AC.currentTime;
-  v1Gain.gain.setTargetAtTime(voiceMuted[0] ? 0 : (P.level ?? 1), t, 0.02);
-  v2Gain.gain.setTargetAtTime(voiceExts[0].params.level ?? 1, t, 0.02);
-  v3Gain.gain.setTargetAtTime(voiceExts[1].params.level ?? 1, t, 0.02);
+  voiceGains[0].gain.setTargetAtTime(voiceMuted[0] ? 0 : (P.level ?? 1), t, 0.02);
+  voiceExts.forEach((ve, i) => voiceGains[i + 1].gain.setTargetAtTime(ve.params.level ?? 1, t, 0.02));
 }
 
 // The scheduler's clock. In a browser it is the audio clock. Inside the iPad app
@@ -1785,10 +1784,7 @@ function initAudio() {
   master = AC.createGain();
   master.gain.value = P.volume;
 
-  v1Gain = AC.createGain(); v1Gain.gain.value = 1;
-  v2Gain = AC.createGain(); v2Gain.gain.value = 1;
-  v3Gain = AC.createGain(); v3Gain.gain.value = 1;
-  v1Gain.connect(master); v2Gain.connect(master); v3Gain.connect(master);
+  voiceGains = [P, ...voiceExts].map(() => { const g = AC.createGain(); g.gain.value = 1; g.connect(master); return g; });
   updateVoiceGains();
 
   // Lush ping-pong delay reverb
@@ -2419,9 +2415,7 @@ function chordNotes(note, arr, size, type) {
 function firePulse(idx, t, S, voiceIdx) {
   S = S || state;
   voiceIdx = voiceIdx !== undefined ? voiceIdx : 0;
-  const vDest = voiceIdx === 0 ? (v1Gain || master)
-              : voiceIdx === 1 ? (v2Gain || master)
-              : (v3Gain || master);
+  const vDest = voiceGains[voiceIdx] || master;
   const Q = S.indis.length; if (!Q) return;
   const rank = S.indis[idx];
   const nr = Q > 1 ? rank / (Q - 1) : 1;
@@ -2620,7 +2614,7 @@ function evolveTick() {
   if (Math.random() < e * 0.10 * f) {
     const r = Math.random();
     if (r < 0.30) {
-      const vi = Math.random() < 0.5 ? 0 : 1, ve = voiceExts[vi], vp = ve.params;
+      const vi = Math.floor(Math.random() * voiceExts.length), ve = voiceExts[vi], vp = ve.params;
       vp.enabled = !vp.enabled;
       if (vp.enabled) {
         vp.scale = P.scale; vp.tonic = P.tonic;
@@ -2861,6 +2855,10 @@ function makeVoiceState() {
   };
 }
 
+// Voices after the first live in voiceExts. voiceKey(0) = 'v2' is the voice's key in presets
+// and sessions and the prefix of its element ids, so code loops over voiceExts and never
+// names a voice by its place
+function voiceKey(i) { return 'v' + (i + 2); }
 const voiceExts = [
   { params: makeVoiceParams([2,3], 2), state: makeVoiceState(), pTime: null, pIdx: 0 },
   { params: makeVoiceParams([2,2], 3), state: makeVoiceState(), pTime: null, pIdx: 0 }
@@ -2927,13 +2925,11 @@ function savePresets() {
 }
 
 function captureState() {
-  return {
-    v1: JSON.parse(JSON.stringify(P)),
-    v2: voiceExts[0] ? JSON.parse(JSON.stringify(voiceExts[0].params)) : null,
-    v3: voiceExts[1] ? JSON.parse(JSON.stringify(voiceExts[1].params)) : null,
-    toneEnv: toneEnv.bps.map(bp => [bp[0], bp[1]]),
-    lfo: lfoCapture()
-  };
+  const snap = { v1: JSON.parse(JSON.stringify(P)) };
+  voiceExts.forEach((ve, i) => { snap[voiceKey(i)] = JSON.parse(JSON.stringify(ve.params)); });
+  snap.toneEnv = toneEnv.bps.map(bp => [bp[0], bp[1]]);
+  snap.lfo = lfoCapture();
+  return snap;
 }
 
 // ── LFOs and step sequencers in presets and sessions ─────
@@ -2952,8 +2948,8 @@ function lfoCapture() {
 // A recall lock covers the LFO on a locked slider as well as its value
 function lfoLocked(key) {
   if (recallKeep.tempo && key === 'bpm') return true;
-  if (recallKeep.levels && ['volume', 'level', 'v2-level', 'v3-level'].includes(key)) return true;
-  return recallKeep.voices && /^v[23]-|-v[23]$/.test(key);
+  if (recallKeep.levels && (key === 'volume' || key === 'level' || /^v\d+-level$/.test(key))) return true;
+  return recallKeep.voices && /^v\d+-|-v\d+$/.test(key);
 }
 // Make the running LFOs those of `map`. A slot that stays keeps its place in the cycle.
 // everything = true ignores the recall locks (session load)
@@ -2975,9 +2971,9 @@ function lfoRestore(map, everything) {
 }
 // The parameter a slot drives, as [scope, field] in a captured state
 function lfoField(key) {
-  let m = /^v([23])-(.+)$/.exec(key);
+  let m = /^v(\d+)-(.+)$/.exec(key);
   if (m) return ['v' + m[1], m[2]];
-  m = /^sl-(fmDepth|kDecay|kBright|kPluck)-v([23])$/.exec(key);
+  m = /^sl-(fmDepth|kDecay|kBright|kPluck)-v(\d+)$/.exec(key);
   if (m) return ['v' + m[2], { fmDepth: 'fmDepth', kDecay: 'karplusDecay', kBright: 'karplusBrightness', kPluck: 'karplusPluck' }[m[1]]];
   return ['v1', key];
 }
@@ -3009,26 +3005,18 @@ function applyState(snap) {
   if (v1.strum === undefined) P.strum = 0;
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
-  if (snap.v2 && voiceExts[0]) {
-    Object.assign(voiceExts[0].params, snap.v2);
-    if (snap.v2.stepwise === undefined) voiceExts[0].params.stepwise = 0;
-    if (snap.v2.hold === undefined) voiceExts[0].params.hold = 0;
-    if (snap.v2.chord === undefined) { voiceExts[0].params.chord = 0; voiceExts[0].params.chordSize = 2; }
-    if (snap.v2.chordType === undefined) voiceExts[0].params.chordType = 'open';
-    if (snap.v2.strum === undefined) voiceExts[0].params.strum = 0;
-    voiceFill(voiceExts[0].params, snap.v2);
-    rebuildVoiceState(voiceExts[0]);
-  }
-  if (snap.v3 && voiceExts[1]) {
-    Object.assign(voiceExts[1].params, snap.v3);
-    if (snap.v3.stepwise === undefined) voiceExts[1].params.stepwise = 0;
-    if (snap.v3.hold === undefined) voiceExts[1].params.hold = 0;
-    if (snap.v3.chord === undefined) { voiceExts[1].params.chord = 0; voiceExts[1].params.chordSize = 2; }
-    if (snap.v3.chordType === undefined) voiceExts[1].params.chordType = 'open';
-    if (snap.v3.strum === undefined) voiceExts[1].params.strum = 0;
-    voiceFill(voiceExts[1].params, snap.v3);
-    rebuildVoiceState(voiceExts[1]);
-  }
+  voiceExts.forEach((ve, i) => {
+    const sv = snap[voiceKey(i)];
+    if (!sv) return;
+    Object.assign(ve.params, sv);
+    if (sv.stepwise === undefined) ve.params.stepwise = 0;
+    if (sv.hold === undefined) ve.params.hold = 0;
+    if (sv.chord === undefined) { ve.params.chord = 0; ve.params.chordSize = 2; }
+    if (sv.chordType === undefined) ve.params.chordType = 'open';
+    if (sv.strum === undefined) ve.params.strum = 0;
+    voiceFill(ve.params, sv);
+    rebuildVoiceState(ve);
+  });
   syncUI(); syncVoiceUI(); rebuildState();
   lfoRestore(snap.lfo);
 }
@@ -3158,9 +3146,8 @@ function syncUI() {
 const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5],
   ['restCluster', 0], ['complexity', 1], ['synnefism', 0], ['velocityDepth', 0.7]];
 function syncVoiceUI() {
-  [['v2', 0], ['v3', 1]].forEach(([pfx, vi]) => {
-    const vp = voiceExts[vi] && voiceExts[vi].params;
-    if (!vp) return;
+  voiceExts.forEach((ve, vi) => {
+    const pfx = voiceKey(vi), vp = ve.params;
     const g = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setStratField(pfx+'-strat', vp.strat);
@@ -3179,7 +3166,7 @@ function syncVoiceUI() {
     g(pfx+'-density', vp.density);     s(pfx+'-density-v', vp.density.toFixed(2));
     VOICE_TIMING.forEach(([k, d]) => { g(pfx+'-'+k, vp[k] ?? d); s(pfx+'-'+k+'-v', (vp[k] ?? d).toFixed(2)); });
     g(pfx+'-wave', vp.wave);
-    const kcEl = document.getElementById(pfx === 'v2' ? 'kc-v2' : 'kc-v3');
+    const kcEl = document.getElementById('kc-' + pfx);
     if (kcEl) kcEl.style.display = vp.wave === 'karplus' ? 'block' : 'none';
     syncFmUI(pfx, vp.wave, vp.fmDepth);
     const vkd = document.getElementById('sl-kDecay-'+pfx); if (vkd) { vkd.value = vp.karplusDecay??0.98; document.getElementById('val-kDecay-'+pfx).textContent = (vp.karplusDecay??0.98).toFixed(3); }
@@ -3221,14 +3208,16 @@ const recallKeep = (() => {
 // A new one must too. Session files do not: they restore everything.
 function stripLocked(snap) {
   if (!snap) return snap;
-  const out = { v1: Object.assign({}, snap.v1 || snap), v2: snap.v2, v3: snap.v3, toneEnv: snap.toneEnv };
+  const out = { v1: Object.assign({}, snap.v1 || snap) };
+  const keys = voiceExts.map((ve, i) => voiceKey(i));
+  keys.forEach(k => { out[k] = snap[k]; });
+  out.toneEnv = snap.toneEnv;
   if (recallKeep.tempo) delete out.v1.bpm;
   if (recallKeep.levels) {
     delete out.v1.volume; delete out.v1.level;
-    if (out.v2) { out.v2 = Object.assign({}, out.v2); delete out.v2.level; }
-    if (out.v3) { out.v3 = Object.assign({}, out.v3); delete out.v3.level; }
+    keys.forEach(k => { if (out[k]) { out[k] = Object.assign({}, out[k]); delete out[k].level; } });
   }
-  if (recallKeep.voices) { out.v2 = null; out.v3 = null; }
+  if (recallKeep.voices) keys.forEach(k => { out[k] = null; });
   if (snap.lfo) { out.lfo = {}; for (const k in snap.lfo) if (!lfoLocked(k)) out.lfo[k] = snap.lfo[k]; }
   return out;
 }
@@ -3264,7 +3253,7 @@ function releaseFromFade(scope, key) {
   if (!fadeSnaps || !el || !el.id) return;
   const key = (el.dataset && el.dataset.param) || el.id;
   if (fadeSnaps.target.v1 && key in fadeSnaps.target.v1) { releaseFromFade('v1', key); return; }
-  const m = /^v([23])-(.+)$/.exec(el.id);
+  const m = /^v(\d+)-(.+)$/.exec(el.id);
   if (m) releaseFromFade('v' + m[1], { chan: 'midiChan', en: 'enabled' }[m[2]] || m[2]);
 }, true));
 
@@ -3340,10 +3329,10 @@ function applyMorphBetween(a, b, t) {
   ];
   const a1 = a.v1 || a, b1 = b.v1 || b;   // a preset without a voice's own value: it followed voice 1
   const VOICE_DISCRETE = ['scale','tonic','wave','midiChan','enabled'];
-  [0, 1].forEach(vi => {
-    const vp = voiceExts[vi].params;
-    const va = a['v' + (vi + 2)];
-    const vb = b['v' + (vi + 2)];
+  voiceExts.forEach((ve, vi) => {
+    const vp = ve.params;
+    const va = a[voiceKey(vi)];
+    const vb = b[voiceKey(vi)];
     if (!va || !vb) return;
     VOICE_NUMERIC.forEach(k => {
       if (k in va && k in vb) vp[k] = va[k] + (vb[k] - va[k]) * t;
@@ -3362,7 +3351,7 @@ function applyMorphBetween(a, b, t) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
       if (vb.strat) vp.strat = vb.strat;
     }
-    rebuildVoiceState(voiceExts[vi]);
+    rebuildVoiceState(ve);
   });
   syncVoiceUI();
 }
@@ -3454,7 +3443,8 @@ function liveIsUnsaved() {
     for (const k in st) if (!moving[scope + '.' + k] && !same(st[k], lv[k])) return true;
     return false;
   };
-  if (part(stored.v1 || stored, live.v1, 'v1') || part(stored.v2, live.v2, 'v2') || part(stored.v3, live.v3, 'v3')) return true;
+  if (part(stored.v1 || stored, live.v1, 'v1')) return true;
+  if (voiceExts.some((ve, i) => part(stored[voiceKey(i)], live[voiceKey(i)], voiceKey(i)))) return true;
   const liveLfo = {};
   for (const k in live.lfo) if (!lfoLocked(k)) liveLfo[k] = live.lfo[k];
   if (lfoSig(stored.lfo) !== lfoSig(liveLfo)) return true;
@@ -3627,7 +3617,7 @@ function midiTuningSetup() {
   }
   if (mpeDeclared) { midiRPN(1, 0, 6, 0); mpeDeclared = false; } // switch the MPE zone off again
   if (midiCfg.tuning === 'bend') {
-    const chans = new Set([P.midiChan, voiceExts[0].params.midiChan, voiceExts[1].params.midiChan]);
+    const chans = new Set([P.midiChan, ...voiceExts.map(ve => ve.params.midiChan)]);
     chans.forEach(c => midiRPN(c, 0, 0, midiCfg.bendRange));
   }
 }
@@ -4235,8 +4225,8 @@ const STRAT_LIST = [
   ['7 2', 'seven beats, each in two'], ['5 3', 'five beats, each in three'],
   ['2 2 2 2', 'duple, four levels deep'], ['3 3 2', 'nine beats in two'], ['7 3', 'seven beats, each in three'], ['2 2 2 3', 'eight beats in three'],
 ];
-// One diagram and pick-list per voice. v = '' (voice 1), 'v2' or 'v3'; element ids are
-// strat… for voice 1 and v2-strat… / v3-strat… for the others
+// One diagram and pick-list per voice. v = '' (voice 1) or the voice's key (voiceKey: 'v2',
+// 'v3'); element ids are strat… for voice 1 and v2-strat… / v3-strat… for the others
 const stratId = (v, name) => (v ? v + '-' : '') + name;
 function stratListToggle(v) {
   v = v || '';
@@ -4267,8 +4257,7 @@ const STRAT_VIEWS = [
       const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
       return (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
     } },
-  ...[0, 1].map(i => ({ v: 'v' + (i + 2), strat: () => voiceExts[i].params.strat, head: Q => {
-      const ve = voiceExts[i];
+  ...voiceExts.map((ve, i) => ({ v: voiceKey(i), strat: () => ve.params.strat, head: Q => {
       if (!ve.params.enabled || ve.pTime === null || Q !== ve.state.indis.length) return -1;
       // pIdx is the next pulse to fire, at pTime, so the one sounding now lies before it
       const pos = ve.pIdx - (ve.pTime - clockNow()) / ve.state.pulseDur;
@@ -4319,7 +4308,7 @@ function frame(ts) {
         const evS = vi === 0 ? state : (voiceExts[vi-1] ? voiceExts[vi-1].state : state);
         const Q = evS.indis.length || state.indis.length;
         const angle = -Math.PI / 2 + (ev.idx / Q) * Math.PI * 2;
-        const scale = [1.0, 0.73, 0.50][vi] || 1.0;
+        const scale = VOICE_RING_SCALES[vi] || 1.0;
         const hoff = [0, 100, -80][vi] || 0;
         const R = ringR() * scale;
         const px = CX + Math.cos(angle) * R;
@@ -4347,8 +4336,7 @@ function frame(ts) {
 
   drawField();
   drawRing(state, 1.0, 0);
-  drawRing(voiceExts[0].state, 0.73, 100);
-  drawRing(voiceExts[1].state, 0.50, -80);
+  voiceExts.forEach((ve, i) => drawRing(ve.state, VOICE_RING_SCALES[i + 1], VOICE_HUE_OFFSETS[i + 1]));
   ripples.forEach(r => r.draw());
   particles.forEach(p => p.draw());
   drawCenter();
@@ -4574,7 +4562,7 @@ function randomTimingOf(vp) {   // voice 2 and 3
   vp.driftDepth = 0.2 + Math.random() * 0.6;
   vp.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
 }
-// Section buttons: vi undefined = voice 1, 0 / 1 = voice 2 / 3
+// Section buttons: vi undefined = voice 1, otherwise the voice's place in voiceExts (0 = voice 2)
 function randomizeChords(vi) {
   if (vi === undefined) { randomChordsOf(P); syncUI(); rebuildState(); }
   else { randomChordsOf(voiceExts[vi].params); rebuildVoiceState(voiceExts[vi]); syncVoiceUI(); }
@@ -4636,20 +4624,9 @@ function randomizeDrift() {
   syncUI(); rebuildState(); randomBurst = 1;
 }
 
-function randomizeVoice2() {
-  const ve = voiceExts[0]; if (!ve) return;
-  ve.params.strat = barlowRandomStrat(12, 3);
-  const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
-  ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
-  ve.params.metricity = 0.2 + Math.random() * 0.7;
-  ve.params.tonality = 0.2 + Math.random() * 0.75;
-  ve.params.density = 0.4 + Math.random() * 0.6;
-  randomMelodyOf(ve.params); randomChordsOf(ve.params); randomTimingOf(ve.params);
-  rebuildVoiceState(ve);
-  syncVoiceUI(); randomBurst = 1;
-}
-function randomizeVoice3() {
-  const ve = voiceExts[1]; if (!ve) return;
+// One voice of voiceExts: vi 0 = voice 2
+function randomizeVoice(vi) {
+  const ve = voiceExts[vi]; if (!ve) return;
   ve.params.strat = barlowRandomStrat(12, 3);
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
   ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
@@ -4663,8 +4640,7 @@ function randomizeVoice3() {
 function randomizeVoices() {
   const STRATS = [[2,2],[3,2],[2,3],[2,2,2],[3,3],[5,2],[7]];
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
-  [voiceExts[0], voiceExts[1]].forEach((ve) => {
-    if (!ve) return;
+  voiceExts.forEach((ve) => {
     ve.params.strat = STRATS[Math.floor(Math.random() * STRATS.length)];
     ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
     ve.params.metricity = 0.2 + Math.random() * 0.7;
@@ -4720,8 +4696,7 @@ document.querySelectorAll('.scale-lock-btn').forEach(btn => {
         ve.params.tonic = P.tonic;
       });
       syncVoiceUI();
-      rebuildVoiceState(voiceExts[0]);
-      rebuildVoiceState(voiceExts[1]);
+      voiceExts.forEach(ve => rebuildVoiceState(ve));
     }
   });
 });
@@ -4741,11 +4716,11 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
       dot.classList.toggle('muted', voiceMuted[0]);
       updateVoiceGains();
     } else {
-      // V2/V3: toggle voice enable
+      // the other voices: toggle voice enable
       const ve = voiceExts[i - 1];
       ve.params.enabled = !ve.params.enabled;
       dot.classList.toggle('muted', !ve.params.enabled);
-      const cb = document.getElementById(i === 1 ? 'v2-en' : 'v3-en');
+      const cb = document.getElementById(voiceKey(i - 1) + '-en');
       if (cb) cb.checked = ve.params.enabled;
       if (ve.params.enabled) rebuildVoiceState(ve);
     }
@@ -4830,8 +4805,7 @@ document.getElementById('scale').addEventListener('change', e => {
   if (scaleLock) {
     voiceExts.forEach(ve => { ve.params.scale = P.scale; });
     syncVoiceUI();
-    rebuildVoiceState(voiceExts[0]);
-    rebuildVoiceState(voiceExts[1]);
+    voiceExts.forEach(ve => rebuildVoiceState(ve));
   }
 });
 document.getElementById('tonic').addEventListener('change', e => {
@@ -4839,8 +4813,7 @@ document.getElementById('tonic').addEventListener('change', e => {
   if (scaleLock) {
     voiceExts.forEach(ve => { ve.params.tonic = P.tonic; });
     syncVoiceUI();
-    rebuildVoiceState(voiceExts[0]);
-    rebuildVoiceState(voiceExts[1]);
+    voiceExts.forEach(ve => rebuildVoiceState(ve));
   }
 });
 document.getElementById('octave').addEventListener('input', e => {
@@ -5133,8 +5106,8 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
   if (ind) ind.style.opacity = phraseLoop.active ? '1' : '0.3';
 });
 
-[['v2', 0], ['v3', 1]].forEach(([pfx, vi]) => {
-  const ve = voiceExts[vi];
+voiceExts.forEach((ve, vi) => {
+  const pfx = voiceKey(vi);
   document.getElementById(pfx+'-en').addEventListener('change', e => {
     ve.params.enabled = e.target.checked;
     if (e.target.checked) rebuildVoiceState(ve);
@@ -5217,8 +5190,7 @@ document.getElementById('phrase-loop-ind')?.addEventListener('click', () => {
   });
   document.getElementById(pfx+'-wave').addEventListener('change', e => {
     ve.params.wave = e.target.value; ve.state.wave = e.target.value;
-    const kcId = vi === 0 ? 'kc-v2' : 'kc-v3';
-    document.getElementById(kcId).style.display = ve.params.wave === 'karplus' ? 'block' : 'none';
+    document.getElementById('kc-' + pfx).style.display = ve.params.wave === 'karplus' ? 'block' : 'none';
     syncFmUI(pfx, ve.params.wave, ve.params.fmDepth);
   });
   document.getElementById(pfx+'-chan').addEventListener('change', e => {
@@ -5720,15 +5692,13 @@ document.querySelectorAll('.sec-rand').forEach(btn => {
     else if (sec === 'harmony')   randomizeHarmony();
     else if (sec === 'timbre')    randomizeTimbre();
     else if (sec === 'voices')    randomizeVoices();
-    else if (sec === 'voice2')    randomizeVoice2();
-    else if (sec === 'voice3')    randomizeVoice3();
     else if (sec === 'expression') randomizeExpression();
     else if (sec === 'drift')     randomizeDrift();
     else if (sec === 'chords')    randomizeChords();
-    else if (sec === 'chords2')   randomizeChords(0);
-    else if (sec === 'chords3')   randomizeChords(1);
-    else if (sec === 'timing2')   randomizeTiming(0);
-    else if (sec === 'timing3')   randomizeTiming(1);
+    else {   // voice2, chords3, timing2 …: a section of voice 2 and up
+      const m = /^(voice|chords|timing)(\d+)$/.exec(sec);
+      if (m) ({ voice: randomizeVoice, chords: randomizeChords, timing: randomizeTiming })[m[1]](+m[2] - 2);
+    }
   });
 });
 // Session save / load
@@ -5746,8 +5716,7 @@ function saveSession() {
     barlowgen: '1.2',
     savedAt: new Date().toISOString(),
     v1: Object.assign({}, P),
-    v2: Object.assign({}, voiceExts[0].params),
-    v3: Object.assign({}, voiceExts[1].params),
+    ...Object.fromEntries(voiceExts.map((ve, i) => [voiceKey(i), Object.assign({}, ve.params)])),
     presets: presets.map(p => Object.assign({}, p)),
     score: scoreData,
     scaleLock: scaleLock,
@@ -5780,8 +5749,10 @@ function loadSession(file) {
       return;
     }
     if (data.v1) Object.assign(P, data.v1);
-    if (data.v2) { Object.assign(voiceExts[0].params, data.v2); voiceFill(voiceExts[0].params, data.v2); }
-    if (data.v3) { Object.assign(voiceExts[1].params, data.v3); voiceFill(voiceExts[1].params, data.v3); }
+    voiceExts.forEach((ve, i) => {
+      const dv = data[voiceKey(i)];
+      if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }
+    });
     if (data.presets) {
       presets.length = 0;
       data.presets.forEach(p => presets.push(p));
@@ -5800,8 +5771,7 @@ function loadSession(file) {
       b.textContent = scaleLock ? '🔒' : '🔓';
     });
     syncUI(); syncVoiceUI(); rebuildState();
-    rebuildVoiceState(voiceExts[0]);
-    rebuildVoiceState(voiceExts[1]);
+    voiceExts.forEach(ve => rebuildVoiceState(ve));
     lfoRestore(data.lfo, true);
     renderPresets();
     const st = document.getElementById('session-status');
@@ -5864,13 +5834,13 @@ document.getElementById('input-load-session').addEventListener('change', e => {
 });
 
 // Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders
-// and every slider of voice 2 and 3. The key is data-param, or the element's id.
-const MENU_SEL = 'input[data-param], input[type=range][id^="v2-"], input[type=range][id^="v3-"], ' +
-                 'input[type=range][id$="-v2"], input[type=range][id$="-v3"]';
+// and every slider of the other voices. The key is data-param, or the element's id.
+const MENU_SEL = 'input[data-param], ' + voiceExts.map((ve, i) =>
+  'input[type=range][id^="' + voiceKey(i) + '-"], input[type=range][id$="-' + voiceKey(i) + '"]').join(', ');
 function menuKey(el) { return el.dataset.param || el.id; }
 function menuEl(key) { return document.querySelector('input[data-param="' + key + '"]') || document.getElementById(key); }
 function menuName(key) {   // v2-density, sl-kDecay-v3 → voice 2 · density, voice 3 · kDecay
-  const m = /^v([23])-(.+)$/.exec(key) || /^sl-(.+)-v([23])$/.exec(key);
+  const m = /^v(\d+)-(.+)$/.exec(key) || /^sl-(.+)-v(\d+)$/.exec(key);
   if (!m) return key;
   return /^v/.test(key) ? 'voice ' + m[1] + ' \u00b7 ' + m[2] : 'voice ' + m[2] + ' \u00b7 ' + m[1];
 }
