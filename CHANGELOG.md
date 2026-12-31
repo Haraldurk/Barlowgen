@@ -6,6 +6,21 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- A fourth voice (step 4 of 4). One more entry in `VOICE_DEFS`: stratification
+  `3 2`, MIDI channel 4, innermost ring at 32% radius, hue offset +180°, blue
+  on the keyboard overlay; off until enabled. Its panel (`v4-…` ids, sections
+  `voice4`, `timing4`, `chords4`), mute dot, gain, stratification diagram, LFO
+  and MIDI learn menu come from the template and the loops of steps 1–3.
+- The tab strip reads M · 1 · 2 · 3 · 4, each voice with a dot in its colour
+  (`.vtab-dot`); the tabs of voice 2 and up are built by `buildVoicePanels()`.
+- A preset or session saved before a voice existed switches that voice off:
+  `applyState()` and `loadSession()` treat a missing `v4` in a snapshot that
+  stores voices as "silent", and keep its settings. `null` (a recall lock)
+  still means "leave as it is". `liveIsUnsaved()` marks the preset unsaved
+  when such a voice is switched on.
+- iPad app: a fourth instrument slot, "Voice 4" on MIDI channel 4
+  (`MIDIEngine.slots`).
+
 - More than three voices, step 3 of 4: what is drawn per voice comes from
   `VOICE_DEFS`. Each entry now holds `ring` (radius as a fraction of
   `ringR()`), `ringName`, `hueOff` and `kb` (keyboard glow `[h, s, l]`);

@@ -6,8 +6,8 @@ import UIKit
 /// Receives the MIDI that the web instrument sends and delivers it to
 ///  1. a virtual MIDI source named "Barlowgen", which other apps (Synth One,
 ///     AUM, GarageBand ...) can choose as their MIDI input, and
-///  2. up to three AUv3 instruments hosted here, one per Barlowgen voice,
-///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3).
+///  2. up to four AUv3 instruments hosted here, one per Barlowgen voice,
+///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3, voice 4 = 4).
 final class MIDIEngine: ObservableObject {
     static let shared = MIDIEngine()
 
@@ -22,7 +22,8 @@ final class MIDIEngine: ObservableObject {
     @Published var slots: [Slot] = [
         Slot(id: 0, title: "Primary voice", channel: 1),
         Slot(id: 1, title: "Voice 2", channel: 2),
-        Slot(id: 2, title: "Voice 3", channel: 3)
+        Slot(id: 2, title: "Voice 3", channel: 3),
+        Slot(id: 3, title: "Voice 4", channel: 4)
     ]
     @Published var available: [AVAudioUnitComponent] = []
     @Published var lastError: String?

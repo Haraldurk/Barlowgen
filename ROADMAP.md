@@ -12,13 +12,11 @@ None known. Add new ones here as they are found.
 - Native iPad app (`ios/`): runs on an iPad; AUv3 instruments play inside it,
   other apps receive its MIDI, and it keeps sending MIDI in the background.
   Next: chords on the audition keys.
-- Tuning over MIDI, next steps: in MPE mode all three voices share one zone
+- Tuning over MIDI, next steps: in MPE mode all voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
-- Sound layers (requested): more than 3 voices, aiming at four with tabs M · 1 · 2 · 3 · 4.
-  Steps 1 to 3 are done (the code loops over `voiceExts`; panels, mute dots, rings and
-  colours come from `#voice-tpl` and `VOICE_DEFS`). Left: the fourth entry in `VOICE_DEFS`,
-  off by default, its tab, and a check of the load on the iPad. In MPE and
-  pitch-bend tuning each voice needs its own MIDI channel.
+- Voices: there are four. A fifth is one more line in `VOICE_DEFS`, but the tab strip and
+  the ring radii are laid out for four. Not yet checked: the load of four voices with chords
+  and echo on the iPad. In pitch-bend tuning each voice needs its own MIDI channel.
 - Percussion, next steps: more sounds by rank (five bands), ghost notes and
   fills, stereo placement and an echo send, MIDI out on channel 10, tap pads
   and a mute per sound.
@@ -28,13 +26,13 @@ None known. Add new ones here as they are found.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
 - The slider menu (MIDI learn, LFO) covers the 27 primary-voice sliders that
-  carry `data-param` and all Voice 2 and 3 sliders. Not yet: evolve, the
+  carry `data-param` and all sliders of voice 2 to 4. Not yet: evolve, the
   percussion sliders, primary octave / ambitus / level / FM depth, drone jivari.
   CC mappings are kept between launches (localStorage) but are not part of presets or
   sessions (LFOs and step sequencers are).
 - Step sequencer: skipped steps, direction and evolve (as in ImWeb) are not
   built; only forward stepping with glide and chance.
-- Stratification: the diagram and the pick-list exist for the three voices,
+- Stratification: the diagram and the pick-list exist for the four voices,
   not for percussion.
 - Touch: tooltips on controls other than the menu sliders still need hover.
 - Morph controls layout too tight on smaller screens — consider moving to

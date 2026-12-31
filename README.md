@@ -37,15 +37,16 @@ No internet connection required after the initial load (IBM Plex Mono font is fe
 
 ---
 
-## Three voices, one engine
+## Four voices, one engine
 
-Barlowgen runs up to three simultaneous voices, each with its own stratification, scale, tonic, and MIDI channel:
+Barlowgen runs up to four simultaneous voices, each with its own stratification, scale, tonic, and MIDI channel:
 
 - **VOICE 1** (the primary voice) — the full engine: swing, phrase loop, echo probability, register drift, bass shadow voice, and all score automation
 - **VOICE 2** — independent stratification and harmonic field, MIDI-routable
 - **VOICE 3** — independent stratification and harmonic field, MIDI-routable
+- **VOICE 4** — the same again, on the innermost ring; off until you enable it
 
-The panel has four tabs. **MASTER** holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **VOICE 1**, **VOICE 2** and **VOICE 3** hold each voice's own rhythm, harmony and timbre. MASTER is the tab open at start. The lock on the MASTER tab (and beside every scale and tonic field) gives all three voices the same scale and tonic.
+The panel has five tabs, marked **M · 1 · 2 · 3 · 4**. **M** (master) holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **1** to **4** hold each voice's own rhythm, harmony and timbre, with a dot in the voice's colour. M is the tab open at start. A preset or session saved before the fourth voice existed loads with that voice switched off. The lock on the M tab (and beside every scale and tonic field) gives all voices the same scale and tonic.
 
 Each voice is visualized as a concentric ring on the canvas. Particles spawn at pulse positions and carry the harmonicity color of the note fired — amber for inharmonic intervals, blue-violet for consonant ones.
 
@@ -128,7 +129,7 @@ Playing other synth apps and AUv3 instruments on an iPad: see
 
 ## Sessions and presets
 
-Sessions save to `.barlo` files — a JSON snapshot of all parameters, all three voices, all preset slots, and score inputs. Drag a `.barlo` file onto the page or use the SESSION panel to load.
+Sessions save to `.barlo` files — a JSON snapshot of all parameters, all four voices, all preset slots, and score inputs. Drag a `.barlo` file onto the page or use the SESSION panel to load.
 
 Preset slots export individually (⬇P / ⬆P buttons in the state bar), also as `.barlo` files.
 

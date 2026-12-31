@@ -140,6 +140,14 @@ code differ.
 Rule: before a change that must not alter behaviour, record the behaviour of
 `main` with a fixed seed and compare. Run the recording twice on `main` first.
 
+**A preset saved before a feature existed must say what that feature does in it.**
+With a fourth voice, an older preset has no `v4`. Left alone, the voice kept
+playing whatever it played before the preset was loaded, so the same preset
+sounded different each time. Now a missing voice means "silent" (`undefined`),
+while `null` still means "held by a recall lock, leave it".
+Rule: when something new can sound, decide what an old preset does with it, and
+keep "not stored" and "locked" as two different values.
+
 **One piece of state, however many controls show it.**
 The mute dots and the voice-enable checkbox drifted apart until both were made
 to read and write the same value (`ec4c65c`).
