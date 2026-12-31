@@ -81,21 +81,22 @@ Each Barlowgen voice sends on its own MIDI channel:
 | Voice | Default channel | Where to change it |
 |---|---|---|
 | Primary | 1 | MIDI section, `channel` |
-| Voice 2 | 2 | VOICE 2 tab, `midi ch` |
-| Voice 3 | 3 | VOICE 3 tab, `midi ch` |
+| Voice 2 | 2 | tab 2, `midi ch` |
+| Voice 3 | 3 | tab 3, `midi ch` |
+| Voice 4 | 4 | tab 4, `midi ch` |
 
 - **One synth for everything:** leave the synth on "omni" and it plays all
-  three voices.
+  four voices.
 - **A different instrument per voice:** in a host that routes by channel, set
-  one instrument to listen on channel 1, another on 2, a third on 3.
+  one instrument to listen on channel 1, another on 2, and so on up to 4.
 - **Only one voice to the synth:** set the synth to that voice's channel.
 
-Voice 2 and Voice 3 are off until you enable them, with the dots next to
+Voice 2, 3 and 4 are off until you enable them, with the dots next to
 `AUDIO` or the `enable` box in their tabs.
 
 ### What is sent and what is not
 
-- **Notes and velocity** for all three voices. `velocity depth` in the MIDI
+- **Notes and velocity** for all four voices. `velocity depth` in the MIDI
   section sets how much louder strong beats are than weak ones.
 - **The bass line** of the primary voice, on the primary channel. Set
   `bass vel` to 0 in TIMBRE to stop it.
@@ -129,7 +130,7 @@ long overlapping notes can shift slightly when the next note starts; lower
 `bass vel` to 0 if it clashes.
 
 **MPE.** Switch MPE on in the synth. Barlowgen then uses channels 2 to 16, one
-per note, so overlapping notes each keep their own tuning. All three voices
+per note, so overlapping notes each keep their own tuning. All four voices
 play the same instrument in this mode, and the per-voice channels are not used.
 
 If the notes sound badly out of tune after switching a mode on, the synth's

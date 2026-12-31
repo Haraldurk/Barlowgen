@@ -34,7 +34,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   buildVoicePanels() runs first and builds each voice's mute dot and its panel from
   <template id="voice-tpl"> ({v} = key 'v2', {n} = number, {i} = place in voiceExts, {p} = tab,
   {hue}, {ring}, {strat}); a change to a voice panel is made once, in the template
-- voiceExts: the voices after the first (now V2 and V3), built from VOICE_DEFS. Code loops over it and never names
+- voiceExts: the voices after the first (now V2, V3 and V4), built from VOICE_DEFS. Code loops over it and never names
   a voice by its place: voiceKey(i) = 'v2', 'v3' … is the voice's key in presets and sessions
   and the prefix of its element ids; voiceGains[] holds one gain per voice ([0] = voice 1);
   randomizeVoice(vi) randomizes one. Each has params+state+pTime+pIdx (+driftPhase). Own gate,
@@ -96,9 +96,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Scale lock: scaleLock (all .scale-lock-btn buttons toggle it; one on the Master tab, one
   beside each scale and tonic field; saved in sessions). While on, rebuildVoiceState() holds
   a voice's scale and tonic to P's and rebuildState() rebuilds voices that differ, so every
-  path (handlers, randomizers, presets, morph) keeps the three voices together
-- Voice levels: P.level (V1) / params.level (V2, V3), 0–1.5; updateVoiceGains() sets
-  v1Gain/v2Gain/v3Gain (V1 mute dot wins). P.volume is the master volume
+  path (handlers, randomizers, presets, morph) keeps the voices together
+- Voice levels: P.level (V1) / params.level (V2 and up), 0–1.5; updateVoiceGains() sets
+  voiceGains[] (V1 mute dot wins). P.volume is the master volume
 - Stereo: P.stereoWidth (0 = centre); firePulse() gives each note a StereoPannerNode,
   pan = sin(2π·idx/Q)·width, matching the pulse's position on the ring
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in
@@ -113,7 +113,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Piano keyboard overlay: kbActive[] {midi,voice,startAC,endAC}, kbNoteOn() called
   from firePulse, drawKeyboard() redraws each frame. initKeyboard() creates canvas
   #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
-  z-index:15), wires kb-toggle. VCOL = [amber(38), teal(170), purple(290)] per voice.
+  z-index:15), wires kb-toggle. VCOL = VOICE_KB_COLORS: amber(38), teal(170), purple(290), blue(215) per voice.
   MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
 - MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); midiCfg.tuning =
   off | bend | mpe (localStorage, not in presets); midiTuningSetup() sends bend range / MPE zone
@@ -133,12 +133,16 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
-- Right panel 280px: tab strip (MASTER · VOICE 1 · VOICE 2 · VOICE 3); .vtab[data-voice]
-  shows .voice-panel[data-vpanel] with the same value: m, 0, 1, 2. MASTER is open at load
+- Right panel 280px: tab strip (M · 1 · 2 · 3 · 4, a .vtab-dot in each voice's colour; the
+  tabs of voice 2 and up are built by buildVoicePanels()); .vtab[data-voice] shows
+  .voice-panel[data-vpanel] with the same value: m, 0, 1, 2, 3. M (master) is open at load.
+  A preset or session without a voice's key (saved before that voice existed) switches the
+  voice off (applyState / loadSession); null = held by a recall lock
   Tab m: GLOBAL (tempo, master volume, evolve, stereo width) · PERCUSSION · DRONE · ECHO
   Tab 0: RHYTHM · HARMONY · CHORDS · TIMBRE (voice 1, the primary voice: P)
   Tab 1: VOICE 2 · TIMING (timing2) · CHORDS (chords2)
   Tab 2: VOICE 3 · TIMING (timing3) · CHORDS (chords3)
+  Tab 3: VOICE 4 · TIMING (timing4) · CHORDS (chords4)
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set; 46px high with 40px slots on touch
@@ -161,11 +165,12 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   scrolls sideways
 
 ## Sections in right panel (current)
-Tabs: MASTER · VOICE 1 · VOICE 2 · VOICE 3 strip at top of panel.
+Tabs: M · 1 · 2 · 3 · 4 strip at top of panel (master, then the four voices).
 Tab m (MASTER): GLOBAL, PERCUSSION, DRONE, ECHO
 Tab 0 (VOICE 1): RHYTHM, HARMONY, CHORDS, TIMBRE
 Tab 1 (VOICE 2): Voice 2 controls, TIMING, CHORDS
 Tab 2 (VOICE 3): Voice 3 controls, TIMING, CHORDS
+Tab 3 (VOICE 4): Voice 4 controls, TIMING, CHORDS
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
 Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicable),
 ⤢ detach icon. Detached sections float as draggable panels (pointer events:
