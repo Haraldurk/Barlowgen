@@ -135,7 +135,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 
 ## UI layout
 - Status bar top: play | ⚄ master rand | ⊟ collapse-all | BARLOWGEN | bpm | pulses
-- Right panel 280px: tab strip (M · 1 · 2 · 3 · 4, a .vtab-dot in each voice's colour; the
+- Right panel 280px: tab strip (M · 1 · 2 · 3 · 4, a .vtab-dot in each voice's colour, dimmed
+  by .vtab.off when the voice is off: voiceDotSync(n, off) sets it with the mute dot; the
   tabs of voice 2 and up are built by buildVoicePanels()); .vtab[data-voice] shows
   .voice-panel[data-vpanel] with the same value: m, 0, 1, 2, 3. M (master) is open at load.
   A preset or session without a voice's key (saved before that voice existed) switches the
