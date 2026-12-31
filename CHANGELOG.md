@@ -6,6 +6,15 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- More than three voices, step 3 of 4: what is drawn per voice comes from
+  `VOICE_DEFS`. Each entry now holds `ring` (radius as a fraction of
+  `ringR()`), `ringName`, `hueOff` and `kb` (keyboard glow `[h, s, l]`);
+  `VOICE_RING_SCALES`, `VOICE_HUE_OFFSETS` and `VOICE_KB_COLORS` are derived
+  from it (`[0]` = voice 1) and replace the three-item lists in the ring
+  drawing, the note flashes and `initKeyboard()`. `buildVoicePanels()` also
+  builds the mute dots of voice 2 and up and the ring text and dot colour of
+  each panel. Nothing looks or sounds different.
+
 - More than three voices, step 2 of 4: the panels of voice 2 and 3 come from
   one template. `<template id="voice-tpl">` holds a voice panel with `{v}`
   (key, `v2`), `{n}` (number), `{i}` (place in `voiceExts`), `{p}` (tab),

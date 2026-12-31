@@ -15,10 +15,10 @@ None known. Add new ones here as they are found.
 - Tuning over MIDI, next steps: in MPE mode all three voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): more than 3 voices, aiming at four with tabs M · 1 · 2 · 3 · 4.
-  Steps 1 and 2 are done (the code loops over `voiceExts`; the voice panels come from
-  `#voice-tpl` and `VOICE_DEFS`). Next: rings, colours, keyboard overlay and MIDI channel for any number
-  of voices (`VOICE_RING_SCALES`, `VOICE_HUE_OFFSETS`, `VCOL` hold three); then the fourth
-  voice itself, off by default.
+  Steps 1 to 3 are done (the code loops over `voiceExts`; panels, mute dots, rings and
+  colours come from `#voice-tpl` and `VOICE_DEFS`). Left: the fourth entry in `VOICE_DEFS`,
+  off by default, its tab, and a check of the load on the iPad. In MPE and
+  pitch-bend tuning each voice needs its own MIDI channel.
 - Percussion, next steps: more sounds by rank (five bands), ghost notes and
   fills, stereo placement and an echo send, MIDI out on channel 10, tap pads
   and a mute per sound.

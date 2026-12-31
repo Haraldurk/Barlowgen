@@ -28,8 +28,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Single file: barlowgen.html (~3500+ lines)
 - P object: all V1 parameters
 - state object: derived from P via rebuildState()
-- VOICE_DEFS (top of the script): one entry per voice after the first (strat, chan, hue,
-  ring). buildVoicePanels() runs first and builds each voice's panel from
+- VOICE_DEFS (top of the script): one entry per voice after the first (strat, chan, ring,
+  ringName, hueOff, kb). VOICE_RING_SCALES, VOICE_HUE_OFFSETS, VOICE_KB_COLORS are derived
+  from it ([0] = voice 1) and are what the rings, note flashes and keyboard overlay read.
+  buildVoicePanels() runs first and builds each voice's mute dot and its panel from
   <template id="voice-tpl"> ({v} = key 'v2', {n} = number, {i} = place in voiceExts, {p} = tab,
   {hue}, {ring}, {strat}); a change to a voice panel is made once, in the template
 - voiceExts: the voices after the first (now V2 and V3), built from VOICE_DEFS. Code loops over it and never names
