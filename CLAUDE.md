@@ -28,7 +28,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Single file: barlowgen.html (~3500+ lines)
 - P object: all V1 parameters
 - state object: derived from P via rebuildState()
-- voiceExts: the voices after the first (now V2 and V3). Code loops over it and never names
+- VOICE_DEFS (top of the script): one entry per voice after the first (strat, chan, hue,
+  ring). buildVoicePanels() runs first and builds each voice's panel from
+  <template id="voice-tpl"> ({v} = key 'v2', {n} = number, {i} = place in voiceExts, {p} = tab,
+  {hue}, {ring}, {strat}); a change to a voice panel is made once, in the template
+- voiceExts: the voices after the first (now V2 and V3), built from VOICE_DEFS. Code loops over it and never names
   a voice by its place: voiceKey(i) = 'v2', 'v3' … is the voice's key in presets and sessions
   and the prefix of its element ids; voiceGains[] holds one gain per voice ([0] = voice 1);
   randomizeVoice(vi) randomizes one. Each has params+state+pTime+pIdx (+driftPhase). Own gate,

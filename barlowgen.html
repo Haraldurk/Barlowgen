@@ -722,54 +722,58 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   </div>
   </div><!-- /voice-panel 0 -->
 
-  <div class="voice-panel" data-vpanel="1" style="display:none">
-  <!-- VOICE 2 -->
-  <div class="sec-hdr" id="hdr-voice2" onclick="toggleSec(this)">
+  <!-- VOICE 2 AND UP: one panel per entry of VOICE_DEFS is built from this template when the
+       script starts (buildVoicePanels). {v} = the voice's key (v2), {n} = its number, {i} = its
+       place in voiceExts, {p} = its tab, {hue}, {ring}, {strat} = from VOICE_DEFS -->
+  <template id="voice-tpl">
+  <div class="voice-panel" data-vpanel="{p}" style="display:none">
+  <!-- VOICE {n} -->
+  <div class="sec-hdr" id="hdr-voice{n}" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
-    <span class="sec-title">Voice 2</span>
-    <span class="sec-help" data-tip="Voice 2 — independent generative stream. Own stratification, scale, tonic, tonality, octave, ambitus, density, waveform and MIDI channel. Shares master BPM.&#10;Visual: middle ring at 73% radius, hue offset +100°."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
-    <span class="sec-rand" data-sec="voice2" title="randomize voice 2">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('voice2')">&#10530;</span>
+    <span class="sec-title">Voice {n}</span>
+    <span class="sec-help" data-tip="Voice {n} — independent generative stream. Own stratification, scale, tonic, tonality, octave, ambitus, density, waveform and MIDI channel. Shares master BPM.&#10;Visual: {ring}."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
+    <span class="sec-rand" data-sec="voice{n}" title="randomize voice {n}">⚄</span>
+    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('voice{n}')">&#10530;</span>
   </div>
-  <div id="body-voice2" class="sec-body">
+  <div id="body-voice{n}" class="sec-body">
     <div class="row">
       <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(160,165,190,0.65);cursor:pointer">
-        <input type="checkbox" id="v2-en"> enable
-        <span style="color:hsl(138,65%,55%);margin-left:4px">&#9679;</span>
+        <input type="checkbox" id="{v}-en"> enable
+        <span style="color:hsl({hue},65%,55%);margin-left:4px">&#9679;</span>
       </label>
     </div>
     <div class="row">
-      <div class="lbl"><span>voice level</span><span id="v2-level-v">1.00</span></div>
-      <input type="range" id="v2-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
+      <div class="lbl"><span>voice level</span><span id="{v}-level-v">1.00</span></div>
+      <input type="range" id="{v}-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
     </div>
     <div class="row">
       <div class="lbl"><span>strat</span></div>
       <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" id="v2-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 3" style="flex:1;min-width:0" spellcheck="false">
-        <button id="v2-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('v2')">&#9662;</button>
+        <input type="text" id="{v}-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="{strat}" style="flex:1;min-width:0" spellcheck="false">
+        <button id="{v}-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('{v}')">&#9662;</button>
       </div>
-      <div id="v2-strat-list" class="strat-list" style="display:none"></div>
-      <canvas id="v2-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
-      <div id="v2-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
+      <div id="{v}-strat-list" class="strat-list" style="display:none"></div>
+      <canvas id="{v}-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
+      <div id="{v}-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
-      <div class="lbl"><span>metricity</span><span id="v2mv">0.50</span></div>
-      <input type="range" id="v2-metricity" min="0" max="1" step="0.01" value="0.5">
+      <div class="lbl"><span>metricity</span><span id="{v}mv">0.50</span></div>
+      <input type="range" id="{v}-metricity" min="0" max="1" step="0.01" value="0.5">
     </div>
     <div class="row">
-      <div class="lbl"><span>tonality</span><span id="v2tv">0.65</span></div>
-      <input type="range" id="v2-tonality" min="0" max="1" step="0.01" value="0.65">
+      <div class="lbl"><span>tonality</span><span id="{v}tv">0.65</span></div>
+      <input type="range" id="{v}-tonality" min="0" max="1" step="0.01" value="0.65">
     </div>
-    <div class="row"><div class="lbl"><span>complexity</span><span id="v2-complexity-v">1.00</span></div><input type="range" id="v2-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
-    <div class="row"><div class="lbl"><span>synnefism</span><span id="v2-synnefism-v">0.00</span></div><input type="range" id="v2-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
+    <div class="row"><div class="lbl"><span>complexity</span><span id="{v}-complexity-v">1.00</span></div><input type="range" id="{v}-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
+    <div class="row"><div class="lbl"><span>synnefism</span><span id="{v}-synnefism-v">0.00</span></div><input type="range" id="{v}-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
     <div class="row">
-      <div class="lbl"><span>stepwise</span><span id="v2-stepwise-v">0.00</span></div>
-      <input type="range" id="v2-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
+      <div class="lbl"><span>stepwise</span><span id="{v}-stepwise-v">0.00</span></div>
+      <input type="range" id="{v}-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
     </div>
     <div class="row">
       <div class="lbl"><span>scale</span></div>
       <div style="display:flex;gap:4px;align-items:center">
-        <select id="v2-scale">
+        <select id="{v}-scale">
           <optgroup label="— western">
             <option value="major">major (just intonation)</option>
             <option value="minor">minor (just intonation)</option>
@@ -803,36 +807,36 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
             <option value="insen">insen</option>
           </optgroup>
         </select>
-        <button class="scale-lock-btn" data-vlock="0" title="Lock scale to all voices">🔓</button>
+        <button class="scale-lock-btn" data-vlock="{i}" title="Lock scale to all voices">🔓</button>
       </div>
     </div>
     <div class="row">
       <div class="lbl"><span>tonic</span></div>
       <div style="display:flex;gap:4px;align-items:center">
-        <select id="v2-tonic">
+        <select id="{v}-tonic">
           <option>C</option><option>C#</option><option>D</option><option>D#</option>
           <option>E</option><option>F</option><option>F#</option><option>G</option>
           <option>G#</option><option selected>A</option><option>A#</option><option>B</option>
         </select>
-        <button class="scale-lock-btn tonic-lock-btn" data-vlock="0" title="Lock tonic to all voices">🔓</button>
+        <button class="scale-lock-btn tonic-lock-btn" data-vlock="{i}" title="Lock tonic to all voices">🔓</button>
       </div>
     </div>
     <div class="row">
-      <div class="lbl"><span>octave</span><span id="v2ov">3</span></div>
-      <input type="range" id="v2-octave" min="1" max="5" step="1" value="3">
+      <div class="lbl"><span>octave</span><span id="{v}ov">3</span></div>
+      <input type="range" id="{v}-octave" min="1" max="5" step="1" value="3">
     </div>
     <div class="row">
-      <div class="lbl"><span>ambitus</span><span id="v2-ambitus-v">2 oct</span></div>
-      <input type="range" id="v2-ambitus" min="1" max="4" step="1" value="2">
+      <div class="lbl"><span>ambitus</span><span id="{v}-ambitus-v">2 oct</span></div>
+      <input type="range" id="{v}-ambitus" min="1" max="4" step="1" value="2">
     </div>
     <div class="row">
-      <div class="lbl"><span>density</span><span id="v2-density-v">1.00</span></div>
-      <input type="range" id="v2-density" min="0" max="1" step="0.01" value="1.0">
+      <div class="lbl"><span>density</span><span id="{v}-density-v">1.00</span></div>
+      <input type="range" id="{v}-density" min="0" max="1" step="0.01" value="1.0">
     </div>
-    <div class="row"><div class="lbl"><span>velocity depth</span><span id="v2-velocityDepth-v">0.70</span></div><input type="range" id="v2-velocityDepth" min="0" max="1" step="0.01" value="0.7" data-tip="How much strong pulses are louder than weak ones in this voice. 0 = all notes equally loud."></div>
+    <div class="row"><div class="lbl"><span>velocity depth</span><span id="{v}-velocityDepth-v">0.70</span></div><input type="range" id="{v}-velocityDepth" min="0" max="1" step="0.01" value="0.7" data-tip="How much strong pulses are louder than weak ones in this voice. 0 = all notes equally loud."></div>
     <div class="row">
       <div class="lbl"><span>wave</span></div>
-      <select id="v2-wave">
+      <select id="{v}-wave">
         <option value="sine">sine</option>
         <option value="triangle" selected>triangle</option>
         <option value="sawtooth">sawtooth</option>
@@ -847,30 +851,30 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
         <option value="waterphone">waterphone</option>
       </select>
     </div>
-    <div class="fm-controls" id="fc-v2" style="display:none">
+    <div class="fm-controls" id="fc-{v}" style="display:none">
       <div class="row">
-        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v2">2.50</span></div>
-        <input type="range" id="sl-fmDepth-v2" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
+        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-{v}">2.50</span></div>
+        <input type="range" id="sl-fmDepth-{v}" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
       </div>
     </div>
-    <div class="karplus-controls" id="kc-v2" style="display:none">
+    <div class="karplus-controls" id="kc-{v}" style="display:none">
       <div class="row">
-        <div class="lbl"><span>decay</span><span id="val-kDecay-v2">0.980</span></div>
-        <input type="range" id="sl-kDecay-v2" min="0.90" max="0.999" step="0.001" value="0.98" data-tip="Karplus decay — 0.90=staccato, 0.999=sustain">
+        <div class="lbl"><span>decay</span><span id="val-kDecay-{v}">0.980</span></div>
+        <input type="range" id="sl-kDecay-{v}" min="0.90" max="0.999" step="0.001" value="0.98" data-tip="Karplus decay — 0.90=staccato, 0.999=sustain">
       </div>
       <div class="row">
-        <div class="lbl"><span>brightness</span><span id="val-kBright-v2">0.50</span></div>
-        <input type="range" id="sl-kBright-v2" min="0.1" max="2.0" step="0.01" value="0.5" data-tip="Karplus brightness — 0.1=dark, 2.0=bright">
+        <div class="lbl"><span>brightness</span><span id="val-kBright-{v}">0.50</span></div>
+        <input type="range" id="sl-kBright-{v}" min="0.1" max="2.0" step="0.01" value="0.5" data-tip="Karplus brightness — 0.1=dark, 2.0=bright">
       </div>
       <div class="row">
-        <div class="lbl"><span>pluck</span><span id="val-kPluck-v2">0.50</span></div>
-        <input type="range" id="sl-kPluck-v2" min="0.0" max="1.0" step="0.01" value="0.5" data-tip="Pluck hardness — 0=soft, 1=hard">
+        <div class="lbl"><span>pluck</span><span id="val-kPluck-{v}">0.50</span></div>
+        <input type="range" id="sl-kPluck-{v}" min="0.0" max="1.0" step="0.01" value="0.5" data-tip="Pluck hardness — 0=soft, 1=hard">
       </div>
     </div>
     <div class="row">
       <div class="lbl"><span>midi ch</span></div>
-      <select id="v2-chan">
-        <option value="1">1</option><option value="2" selected>2</option>
+      <select id="{v}-chan">
+        <option value="1">1</option><option value="2">2</option>
         <option value="3">3</option><option value="4">4</option>
         <option value="5">5</option><option value="6">6</option>
         <option value="7">7</option><option value="8">8</option>
@@ -882,251 +886,49 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
   </div>
 
-  <div class="sec-hdr" id="hdr-timing2" onclick="toggleSec(this)">
+  <div class="sec-hdr" id="hdr-timing{n}" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
     <span class="sec-title">Timing</span>
     <span class="sec-help" data-tip="Timing of this voice: note length (gate), random shift (jitter), swing, held notes, and the slow drift of its register."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
-    <span class="sec-rand" data-sec="timing2" title="randomize voice 2 timing">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing2')">&#10530;</span>
+    <span class="sec-rand" data-sec="timing{n}" title="randomize voice {n} timing">⚄</span>
+    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing{n}')">&#10530;</span>
   </div>
-  <div id="body-timing2" class="sec-body">
-    <div class="row"><div class="lbl"><span>gate</span><span id="v2-gate-v">0.80</span></div><input type="range" id="v2-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
-    <div class="row"><div class="lbl"><span>jitter</span><span id="v2-jitter-v">0.00</span></div><input type="range" id="v2-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
-    <div class="row"><div class="lbl"><span>swing</span><span id="v2-swing-v">0.00</span></div><input type="range" id="v2-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
-    <div class="row"><div class="lbl"><span>rest cluster</span><span id="v2-restCluster-v">0.00</span></div><input type="range" id="v2-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
+  <div id="body-timing{n}" class="sec-body">
+    <div class="row"><div class="lbl"><span>gate</span><span id="{v}-gate-v">0.80</span></div><input type="range" id="{v}-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
+    <div class="row"><div class="lbl"><span>jitter</span><span id="{v}-jitter-v">0.00</span></div><input type="range" id="{v}-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
+    <div class="row"><div class="lbl"><span>swing</span><span id="{v}-swing-v">0.00</span></div><input type="range" id="{v}-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
+    <div class="row"><div class="lbl"><span>rest cluster</span><span id="{v}-restCluster-v">0.00</span></div><input type="range" id="{v}-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
     <div class="row">
-      <div class="lbl"><span>hold</span><span id="v2-hold-v">0.00</span></div>
-      <input type="range" id="v2-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
+      <div class="lbl"><span>hold</span><span id="{v}-hold-v">0.00</span></div>
+      <input type="range" id="{v}-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
     </div>
-    <div class="row"><div class="lbl"><span>drift rate</span><span id="v2-driftRate-v">0.00</span></div><input type="range" id="v2-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
-    <div class="row"><div class="lbl"><span>drift depth</span><span id="v2-driftDepth-v">0.50</span></div><input type="range" id="v2-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
+    <div class="row"><div class="lbl"><span>drift rate</span><span id="{v}-driftRate-v">0.00</span></div><input type="range" id="{v}-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
+    <div class="row"><div class="lbl"><span>drift depth</span><span id="{v}-driftDepth-v">0.50</span></div><input type="range" id="{v}-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
   </div>
 
-  <div class="sec-hdr" id="hdr-chords2" onclick="toggleSec(this)">
+  <div class="sec-hdr" id="hdr-chords{n}" onclick="toggleSec(this)">
     <span class="sec-icon">&#9656;</span>
     <span class="sec-title">Chords</span>
     <span class="sec-help" data-tip="Chords: how often a melody note brings a chord (strong pulses first), how many notes, open chords or triads, and strum, which strikes the notes one after another."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
     <div class="sec-tooltip"></div>
-    <span class="sec-rand" data-sec="chords2" title="randomize voice 2 chords">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords2')">&#10530;</span>
+    <span class="sec-rand" data-sec="chords{n}" title="randomize voice {n} chords">⚄</span>
+    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords{n}')">&#10530;</span>
   </div>
-  <div id="body-chords2" class="sec-body">
-    <div class="row"><div class="lbl"><span>chords</span><span id="v2-chord-v">0.00</span></div><input type="range" id="v2-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
-    <div class="row"><div class="lbl"><span>chord notes</span><span id="v2-chordSize-v">2</span></div><input type="range" id="v2-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
+  <div id="body-chords{n}" class="sec-body">
+    <div class="row"><div class="lbl"><span>chords</span><span id="{v}-chord-v">0.00</span></div><input type="range" id="{v}-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
+    <div class="row"><div class="lbl"><span>chord notes</span><span id="{v}-chordSize-v">2</span></div><input type="range" id="{v}-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
     <div class="row">
       <div class="lbl"><span>chord type</span></div>
-      <select id="v2-chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
+      <select id="{v}-chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
         <option value="open" selected>open (fifths, fourths)</option>
         <option value="triad">triad (thirds)</option>
       </select>
     </div>
-    <div class="row"><div class="lbl"><span>strum</span><span id="v2-strum-v">0.00</span></div><input type="range" id="v2-strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
+    <div class="row"><div class="lbl"><span>strum</span><span id="{v}-strum-v">0.00</span></div><input type="range" id="{v}-strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
   </div>
-  </div><!-- /voice-panel 1 -->
-
-  <div class="voice-panel" data-vpanel="2" style="display:none">
-  <!-- VOICE 3 -->
-  <div class="sec-hdr" id="hdr-voice3" onclick="toggleSec(this)">
-    <span class="sec-icon">&#9656;</span>
-    <span class="sec-title">Voice 3</span>
-    <span class="sec-help" data-tip="Voice 3 — independent generative stream. Own stratification, scale, tonic, tonality, octave, ambitus, density, waveform and MIDI channel. Shares master BPM.&#10;Visual: inner ring at 50% radius, hue offset −80°."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
-    <span class="sec-rand" data-sec="voice3" title="randomize voice 3">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('voice3')">&#10530;</span>
-  </div>
-  <div id="body-voice3" class="sec-body">
-    <div class="row">
-      <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(160,165,190,0.65);cursor:pointer">
-        <input type="checkbox" id="v3-en"> enable
-        <span style="color:hsl(318,65%,55%);margin-left:4px">&#9679;</span>
-      </label>
-    </div>
-    <div class="row">
-      <div class="lbl"><span>voice level</span><span id="v3-level-v">1.00</span></div>
-      <input type="range" id="v3-level" min="0" max="1.5" step="0.01" value="1" data-tip="How loud this voice is against the other two. 1 = as before, 0 = silent, above 1 = louder. Master volume (primary tab, TIMBRE) sets the level of everything together.">
-    </div>
-    <div class="row">
-      <div class="lbl"><span>strat</span></div>
-      <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" id="v3-strat" autocomplete="off" autocorrect="off" autocapitalize="off" value="2 2" style="flex:1;min-width:0" spellcheck="false">
-        <button id="v3-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('v3')">&#9662;</button>
-      </div>
-      <div id="v3-strat-list" class="strat-list" style="display:none"></div>
-      <canvas id="v3-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
-      <div id="v3-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
-    </div>
-    <div class="row">
-      <div class="lbl"><span>metricity</span><span id="v3mv">0.50</span></div>
-      <input type="range" id="v3-metricity" min="0" max="1" step="0.01" value="0.5">
-    </div>
-    <div class="row">
-      <div class="lbl"><span>tonality</span><span id="v3tv">0.65</span></div>
-      <input type="range" id="v3-tonality" min="0" max="1" step="0.01" value="0.65">
-    </div>
-    <div class="row"><div class="lbl"><span>complexity</span><span id="v3-complexity-v">1.00</span></div><input type="range" id="v3-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
-    <div class="row"><div class="lbl"><span>synnefism</span><span id="v3-synnefism-v">0.00</span></div><input type="range" id="v3-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
-    <div class="row">
-      <div class="lbl"><span>stepwise</span><span id="v3-stepwise-v">0.00</span></div>
-      <input type="range" id="v3-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
-    </div>
-    <div class="row">
-      <div class="lbl"><span>scale</span></div>
-      <div style="display:flex;gap:4px;align-items:center">
-        <select id="v3-scale">
-          <optgroup label="— western">
-            <option value="major">major (just intonation)</option>
-            <option value="minor">minor (just intonation)</option>
-            <option value="pentatonic">pentatonic</option>
-            <option value="pythagorean">pythagorean</option>
-            <option value="chromatic">chromatic (just)</option>
-            <option value="wholetone">whole tone</option>
-          </optgroup>
-          <optgroup label="— modes">
-            <option value="dorian">dorian</option>
-            <option value="phrygian">phrygian</option>
-            <option value="lydian">lydian</option>
-            <option value="mixolydian">mixolydian</option>
-            <option value="phrygianDom">phrygian dominant</option>
-            <option value="lydianDom">lydian dominant</option>
-            <option value="doubleHarmonic">double harmonic</option>
-            <option value="hungarianMinor">hungarian minor</option>
-            <option value="octatonic">octatonic</option>
-          </optgroup>
-          <optgroup label="— directional ↑↓">
-            <option value="melodicMinor">melodic minor ↑↓</option>
-            <option value="kafi">kafi ↑↓</option>
-            <option value="todi">todi ↑↓</option>
-            <option value="marwa">marwa ↑↓</option>
-            <option value="bhimpalasi">bhimpalasi ↑↓</option>
-            <option value="yaman">yaman</option>
-            <option value="bhairavi">bhairavi</option>
-          </optgroup>
-          <optgroup label="— japanese">
-            <option value="hirajoshi">hirajoshi</option>
-            <option value="insen">insen</option>
-          </optgroup>
-        </select>
-        <button class="scale-lock-btn" data-vlock="1" title="Lock scale to all voices">🔓</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="lbl"><span>tonic</span></div>
-      <div style="display:flex;gap:4px;align-items:center">
-        <select id="v3-tonic">
-          <option>C</option><option>C#</option><option>D</option><option>D#</option>
-          <option>E</option><option>F</option><option>F#</option><option>G</option>
-          <option>G#</option><option selected>A</option><option>A#</option><option>B</option>
-        </select>
-        <button class="scale-lock-btn tonic-lock-btn" data-vlock="1" title="Lock tonic to all voices">🔓</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="lbl"><span>octave</span><span id="v3ov">3</span></div>
-      <input type="range" id="v3-octave" min="1" max="5" step="1" value="3">
-    </div>
-    <div class="row">
-      <div class="lbl"><span>ambitus</span><span id="v3-ambitus-v">2 oct</span></div>
-      <input type="range" id="v3-ambitus" min="1" max="4" step="1" value="2">
-    </div>
-    <div class="row">
-      <div class="lbl"><span>density</span><span id="v3-density-v">1.00</span></div>
-      <input type="range" id="v3-density" min="0" max="1" step="0.01" value="1.0">
-    </div>
-    <div class="row"><div class="lbl"><span>velocity depth</span><span id="v3-velocityDepth-v">0.70</span></div><input type="range" id="v3-velocityDepth" min="0" max="1" step="0.01" value="0.7" data-tip="How much strong pulses are louder than weak ones in this voice. 0 = all notes equally loud."></div>
-    <div class="row">
-      <div class="lbl"><span>wave</span></div>
-      <select id="v3-wave">
-        <option value="sine">sine</option>
-        <option value="triangle" selected>triangle</option>
-        <option value="sawtooth">sawtooth</option>
-        <option value="karplus">karplus</option>
-        <option value="fm">fm (tonic-modulated)</option>
-        <option value="handpan">handpan</option>
-        <option value="piano">piano</option>
-        <option value="steinharpa">steinharpa (stone harp)</option>
-        <option value="gender">gendèr (gamelan)</option>
-        <option value="jaltarang">jal tarang</option>
-        <option value="glass">glass harmonica</option>
-        <option value="waterphone">waterphone</option>
-      </select>
-    </div>
-    <div class="fm-controls" id="fc-v3" style="display:none">
-      <div class="row">
-        <div class="lbl"><span>fm depth</span><span id="val-fmDepth-v3">2.50</span></div>
-        <input type="range" id="sl-fmDepth-v3" min="0" max="8" step="0.05" value="2.5" data-tip="How strongly the tonic modulates each note. 0 = pure sine, 2-3 = glassy electric piano, 6-8 = metallic and harsh. Consonant notes stay smooth; dissonant ones grow rougher.">
-      </div>
-    </div>
-    <div class="karplus-controls" id="kc-v3" style="display:none">
-      <div class="row">
-        <div class="lbl"><span>decay</span><span id="val-kDecay-v3">0.980</span></div>
-        <input type="range" id="sl-kDecay-v3" min="0.90" max="0.999" step="0.001" value="0.98" data-tip="Karplus decay — 0.90=staccato, 0.999=sustain">
-      </div>
-      <div class="row">
-        <div class="lbl"><span>brightness</span><span id="val-kBright-v3">0.50</span></div>
-        <input type="range" id="sl-kBright-v3" min="0.1" max="2.0" step="0.01" value="0.5" data-tip="Karplus brightness — 0.1=dark, 2.0=bright">
-      </div>
-      <div class="row">
-        <div class="lbl"><span>pluck</span><span id="val-kPluck-v3">0.50</span></div>
-        <input type="range" id="sl-kPluck-v3" min="0.0" max="1.0" step="0.01" value="0.5" data-tip="Pluck hardness — 0=soft, 1=hard">
-      </div>
-    </div>
-    <div class="row">
-      <div class="lbl"><span>midi ch</span></div>
-      <select id="v3-chan">
-        <option value="1">1</option><option value="2">2</option>
-        <option value="3" selected>3</option><option value="4">4</option>
-        <option value="5">5</option><option value="6">6</option>
-        <option value="7">7</option><option value="8">8</option>
-        <option value="9">9</option><option value="10">10</option>
-        <option value="11">11</option><option value="12">12</option>
-        <option value="13">13</option><option value="14">14</option>
-        <option value="15">15</option><option value="16">16</option>
-      </select>
-    </div>
-  </div>
-
-  <div class="sec-hdr" id="hdr-timing3" onclick="toggleSec(this)">
-    <span class="sec-icon">&#9656;</span>
-    <span class="sec-title">Timing</span>
-    <span class="sec-help" data-tip="Timing of this voice: note length (gate), random shift (jitter), swing, held notes, and the slow drift of its register."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
-    <div class="sec-tooltip"></div>
-    <span class="sec-rand" data-sec="timing3" title="randomize voice 3 timing">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing3')">&#10530;</span>
-  </div>
-  <div id="body-timing3" class="sec-body">
-    <div class="row"><div class="lbl"><span>gate</span><span id="v3-gate-v">0.80</span></div><input type="range" id="v3-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
-    <div class="row"><div class="lbl"><span>jitter</span><span id="v3-jitter-v">0.00</span></div><input type="range" id="v3-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
-    <div class="row"><div class="lbl"><span>swing</span><span id="v3-swing-v">0.00</span></div><input type="range" id="v3-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
-    <div class="row"><div class="lbl"><span>rest cluster</span><span id="v3-restCluster-v">0.00</span></div><input type="range" id="v3-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
-    <div class="row">
-      <div class="lbl"><span>hold</span><span id="v3-hold-v">0.00</span></div>
-      <input type="range" id="v3-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
-    </div>
-    <div class="row"><div class="lbl"><span>drift rate</span><span id="v3-driftRate-v">0.00</span></div><input type="range" id="v3-driftRate" min="0" max="1" step="0.01" value="0" data-tip="How fast this voice's register drifts up and down on its own slow wave. 0 = no drift."></div>
-    <div class="row"><div class="lbl"><span>drift depth</span><span id="v3-driftDepth-v">0.50</span></div><input type="range" id="v3-driftDepth" min="0" max="1" step="0.01" value="0.5" data-tip="How far the drift pulls the choice of notes towards the high or the low end of the range."></div>
-  </div>
-
-  <div class="sec-hdr" id="hdr-chords3" onclick="toggleSec(this)">
-    <span class="sec-icon">&#9656;</span>
-    <span class="sec-title">Chords</span>
-    <span class="sec-help" data-tip="Chords: how often a melody note brings a chord (strong pulses first), how many notes, open chords or triads, and strum, which strikes the notes one after another."><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1"/><text x="6.5" y="10" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="currentColor">i</text></svg></span>
-    <div class="sec-tooltip"></div>
-    <span class="sec-rand" data-sec="chords3" title="randomize voice 3 chords">⚄</span>
-    <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('chords3')">&#10530;</span>
-  </div>
-  <div id="body-chords3" class="sec-body">
-    <div class="row"><div class="lbl"><span>chords</span><span id="v3-chord-v">0.00</span></div><input type="range" id="v3-chord" min="0" max="1" step="0.01" value="0" data-tip="How often a melody note brings a chord with it. The chance grows with the strength of the pulse: at 1 the strongest pulse always gets a chord, weak pulses rarely. 0 = single notes only."></div>
-    <div class="row"><div class="lbl"><span>chord notes</span><span id="v3-chordSize-v">2</span></div><input type="range" id="v3-chordSize" min="1" max="3" step="1" value="2" data-tip="How many notes are added to the melody note: 1 to 3. They are the scale notes most harmonic with it by Barlow's harmonicity."></div>
-    <div class="row">
-      <div class="lbl"><span>chord type</span></div>
-      <select id="v3-chordType" data-tip="open: the scale notes most harmonic with the melody note by Barlow's harmonicity, which gives fifths and fourths. triad: thirds stacked in the scale under the melody note (third, fifth, and with 3 chord notes the seventh).">
-        <option value="open" selected>open (fifths, fourths)</option>
-        <option value="triad">triad (thirds)</option>
-      </select>
-    </div>
-    <div class="row"><div class="lbl"><span>strum</span><span id="v3-strum-v">0.00</span></div><input type="range" id="v3-strum" min="0" max="1" step="0.01" value="0" data-tip="Strikes the notes of a chord one after another, like a hand passing over strings: lowest first on strong pulses, highest first on weak ones. 0 = all together, 1 = 80 ms between notes."></div>
-  </div>
-  </div><!-- /voice-panel 2 -->
+  </div><!-- /voice-panel {p} -->
+  </template>
 
   <!-- MIDI -->
   <div class="sec-hdr" id="hdr-midi" onclick="toggleSec(this)">
@@ -1315,6 +1117,23 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 </div>
 
 <script>
+// The voices after the first, in order. Each gets a panel built from #voice-tpl and an entry
+// in voiceExts. A new voice = one more line here (and its tab)
+const VOICE_DEFS = [
+  { strat: [2, 3], chan: 2, hue: 138, ring: 'middle ring at 73% radius, hue offset +100°' },
+  { strat: [2, 2], chan: 3, hue: 318, ring: 'inner ring at 50% radius, hue offset −80°' }
+];
+// Runs first: everything below finds the voices' controls by id
+(function buildVoicePanels() {
+  const tpl = document.getElementById('voice-tpl');
+  VOICE_DEFS.forEach((d, i) => {
+    const fill = { v: voiceKey(i), n: i + 2, i: i, p: i + 1, hue: d.hue, ring: d.ring, strat: d.strat.join(' ') };
+    tpl.insertAdjacentHTML('beforebegin', tpl.innerHTML.replace(/\{(\w+)\}/g, (m, k) => fill[k]));
+    const opt = document.querySelector('#' + voiceKey(i) + '-chan option[value="' + d.chan + '"]');
+    if (opt) opt.setAttribute('selected', '');
+  });
+})();
+
 // ═══════════════════════════════════════════════════════════
 // BARLOW MATHEMATICS
 // ═══════════════════════════════════════════════════════════
@@ -2859,10 +2678,8 @@ function makeVoiceState() {
 // and sessions and the prefix of its element ids, so code loops over voiceExts and never
 // names a voice by its place
 function voiceKey(i) { return 'v' + (i + 2); }
-const voiceExts = [
-  { params: makeVoiceParams([2,3], 2), state: makeVoiceState(), pTime: null, pIdx: 0 },
-  { params: makeVoiceParams([2,2], 3), state: makeVoiceState(), pTime: null, pIdx: 0 }
-];
+const voiceExts = VOICE_DEFS.map(d =>
+  ({ params: makeVoiceParams(d.strat.slice(), d.chan), state: makeVoiceState(), pTime: null, pIdx: 0 }));
 
 function rebuildVoiceState(ve) {
   const vp = ve.params, vs = ve.state;
