@@ -2512,6 +2512,9 @@ function scheduler() {
     }
   }
   tickScore();
+  // After every voice has fired: no note of this tick can still come before these note-offs.
+  // In the foreground the next tick is 48 ms away, so half the look-ahead is lead enough
+  midiFlushOffs(now + (look > 1 ? look : look * 0.5));
 }
 
 function logVoiceSummary() {
@@ -2609,6 +2612,7 @@ function startEngine() {
 function stopEngine() {
   clearInterval(schedTick); schedTick = null; playing = false;
   stopDrone();
+  midiFlushOffs();
   if (midiOut) {
     for (let c = 1; c <= 16; c++) {
       midiOut.send([0xB0 | (c-1), 123, 0]);
@@ -3416,8 +3420,38 @@ function midiPlay(freq, vel, chan, t, dur, allowBend) {
     // Same timestamp as the note-on and sent first, so it arrives first
     midiOut.send([0xE0 | ((ch - 1) & 0xF), bend & 0x7F, (bend >> 7) & 0x7F], t * 1000 + midi.perfOffset);
   }
+  // A key that still sounds is released just before it is struck again; with the note-off
+  // already sent for t + dur of the old note, that note-off would cut the new note short
+  const key = ch + ':' + note, prev = midiOffs.get(key);
+  if (prev && Math.abs(prev.on - t) < 0.004) {
+    // The same key at the same moment (two voices, or a chord note doubling the melody):
+    // one note, lasting as long as the longer of the two
+    prev.off = Math.max(prev.off, t + dur);
+    return;
+  }
+  if (prev && prev.on > t) {
+    // Two voices on one channel can arrive out of order: this note starts before the one
+    // already waiting on its key, so it is this one that makes way
+    midiNoteOn(note, vel, ch, t);
+    midiNoteOff(note, ch, Math.max(t, Math.min(t + dur, prev.on - 0.002)));
+    return;
+  }
+  if (prev) midiNoteOff(note, ch, Math.min(prev.off, t - 0.002));
   midiNoteOn(note, vel, ch, t);
-  midiNoteOff(note, ch, t + dur);
+  midiOffs.set(key, { on: t, off: t + dur });
+}
+// Note-offs wait here ('chan:note' → { on, off } times) until they are due, so that a note struck again
+// on the same key can still replace the old one. scheduler() sends those due before `until`;
+// with no argument every waiting note is released now (stop)
+const midiOffs = new Map();
+function midiFlushOffs(until) {
+  midiOffs.forEach((w, key) => {
+    if (until !== undefined && w.off > until) return;
+    const [ch, note] = key.split(':').map(Number);
+    // On stop a note-on may still lie ahead (look-ahead): its note-off must come after it
+    midiNoteOff(note, ch, until === undefined ? Math.max(w.on + 0.01, Math.min(w.off, clockNow())) : w.off);
+    midiOffs.delete(key);
+  });
 }
 
 // MPE: the member channel that has been silent longest
@@ -4758,6 +4792,7 @@ document.getElementById('midi-bend-range').addEventListener('input', e => {
 });
 syncMidiTuningUI();
 document.getElementById('midi-dev').addEventListener('change', e => {
+  midiFlushOffs();   // release what still sounds on the old output
   midiOut = midiAccess ? midiAccess.outputs.get(e.target.value) || null : null;
   midiTuningSetup();
 });

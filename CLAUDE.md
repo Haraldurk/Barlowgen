@@ -115,7 +115,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   #kb-cv (fixed, top:auto, bottom:var(--state-h), width up to the panel, height 36px,
   z-index:15), wires kb-toggle. VCOL = VOICE_KB_COLORS: amber(38), teal(170), purple(290), blue(215) per voice.
   MIDI 12–120 (C0–C9), 64 white keys. Visibility in localStorage.
-- MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); midiCfg.tuning =
+- MIDI out: every note goes through midiPlay(freq, vel, chan, t, dur); its note-off waits in
+  midiOffs ('chan:note' → { on, off }) and is sent by midiFlushOffs(until) from scheduler() or on
+  stop, so a pitch struck again replaces the old note instead of being cut by its note-off; midiCfg.tuning =
   off | bend | mpe (localStorage, not in presets); midiTuningSetup() sends bend range / MPE zone
 - Tonality envelope: toneEnv.bps scales P.tonality over the loop (ton in firePulse);
   stored in presets and sessions, applied with setToneEnv(). Edited on #tone-env-cv

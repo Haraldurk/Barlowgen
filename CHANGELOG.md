@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: over MIDI, a pitch struck again while it still sounded was cut short by the
+  earlier note's note-off (common with gate above 1, hold, and voices sharing a
+  channel). Note-offs now wait in `midiOffs` until they are due (`midiFlushOffs()`,
+  from `scheduler()` and on stop); a repeated pitch releases the old note 2 ms before
+  the new one and takes over the key.
+
 - Gate goes up to 3 in every voice (sliders `gate` and `v2-gate` … `v4-gate`,
   were 0.05–1). The length formula is unchanged, `pulseDur * gate * (1.4 + 1.2
   * nr)`, so gate 3 gives notes of 4.2 to 7.8 pulses. The randomizers and
