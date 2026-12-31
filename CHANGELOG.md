@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Voice 2 and 3 have their own rest cluster, complexity, synnefism and
+  velocity depth (sliders `v2-restCluster` … `v3-velocityDepth`; listed in
+  `VOICE_TIMING`). They used to follow voice 1's values (`VOICE_SHARED`):
+  `voiceFill()` and `applyMorphBetween()` give a preset without the voice's
+  own value voice 1's, so older presets sound as before. `playNote()` /
+  `playNoteMidi()` take the voice's velocity depth for the MIDI velocity.
+  Set by the voice randomizers. Evolve and the score's rest-cluster lane now
+  reach voice 1 only for these.
 - Stratification diagram and pick-list for voice 2 and 3 (`v2-strat-viz`,
   `v2-strat-pick`, `v2-strat-list` … ; `STRAT_VIEWS`, `stratId()`,
   `stratListToggle(v)`). The lit pulse follows each voice's own clock and is
