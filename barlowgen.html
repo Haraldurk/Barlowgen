@@ -351,8 +351,6 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
   <span id="audio-mute-group">
     <button id="btn-aud" class="sb-mute-btn" title="Toggle internal audio">AUDIO</button>
     <span class="sb-mute-dot" data-vmute="0" title="Voice 1 audio">●</span>
-    <span class="sb-mute-dot" data-vmute="1" title="Voice 2 audio">●</span>
-    <span class="sb-mute-dot" data-vmute="2" title="Voice 3 audio">●</span>
   </span>
   <span id="sb-title" style="margin-left:8px">barlowgen</span>
   <button id="panel-toggle" title="Show or hide the control panel"
@@ -1117,20 +1115,30 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 </div>
 
 <script>
-// The voices after the first, in order. Each gets a panel built from #voice-tpl and an entry
-// in voiceExts. A new voice = one more line here (and its tab)
+// The voices after the first, in order. Each gets a panel built from #voice-tpl, a mute dot
+// and an entry in voiceExts. A new voice = one more line here (and its tab).
+// strat, chan = defaults; ring = its ring's radius as a fraction of ringR(), ringName = what the
+// help text calls that ring; hueOff = how far its notes are turned from voice 1's amber–blue;
+// kb = its glow on the keyboard overlay [h, s, l]
 const VOICE_DEFS = [
-  { strat: [2, 3], chan: 2, hue: 138, ring: 'middle ring at 73% radius, hue offset +100°' },
-  { strat: [2, 2], chan: 3, hue: 318, ring: 'inner ring at 50% radius, hue offset −80°' }
+  { strat: [2, 3], chan: 2, ring: 0.73, ringName: 'middle', hueOff: 100, kb: [170, 75, 55] },   // green–magenta, teal keys
+  { strat: [2, 2], chan: 3, ring: 0.50, ringName: 'inner',  hueOff: -80, kb: [290, 75, 62] }    // red–teal, purple keys
 ];
+// Everything drawn per voice reads these three; [0] is voice 1
+const VOICE_RING_SCALES = [1.0, ...VOICE_DEFS.map(d => d.ring)];
+const VOICE_HUE_OFFSETS = [0, ...VOICE_DEFS.map(d => d.hueOff)];
+const VOICE_KB_COLORS = [[38, 85, 60], ...VOICE_DEFS.map(d => d.kb)];   // voice 1 amber
 // Runs first: everything below finds the voices' controls by id
 (function buildVoicePanels() {
   const tpl = document.getElementById('voice-tpl');
   VOICE_DEFS.forEach((d, i) => {
-    const fill = { v: voiceKey(i), n: i + 2, i: i, p: i + 1, hue: d.hue, ring: d.ring, strat: d.strat.join(' ') };
+    const fill = { v: voiceKey(i), n: i + 2, i: i, p: i + 1, hue: (38 + d.hueOff + 360) % 360, strat: d.strat.join(' '),
+      ring: d.ringName + ' ring at ' + Math.round(d.ring * 100) + '% radius, hue offset ' + (d.hueOff < 0 ? '\u2212' : '+') + Math.abs(d.hueOff) + '\u00b0' };
     tpl.insertAdjacentHTML('beforebegin', tpl.innerHTML.replace(/\{(\w+)\}/g, (m, k) => fill[k]));
     const opt = document.querySelector('#' + voiceKey(i) + '-chan option[value="' + d.chan + '"]');
     if (opt) opt.setAttribute('selected', '');
+    document.querySelector('.sb-mute-dot[data-vmute="' + i + '"]').insertAdjacentHTML('afterend',
+      '\n    <span class="sb-mute-dot" data-vmute="' + (i + 1) + '" title="Voice ' + (i + 2) + ' audio">\u25cf</span>');
   });
 })();
 
@@ -1373,7 +1381,7 @@ let AC=null,master=null,reverbIn=null,midiOut=null,midiAccess=null;
 let voiceGains = [];   // one gain per voice: [0] voice 1, [1] voice 2, …
 let echoNodes = null; // { d1, d2, fb1, fb2, wet } — the echo, set in initAudio()
 let audioMuted = false;
-let voiceMuted = [false, false, false]; // V1, V2, V3
+let voiceMuted = [false, false, false]; // only [0] is used: voice 1's audio mute. The other voices are switched off instead
 
 // ── DRONE LAYER ─────────────────────────────────────────────
 // Sustained tonic + the two most harmonic scale intervals (by absHarm).
@@ -3729,8 +3737,6 @@ function hcolor(nh, alpha, hoff, hdir) {
 }
 
 function ringR() { return Math.min(FREE_W, H) * 0.30; }
-const VOICE_RING_SCALES = [1.0, 0.73, 0.50]; // radii as fraction of ringR()
-const VOICE_HUE_OFFSETS = [0, 100, -80];     // V1 amber-blue, V2 green-magenta, V3 red-teal
 
 // Particles
 const particles = [];
@@ -4126,7 +4132,7 @@ function frame(ts) {
         const Q = evS.indis.length || state.indis.length;
         const angle = -Math.PI / 2 + (ev.idx / Q) * Math.PI * 2;
         const scale = VOICE_RING_SCALES[vi] || 1.0;
-        const hoff = [0, 100, -80][vi] || 0;
+        const hoff = VOICE_HUE_OFFSETS[vi] || 0;
         const R = ringR() * scale;
         const px = CX + Math.cos(angle) * R;
         const py = CY + Math.sin(angle) * R;
@@ -5372,12 +5378,7 @@ function initKeyboard() {
   });
   document.body.appendChild(cv);
 
-  // Voice glow colors: V1 amber, V2 teal, V3 purple
-  const VCOL = [
-    [38,  85, 60],  // V1 — amber
-    [170, 75, 55],  // V2 — teal
-    [290, 75, 62]   // V3 — purple
-  ];
+  const VCOL = VOICE_KB_COLORS;   // voice glow colours
 
   drawKeyboard = function() {
     if (!kbVisible) return;
