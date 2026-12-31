@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Panel sections: the controls added lately have their own collapsible,
+  detachable sections. Voice 1: CHORDS (`hdr-chords`: chords, chord notes,
+  chord type, strum) between HARMONY and TIMBRE. Voice 2 and 3: TIMING
+  (`hdr-timing2/3`: gate, jitter, swing, hold, drift rate, drift depth) and
+  CHORDS (`hdr-chords2/3`) under the main voice section. Layout only: rows
+  moved in the markup, no id or parameter changed.
 - Voice 2 and 3 have their own gate, jitter, swing, drift rate and drift
   depth (`VOICE_TIMING`; sliders `v2-gate` … `v3-driftDepth` under density).
   Before: jitter was voice 1's for every voice, swing and drift were voice 1

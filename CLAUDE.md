@@ -123,9 +123,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Right panel 280px: tab strip (MASTER · VOICE 1 · VOICE 2 · VOICE 3); .vtab[data-voice]
   shows .voice-panel[data-vpanel] with the same value: m, 0, 1, 2. MASTER is open at load
   Tab m: GLOBAL (tempo, master volume, evolve, stereo width) · PERCUSSION · DRONE · ECHO
-  Tab 0: RHYTHM · HARMONY · TIMBRE (voice 1, the primary voice: P)
-  Tab 1: VOICE 2 controls
-  Tab 2: VOICE 3 controls
+  Tab 0: RHYTHM · HARMONY · CHORDS · TIMBRE (voice 1, the primary voice: P)
+  Tab 1: VOICE 2 · TIMING (timing2) · CHORDS (chords2)
+  Tab 2: VOICE 3 · TIMING (timing3) · CHORDS (chords3)
   Below tabs always: MIDI · TUNING · SCORE · SESSION (detachable)
 - State bar bottom: + | B | preset slots | export/import; morph fader and timed morph
   controls appear once a morph target (B) is set; 46px high with 40px slots on touch
@@ -149,9 +149,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 ## Sections in right panel (current)
 Tabs: MASTER · VOICE 1 · VOICE 2 · VOICE 3 strip at top of panel.
 Tab m (MASTER): GLOBAL, PERCUSSION, DRONE, ECHO
-Tab 0 (VOICE 1): RHYTHM, HARMONY, TIMBRE
-Tab 1 (VOICE 2): Voice 2 controls
-Tab 2 (VOICE 3): Voice 3 controls
+Tab 0 (VOICE 1): RHYTHM, HARMONY, CHORDS, TIMBRE
+Tab 1 (VOICE 2): Voice 2 controls, TIMING, CHORDS
+Tab 2 (VOICE 3): Voice 3 controls, TIMING, CHORDS
 Always visible below tabs: MIDI OUT, TUNING, SCORE, SESSION
 Each section has ▸ collapse arrow, ⓘ tooltip, ⚄ randomizer (where applicable),
 ⤢ detach icon. Detached sections float as draggable panels (pointer events:
