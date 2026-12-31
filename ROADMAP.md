@@ -26,7 +26,8 @@ None known. Add new ones here as they are found.
 - The slider menu (MIDI learn, LFO) covers the 27 primary-voice sliders that
   carry `data-param` and all Voice 2 and 3 sliders. Not yet: evolve, the
   percussion sliders, primary octave / ambitus / level / FM depth, drone jivari.
-  CC mappings are not stored in presets or sessions (LFOs and step sequencers are).
+  CC mappings are kept between launches (localStorage) but are not part of presets or
+  sessions (LFOs and step sequencers are).
 - Step sequencer: skipped steps, direction and evolve (as in ImWeb) are not
   built; only forward stepping with glide and chance.
 - Stratification: the diagram and the pick-list exist for the primary voice

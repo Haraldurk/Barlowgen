@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- MIDI learn mappings are kept between launches: `ccMap` is loaded from and
+  saved to localStorage (`barlowgen_cc`, `ccSave()`), a setup choice like the
+  MIDI tuning, not part of presets or sessions. Kept mappings start in soft
+  pickup (`midiPickup`), since the faders' positions are unknown. Learning a
+  slider again replaces its old CC.
 - Randomizers cover the newer controls. `randomChordsOf(o)` (chords 0.2–0.8
   or off, 1–3 notes, open or triad, strum 0–0.6 or off), `randomMelodyOf(o)`
   (stepwise 0.2–0.9 or off, hold 0–0.5 or off), `randomTimingOf(vp)` (gate

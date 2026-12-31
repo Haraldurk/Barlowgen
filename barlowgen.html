@@ -2240,7 +2240,18 @@ let lastFireTime = 0, lastFireNH = 0;
 let driftPhase = 0, resonancePhase = 0, resonating = false;
 let ctxParam = null;
 let midiLearnArmed = false;
-const ccMap = {};
+// MIDI learn: CC number -> slider key. A setup choice like the MIDI tuning: kept in
+// localStorage (barlowgen_cc), not part of any preset or session
+const ccMap = (() => {
+  try {
+    const m = JSON.parse(localStorage.getItem('barlowgen_cc') || '{}'), out = {};
+    Object.keys(m).forEach(cc => { if (+cc >= 0 && +cc <= 127 && typeof m[cc] === 'string') out[cc] = m[cc]; });
+    return out;
+  } catch (e) { return {}; }
+})();
+function ccSave() {
+  try { localStorage.setItem('barlowgen_cc', JSON.stringify(ccMap)); } catch (e) {}
+}
 const lfoSlots = {};
 let probVizVisible = false, probVizOn = false, randomBurst = 0;
 const phraseLoop = { active: false, len: 8, buf: [], pos: 0 };
@@ -3233,6 +3244,7 @@ function releaseFromFade(scope, key) {
 // the wrong place. Its messages are ignored until it reaches the current value,
 // so touching it does not make the sound jump. (After ImWeb.)
 const midiPickup = {};
+Object.values(ccMap).forEach(name => { midiPickup[name] = true; });   // mappings kept from the last launch: the faders' positions are unknown
 
 function startPresetFade(target) {
   if (morphTween) { clearInterval(morphTween); morphTween = null; }
@@ -3475,7 +3487,9 @@ function onMidiMessage(e) {
   if (status !== 0xb0) return;   // only CC messages
   // MIDI Learn intercept
   if (midiLearnArmed && ctxParam) {
+    Object.keys(ccMap).forEach(cc => { if (ccMap[cc] === ctxParam) delete ccMap[cc]; });   // one CC per slider
     ccMap[data[1]] = ctxParam;
+    ccSave();
     midiLearnArmed = false;
     hideCtxMenu();
     return;
@@ -5918,6 +5932,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const existing = Object.entries(ccMap).find(([,v]) => v === ctxParam);
     if (existing) {
       delete ccMap[existing[0]];
+      ccSave();
       document.getElementById('ctx-midi-learn').textContent = '🎹 MIDI Learn';
       hideCtxMenu();
       return;
