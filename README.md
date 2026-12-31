@@ -86,6 +86,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 | **Stepwise** | How much the melody moves by step. 0 = each note is chosen without regard to the last one; towards 1 the next note is drawn to the neighbours of the last and leaps become rare. Not part of Barlow's system. One per voice. |
 | **Density** | Fraction of scheduled pulses that actually sound. |
 | **Velocity depth** | 0 = flat dynamics; 1 = full Barlowian dynamics (strong beats loud, weak beats soft). |
+| **Gate** | Note length, 0.05–3. Around 1 the notes run into each other; towards 3 they sound on over the next pulses, strong pulses longest. One per voice. |
 | **Gate min / max** | Duration range: weakest pulses get gate-min, strongest get gate-max or true legato. |
 
 ---

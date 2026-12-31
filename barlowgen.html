@@ -698,7 +698,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>gate</span><span id="gv">0.80</span></div>
-      <input type="range" id="gate" data-param="gate" min="0.05" max="1" step="0.01" value="0.8">
+      <input type="range" id="gate" data-param="gate" min="0.05" max="3" step="0.01" value="0.8" data-tip="Note length. Low = short, detached notes; around 1 = notes run into each other; up to 3 = long notes that sound on over the next pulses (strong pulses longest).">
     </div>
     <div class="row">
       <div class="lbl"><span>jitter</span><span id="jv">0.00</span></div>
@@ -892,7 +892,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <span class="sec-detach" title="Detach panel" onclick="event.stopPropagation();detachSec('timing{n}')">&#10530;</span>
   </div>
   <div id="body-timing{n}" class="sec-body">
-    <div class="row"><div class="lbl"><span>gate</span><span id="{v}-gate-v">0.80</span></div><input type="range" id="{v}-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
+    <div class="row"><div class="lbl"><span>gate</span><span id="{v}-gate-v">0.80</span></div><input type="range" id="{v}-gate" min="0.05" max="3" step="0.01" value="0.8" data-tip="Note length. Low = short, detached notes; around 1 = notes run into each other; up to 3 = long notes that sound on over the next pulses (strong pulses longest)."></div>
     <div class="row"><div class="lbl"><span>jitter</span><span id="{v}-jitter-v">0.00</span></div><input type="range" id="{v}-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="{v}-swing-v">0.00</span></div><input type="range" id="{v}-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
     <div class="row"><div class="lbl"><span>rest cluster</span><span id="{v}-restCluster-v">0.00</span></div><input type="range" id="{v}-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
