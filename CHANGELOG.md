@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- More than three voices, step 2 of 4: the panels of voice 2 and 3 come from
+  one template. `<template id="voice-tpl">` holds a voice panel with `{v}`
+  (key, `v2`), `{n}` (number), `{i}` (place in `voiceExts`), `{p}` (tab),
+  `{hue}`, `{ring}` and `{strat}`; `VOICE_DEFS` lists the voices after the
+  first and `buildVoicePanels()`, the first thing the script does, builds a
+  panel for each. `voiceExts` is built from `VOICE_DEFS` too. The DOM after
+  load is the same as before; ids, presets and sessions are unchanged.
+
 - More than three voices, step 1 of 4: the code no longer names voice 2 and 3
   by their place. `voiceKey(i)` gives a voice's key (`'v2'`, `'v3'`) in presets
   and sessions and the prefix of its element ids; `captureState()`,

@@ -61,6 +61,14 @@ old value back when the entry is rejected so the field never lies.
 Hover handlers therefore open on touch and stay open. Track the last
 `pointerType` and ignore hover while it is `touch`.
 
+**Markup built by script must exist before anything looks for it.**
+The panels of voice 2 and up are built from `#voice-tpl` by `buildVoicePanels()`.
+Every `getElementById('v2-…')` and every `querySelectorAll('.sec-rand')` in the
+script assumes they are there, so the builder is the first statement of the
+script. Inline handlers (`onclick="toggleSec(this)"`) work in markup inserted
+with `insertAdjacentHTML`. The check for such a change: compare `outerHTML`, the
+list of ids and the value of every control after load, before and after.
+
 ## Pitch and harmony
 
 **One outlier can flatten a normalization.**

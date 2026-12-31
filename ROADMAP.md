@@ -15,8 +15,8 @@ None known. Add new ones here as they are found.
 - Tuning over MIDI, next steps: in MPE mode all three voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Sound layers (requested): more than 3 voices, aiming at four with tabs M · 1 · 2 · 3 · 4.
-  Step 1 is done (the code loops over `voiceExts`). Next: build the panels of voice 2 and 3
-  from one template; then rings, colours, keyboard overlay and MIDI channel for any number
+  Steps 1 and 2 are done (the code loops over `voiceExts`; the voice panels come from
+  `#voice-tpl` and `VOICE_DEFS`). Next: rings, colours, keyboard overlay and MIDI channel for any number
   of voices (`VOICE_RING_SCALES`, `VOICE_HUE_OFFSETS`, `VCOL` hold three); then the fourth
   voice itself, off by default.
 - Percussion, next steps: more sounds by rank (five bands), ghost notes and
