@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Docs: new `screenshot.png` (four voices, keyboard overlay, tab 4 of the
+  M · 1 · 2 · 3 · 4 strip open).
+
 - A fourth voice (step 4 of 4). One more entry in `VOICE_DEFS`: stratification
   `3 2`, MIDI channel 4, innermost ring at 32% radius, hue offset +180°, blue
   on the keyboard overlay; off until enabled. Its panel (`v4-…` ids, sections
