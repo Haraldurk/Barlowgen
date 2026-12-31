@@ -30,8 +30,8 @@ None known. Add new ones here as they are found.
   sessions (LFOs and step sequencers are).
 - Step sequencer: skipped steps, direction and evolve (as in ImWeb) are not
   built; only forward stepping with glide and chance.
-- Stratification: the diagram and the pick-list exist for the primary voice
-  only, not for Voice 2, 3 or percussion.
+- Stratification: the diagram and the pick-list exist for the three voices,
+  not for percussion.
 - Touch: tooltips on controls other than the menu sliders still need hover.
 - Morph controls layout too tight on smaller screens — consider moving to
   SCORE section or popover.

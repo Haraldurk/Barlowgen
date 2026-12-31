@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Stratification diagram and pick-list for voice 2 and 3 (`v2-strat-viz`,
+  `v2-strat-pick`, `v2-strat-list` … ; `STRAT_VIEWS`, `stratId()`,
+  `stratListToggle(v)`). The lit pulse follows each voice's own clock and is
+  off while the voice is disabled. `#strat-pick` / `#strat-list` styles became
+  the classes `.strat-pick` / `.strat-list`.
 - MIDI learn mappings are kept between launches: `ccMap` is loaded from and
   saved to localStorage (`barlowgen_cc`, `ccSave()`), a setup choice like the
   MIDI tuning, not part of presets or sessions. Kept mappings start in soft
