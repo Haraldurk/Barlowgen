@@ -41,9 +41,9 @@ No internet connection required after the initial load (IBM Plex Mono font is fe
 
 Barlowgen runs up to four simultaneous voices, each with its own stratification, scale, tonic, and MIDI channel:
 
-- **VOICE 1** (the primary voice) — the full engine: swing, phrase loop, echo probability, register drift, bass shadow voice, and all score automation
-- **VOICE 2** — independent stratification and harmonic field, MIDI-routable
-- **VOICE 3** — independent stratification and harmonic field, MIDI-routable
+- **VOICE 1** (the primary voice) — the full engine, plus the bass shadow voice and all score automation
+- **VOICE 2** — its own stratification, harmonic field, timing, chords, rotation, tonic shift, echo probability and phrase loop; MIDI-routable
+- **VOICE 3** — the same as voice 2
 - **VOICE 4** — the same again, on the innermost ring; off until you enable it
 
 The panel has five tabs, marked **M · 1 · 2 · 3 · 4**. **M** (master) holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **1** to **4** hold each voice's own rhythm, harmony and timbre, with a dot in the voice's colour. M is the tab open at start. A preset or session saved before the fourth voice existed loads with that voice switched off. The lock on the M tab (and beside every scale and tonic field) gives all voices the same scale and tonic.

@@ -40,7 +40,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   randomizeVoice(vi) randomizes one. Each has params+state+pTime+pIdx (+driftPhase). Own gate,
   jitter, swing, driftRate, driftDepth, restCluster, complexity, synnefism, velocityDepth
   (VOICE_TIMING); voiceFill(vp, src) gives older presets and sessions the values that keep
-  their sound (VOICE_SHARED = the four that used to follow voice 1)
+  their sound (VOICE_SHARED = the four that used to follow voice 1; VOICE_OWN =
+  echoProbability, rotation, tonicShift, which only voice 1 had: 0 in older presets)
 - firePulse(idx, t, S, vIdx): parameterized, no globals
 - scheduler(): runs every 48ms, lookahead 150ms
 - vQueue: visual events keyed to audio time
@@ -48,7 +49,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (window.BARLOWGEN_NATIVE) it runs on from performance.now() while the context is stopped
   (clockFree), audioIdle() then skips built-in sounds, shiftClocks() rejoins the audio clock
 - hcolor(nh, alpha, hoff): amber(38)→blue(226) harmonicity encoding
-- phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity
+- phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity. firePulse() reads it
+  as S.loop: state.loop = phraseLoop (voice 1), ve.state.loop for the others (checkbox v2-loop …);
+  not saved in presets
 - Stratification diagram, one per voice: canvas strat-viz + strat-viz-txt under the strat
   field (voice 2 / 3: v2-strat-viz …; stratId(v, name) builds the ids, v = '' | 'v2' | 'v3'),
   drawn by stratVizTick() from frame() for each entry of STRAT_VIEWS ({ v, strat(), head(Q),
