@@ -760,6 +760,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="v2tv">0.65</span></div>
       <input type="range" id="v2-tonality" min="0" max="1" step="0.01" value="0.65">
     </div>
+    <div class="row"><div class="lbl"><span>complexity</span><span id="v2-complexity-v">1.00</span></div><input type="range" id="v2-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
+    <div class="row"><div class="lbl"><span>synnefism</span><span id="v2-synnefism-v">0.00</span></div><input type="range" id="v2-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
     <div class="row">
       <div class="lbl"><span>stepwise</span><span id="v2-stepwise-v">0.00</span></div>
       <input type="range" id="v2-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
@@ -827,6 +829,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>density</span><span id="v2-density-v">1.00</span></div>
       <input type="range" id="v2-density" min="0" max="1" step="0.01" value="1.0">
     </div>
+    <div class="row"><div class="lbl"><span>velocity depth</span><span id="v2-velocityDepth-v">0.70</span></div><input type="range" id="v2-velocityDepth" min="0" max="1" step="0.01" value="0.7" data-tip="How much strong pulses are louder than weak ones in this voice. 0 = all notes equally loud."></div>
     <div class="row">
       <div class="lbl"><span>wave</span></div>
       <select id="v2-wave">
@@ -891,6 +894,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row"><div class="lbl"><span>gate</span><span id="v2-gate-v">0.80</span></div><input type="range" id="v2-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
     <div class="row"><div class="lbl"><span>jitter</span><span id="v2-jitter-v">0.00</span></div><input type="range" id="v2-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="v2-swing-v">0.00</span></div><input type="range" id="v2-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
+    <div class="row"><div class="lbl"><span>rest cluster</span><span id="v2-restCluster-v">0.00</span></div><input type="range" id="v2-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
     <div class="row">
       <div class="lbl"><span>hold</span><span id="v2-hold-v">0.00</span></div>
       <input type="range" id="v2-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
@@ -959,6 +963,8 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="v3tv">0.65</span></div>
       <input type="range" id="v3-tonality" min="0" max="1" step="0.01" value="0.65">
     </div>
+    <div class="row"><div class="lbl"><span>complexity</span><span id="v3-complexity-v">1.00</span></div><input type="range" id="v3-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
+    <div class="row"><div class="lbl"><span>synnefism</span><span id="v3-synnefism-v">0.00</span></div><input type="range" id="v3-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
     <div class="row">
       <div class="lbl"><span>stepwise</span><span id="v3-stepwise-v">0.00</span></div>
       <input type="range" id="v3-stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare.">
@@ -1026,6 +1032,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>density</span><span id="v3-density-v">1.00</span></div>
       <input type="range" id="v3-density" min="0" max="1" step="0.01" value="1.0">
     </div>
+    <div class="row"><div class="lbl"><span>velocity depth</span><span id="v3-velocityDepth-v">0.70</span></div><input type="range" id="v3-velocityDepth" min="0" max="1" step="0.01" value="0.7" data-tip="How much strong pulses are louder than weak ones in this voice. 0 = all notes equally loud."></div>
     <div class="row">
       <div class="lbl"><span>wave</span></div>
       <select id="v3-wave">
@@ -1090,6 +1097,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     <div class="row"><div class="lbl"><span>gate</span><span id="v3-gate-v">0.80</span></div><input type="range" id="v3-gate" min="0.05" max="1" step="0.01" value="0.8" data-tip="Note length as a share of the pulse. Low = short, detached notes; 1 = notes run into each other."></div>
     <div class="row"><div class="lbl"><span>jitter</span><span id="v3-jitter-v">0.00</span></div><input type="range" id="v3-jitter" min="0" max="1" step="0.01" value="0" data-tip="Random shift of each note's timing, up to a quarter of a pulse either way. 0 = exactly on the pulse."></div>
     <div class="row"><div class="lbl"><span>swing</span><span id="v3-swing-v">0.00</span></div><input type="range" id="v3-swing" min="0" max="1" step="0.01" value="0" data-tip="Delays every second pulse of this voice. 0 = even, 1 = a third of a pulse late."></div>
+    <div class="row"><div class="lbl"><span>rest cluster</span><span id="v3-restCluster-v">0.00</span></div><input type="range" id="v3-restCluster" min="0" max="1" step="0.01" value="0" data-tip="After a rest another rest is more likely, so this voice's silences come in groups. 0 = off."></div>
     <div class="row">
       <div class="lbl"><span>hold</span><span id="v3-hold-v">0.00</span></div>
       <input type="range" id="v3-hold" min="0" max="1" step="0.01" value="0" data-tip="Chance that a note is held over the following pulses instead of a new note being struck. 0 = as before, every note about as long as its pulse. Higher values mix long notes among the short ones; a hold lasts 1 to 4 pulses and stops before the loop starts again.">
@@ -1827,8 +1835,8 @@ function initAudio() {
   }
 }
 
-function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest, bend) {
-  if (audioIdle()) return playNoteMidi(freq, dur, t, bass, chan, nr, bend);
+function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest, bend, vd) {
+  if (audioIdle()) return playNoteMidi(freq, dur, t, bass, chan, nr, bend, vd);
   const osc = AC.createOscillator();
   const env = AC.createGain();
   const flt = AC.createBiquadFilter();
@@ -1852,14 +1860,14 @@ function playNote(freq, dur, amp, t, wave, bass, chan, nr, dest, bend) {
   if (!bass) env.connect(reverbIn);
 
   osc.start(t); osc.stop(t + dur + 0.05);
-  playNoteMidi(freq, dur, t, bass, chan, nr, bend);
+  playNoteMidi(freq, dur, t, bass, chan, nr, bend, vd);
 }
 // The MIDI half of playNote(), also sent when the built-in sound is skipped
-function playNoteMidi(freq, dur, t, bass, chan, nr, bend) {
+function playNoteMidi(freq, dur, t, bass, chan, nr, bend, vdIn) {   // vdIn = the voice's velocity depth
   if (!bass && chan) {
     const mn = freqToMidi(freq);
     if (mn >= 0 && mn <= 127) {
-      const vd = nr !== undefined ? (state.velocityDepth ?? P.velocityDepth ?? 0.7) : 0.7;
+      const vd = nr !== undefined ? (vdIn ?? state.velocityDepth ?? P.velocityDepth ?? 0.7) : 0.7;
       const vel = Math.max(1, Math.min(127,
         Math.round(64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr))
       ));
@@ -2338,13 +2346,13 @@ function soundNote(S, note, playFreq, amp, nr, dur, tFire, nDest, bend, level) {
       if (mn >= 0 && mn <= 127) midiPlay(playFreq, mVel, S.midiChan, tFire, dur, bend);
     }
   } else {
-    if (lv === 1) playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest, bend);
+    if (lv === 1) playNote(playFreq, dur, amp, tFire, S.wave, false, S.midiChan, nr, nDest, bend, S.velocityDepth);
     else {
       // playNote() works the MIDI velocity out from nr alone, so a quieter note sends its own
       playNote(playFreq, dur, amp, tFire, S.wave, false, null, nr, nDest);
       const mn = freqToMidi(playFreq);
       if (S.midiChan && mn >= 0 && mn <= 127) {
-        const vd = state.velocityDepth ?? P.velocityDepth ?? 0.7;
+        const vd = S.velocityDepth ?? state.velocityDepth ?? P.velocityDepth ?? 0.7;
         const oVel = Math.max(1, Math.min(127, Math.round((64 + vd * (127 - 64) * Math.pow(nr, 0.5) - vd * 24 * (1 - nr)) * lv)));
         midiPlay(playFreq, oVel, S.midiChan, tFire, dur, bend);
       }
@@ -2841,6 +2849,7 @@ function makeVoiceParams(strat, chan) {
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
     jitter: 0, swing: 0, driftRate: 0, driftDepth: 0.5,
+    restCluster: 0, complexity: 1, synnefism: 0, velocityDepth: 0.7,
   fmDepth: 2.5
   };
 }
@@ -2883,6 +2892,10 @@ function rebuildVoiceState(ve) {
   vs.jitter = vp.jitter || 0;
   vs.swing = vp.swing || 0;
   vs.driftDepth = vp.driftDepth ?? 0.5;
+  vs.restCluster = vp.restCluster || 0;
+  vs.complexity = vp.complexity ?? 1;
+  vs.synnefism = vp.synnefism || 0;
+  vs.velocityDepth = vp.velocityDepth ?? 0.7;
   vs.fmDepth = vp.fmDepth ?? 2.5;
   updateVoiceGains();
   vs.karplusDecay = vp.karplusDecay ?? 0.98;
@@ -2974,6 +2987,7 @@ function lfoSig(map) {
   return JSON.stringify(Object.keys(map).sort().map(k => [k, LFO_KEEP.slice(0, 8).map(f => map[k][f]), map[k].steps]));
 }
 
+const VOICE_SHARED = ['restCluster', 'complexity', 'synnefism', 'velocityDepth'];
 // Controls voice 2 and 3 got later. A preset or session saved before them loads the values
 // that give the sound it had: no swing or drift, and voice 1's jitter, which used to be shared
 function voiceFill(vp, src) {
@@ -2981,6 +2995,7 @@ function voiceFill(vp, src) {
   if (src.swing === undefined) vp.swing = 0;
   if (src.driftRate === undefined) vp.driftRate = 0;
   if (src.driftDepth === undefined) vp.driftDepth = 0.5;
+  VOICE_SHARED.forEach(k => { if (src[k] === undefined) vp[k] = P[k]; });   // these followed voice 1 too
 }
 
 function applyState(snap) {
@@ -3140,7 +3155,8 @@ function syncUI() {
 }
 
 // Timing controls of voice 2 and 3: name and default
-const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5]];
+const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5],
+  ['restCluster', 0], ['complexity', 1], ['synnefism', 0], ['velocityDepth', 0.7]];
 function syncVoiceUI() {
   [['v2', 0], ['v3', 1]].forEach(([pfx, vi]) => {
     const vp = voiceExts[vi] && voiceExts[vi].params;
@@ -3322,6 +3338,7 @@ function applyMorphBetween(a, b, t) {
     'octave','ambitus','velocityMin','velocityMax','level',
     'jitter','swing','driftRate','driftDepth'
   ];
+  const a1 = a.v1 || a, b1 = b.v1 || b;   // a preset without a voice's own value: it followed voice 1
   const VOICE_DISCRETE = ['scale','tonic','wave','midiChan','enabled'];
   [0, 1].forEach(vi => {
     const vp = voiceExts[vi].params;
@@ -3330,6 +3347,10 @@ function applyMorphBetween(a, b, t) {
     if (!va || !vb) return;
     VOICE_NUMERIC.forEach(k => {
       if (k in va && k in vb) vp[k] = va[k] + (vb[k] - va[k]) * t;
+    });
+    VOICE_SHARED.forEach(k => {
+      const x = va[k] ?? a1[k], y = vb[k] ?? b1[k];
+      if (x !== undefined && y !== undefined) vp[k] = x + (y - x) * t;
     });
     vp.stepwise = (va.stepwise || 0) + ((vb.stepwise || 0) - (va.stepwise || 0)) * t;
     vp.hold = (va.hold || 0) + ((vb.hold || 0) - (va.hold || 0)) * t;
@@ -4536,10 +4557,16 @@ function randomChordsOf(o) {
   o.strum = Math.random() < 0.5 ? Math.random() * 0.6 : 0;
 }
 function randomMelodyOf(o) {
+  if (o !== P) {   // voice 2 and 3; voice 1's are set by the harmony and expression randomizers
+    o.complexity = 0.4 + Math.random() * 0.6;
+    o.synnefism = Math.random() * 0.6;
+    o.velocityDepth = 0.2 + Math.random() * 0.8;
+  }
   o.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
   o.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
 }
 function randomTimingOf(vp) {   // voice 2 and 3
+  vp.restCluster = Math.random() < 0.5 ? Math.random() * 0.6 : 0;
   vp.gate = 0.4 + Math.random() * 0.6;
   vp.jitter = Math.random() < 0.5 ? Math.random() * 0.3 : 0;
   vp.swing = Math.random() < 0.4 ? Math.random() * 0.5 : 0;

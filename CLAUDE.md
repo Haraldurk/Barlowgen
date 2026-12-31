@@ -29,8 +29,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - P object: all V1 parameters
 - state object: derived from P via rebuildState()
 - voiceExts[0,1]: V2 and V3, each has params+state+pTime+pIdx (+driftPhase). Own gate,
-  jitter, swing, driftRate, driftDepth (VOICE_TIMING); voiceFill(vp, src) gives older
-  presets and sessions the values that keep their sound
+  jitter, swing, driftRate, driftDepth, restCluster, complexity, synnefism, velocityDepth
+  (VOICE_TIMING); voiceFill(vp, src) gives older presets and sessions the values that keep
+  their sound (VOICE_SHARED = the four that used to follow voice 1)
 - firePulse(idx, t, S, vIdx): parameterized, no globals
 - scheduler(): runs every 48ms, lookahead 150ms
 - vQueue: visual events keyed to audio time

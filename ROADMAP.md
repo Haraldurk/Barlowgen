@@ -48,6 +48,5 @@ Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
 
 - IBM Plex Mono is loaded from Google Fonts via `@import`; offline the
   instrument falls back to a default monospace font. Consider bundling it.
-- Voices: voice 2 and 3 still share voice 1's rest cluster, complexity,
-  synnefism and velocity depth, and have no echo prob, rotation, tonic shift
-  or phrase loop of their own. Needed before a fourth voice.
+- Voices: voice 2 and 3 have no echo prob, rotation, tonic shift or phrase
+  loop of their own, and evolve and the score act on voice 1 only.
