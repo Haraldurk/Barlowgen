@@ -154,7 +154,12 @@ final class MIDIEngine: ObservableObject {
         }
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
                                                object: nil, queue: .main) { [weak self] _ in
-            guard let self, let since = self.backgroundSince else { return }
+            guard let self else { return }
+            // Back in front: make sure the session is active and the engine runs. After a stay
+            // in the background with nothing playing, iOS may have stopped both
+            try? AVAudioSession.sharedInstance().setActive(true)
+            self.startEngineIfNeeded()
+            guard let since = self.backgroundSince else { return }
             self.backgroundTimer?.invalidate(); self.backgroundTimer = nil
             self.backgroundSince = nil
             self.note("background \(Int(Date().timeIntervalSince(since))) s: app ticks \(self.backgroundTicks),"

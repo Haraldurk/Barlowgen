@@ -6,6 +6,15 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix (iPad app): after Stop, a visit to another app and Start, one note played and nothing
+  more. The audio context came back saying "running" with its clock standing still, and the
+  scheduler waited on that clock. A watchdog in `initAudio()` (app only, twice a second) now
+  checks the clock itself: `acStalled` puts the scheduler on the free clock
+  (`audioClockGone()`), a suspend/resume pair is tried every 3 s, and `audioClockBack()` moves
+  the timing back when the clock runs. It also catches a missed state change. The app makes
+  the audio session active and starts its engine again when it comes to the front. Reproduced
+  and fixed with a frozen clock in the headless test; not yet confirmed on a device.
+
 - Metric coherence: the text under the strat diagram of voices 2–4, and of the percussion when
   it has a metre of its own, ends with "Coherence with voice 1: 0.246" — Barlow's measure of how
   alike two metres feel when they run together (`metricCoherence(a, b)`; the two metres in play,
