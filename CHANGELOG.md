@@ -13,6 +13,20 @@ are kept on purpose — they are the quickest way back into the code.
   Barlowgen does the same way, differently or not at all. One finding there:
   `singleOrder()` ranks the pulses of 5, 7 and 11 otherwise than Barlow does.
 
+- Fix: the slider menu (MIDI learn, LFO) did not open on eleven sliders of the
+  Master tab and voice 1 that have no `data-param`: evolve, the five percussion
+  sliders (metricity, density, drum, block, shaker), jivari, octave, ambitus,
+  voice 1's level and FM depth. `MENU_IDS` lists them and is part of `MENU_SEL`;
+  `lfoField('sl-fmDepth-primary')` = `['v1', 'fmDepth']`.
+
+- Fix: changing the **percussion stratification** while playing left a silence of
+  up to a whole cycle of voice 1 (the percussion's clock was reset and waited for
+  voice 1's next downbeat). Now the old metre finishes its beat and the new one
+  starts on the next: `rebuildPerc()` puts the new metre in `perc.pend`,
+  `scheduler()` swaps it in when `perc.pIdx % perc.inner === 0`. Going from an
+  empty field to an own metre, the clock joins on voice 1's next beat
+  (`perc.rideUntil`; `firePulse()` keeps striking until then).
+
 - **Percussion stratification** (Master tab) gets the diagram and the pick-list
   the voices have: `perc-strat-viz`, `perc-strat-viz-txt`, `perc-strat-pick`,
   `perc-strat-list`; `stratId('perc', 'strat')` = the existing `percStrat` field.

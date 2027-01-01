@@ -1403,7 +1403,9 @@ let voiceMuted = [false, false, false]; // only [0] is used: voice 1's audio mut
 // ── DRONE LAYER ─────────────────────────────────────────────
 // Sustained tonic + the two most harmonic scale intervals (by absHarm).
 // Percussion layer's own clock, used when P.percStrat is set (otherwise it rides on voice 1)
-const perc = { indis: [], pulseDur: 0.4, pTime: null, pIdx: 0 };
+// inner = pulses per beat; pend = a metre waiting for the next beat; rideUntil = voice 1 keeps
+// striking the percussion until the own clock joins
+const perc = { indis: [], pulseDur: 0.4, pTime: null, pIdx: 0, inner: 1, pend: null, rideUntil: 0 };
 let drone = null; // { out, voices: [{ a, b, lfo }] }
 
 function droneFreqs() {
@@ -1876,11 +1878,18 @@ function playFM(freq, modFreq, amp, velocity, duration, t, dest, depth) {
 // Own metre for the percussion? Rebuilt from rebuildState().
 function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0; }
 function rebuildPerc() {
-  if (!percOwn()) { perc.pTime = null; return; }
+  if (!percOwn()) { perc.pTime = null; perc.pend = null; perc.key = ''; return; }
   const key = P.percStrat.join(' ');
-  if (perc.key !== key) { perc.indis = barlowIndis(P.percStrat); perc.key = key; perc.pTime = null; }
-  // same convention as the voices: bpm is the beat, inner factors subdivide it
-  perc.pulseDur = 60 / (P.bpm * (P.percStrat.slice(1).reduce((a, b) => a * b, 1) || 1));
+  if (perc.key !== key) {
+    // same convention as the voices: bpm is the beat, inner factors subdivide it
+    const nx = { indis: barlowIndis(P.percStrat), inner: P.percStrat.slice(1).reduce((a, b) => a * b, 1) || 1 };
+    // While it plays, the old metre finishes its beat and the new one starts on the next
+    // (scheduler()), so a change of metre leaves no gap. Otherwise it takes over at once.
+    if (perc.pTime !== null && perc.indis.length) perc.pend = nx;
+    else { perc.indis = nx.indis; perc.inner = nx.inner; perc.pend = null; }
+    perc.key = key;
+  }
+  perc.pulseDur = 60 / (P.bpm * perc.inner);
 }
 // Decides whether a pulse is struck, then plays it. Density drops pulses from the
 // weakest upward; metricity is the same indispensability gate the melody uses.
@@ -2265,7 +2274,7 @@ function firePulse(idx, t, S, voiceIdx) {
   const nr = Q > 1 ? rank / (Q - 1) : 1;
 
   // Percussion layer: the primary voice's metre, struck by indispensability
-  if (voiceIdx === 0 && (P.percLevel || 0) > 0 && !percOwn()) {
+  if (voiceIdx === 0 && (P.percLevel || 0) > 0 && (!percOwn() || t < perc.rideUntil - 1e-4)) {   // own clock not joined yet: keep striking
     const sw = (idx % 2 === 1) ? (S.swing || P.swing || 0) * 0.33 * S.pulseDur : 0;
     percHit(nr, rank === Q - 1, t + sw);
   }
@@ -2504,12 +2513,18 @@ function scheduler() {
   }
   tanpuraTick();
   if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
-    // (Re)join at the start of voice 1's next cycle so both metres share a downbeat
+    // (Re)join on voice 1's next beat, so both metres share the beat (at the start of play
+    // that is the downbeat). Until then voice 1 goes on striking the percussion (firePulse)
     if (perc.pTime === null || perc.pTime < now - 0.2) {
-      const Q1 = state.indis.length || 1;
-      perc.pTime = pTime + ((Q1 - pIdx) % Q1) * state.pulseDur; perc.pIdx = 0;
+      const in1 = P.strat.slice(1).reduce((a, b) => a * b, 1) || 1;
+      perc.pTime = pTime + ((in1 - pIdx % in1) % in1) * state.pulseDur; perc.pIdx = 0;
+      perc.rideUntil = perc.pTime;
     }
     while (perc.pTime < now + look) {
+      if (perc.pend && perc.pIdx % perc.inner === 0) {   // beat boundary: the waiting metre takes over
+        perc.indis = perc.pend.indis; perc.inner = perc.pend.inner; perc.pend = null;
+        perc.pulseDur = 60 / (P.bpm * perc.inner); perc.pIdx = 0;
+      }
       const Qp = perc.indis.length, rank = perc.indis[perc.pIdx];
       const sw = (perc.pIdx % 2 === 1) ? (P.swing || 0) * 0.33 * perc.pulseDur : 0;
       percHit(Qp > 1 ? rank / (Qp - 1) : 1, rank === Qp - 1, perc.pTime + sw);
@@ -2827,7 +2842,7 @@ function lfoField(key) {
   if (m) return ['v' + m[1], m[2]];
   m = /^sl-(fmDepth|kDecay|kBright|kPluck)-v(\d+)$/.exec(key);
   if (m) return ['v' + m[2], { fmDepth: 'fmDepth', kDecay: 'karplusDecay', kBright: 'karplusBrightness', kPluck: 'karplusPluck' }[m[1]]];
-  return ['v1', key];
+  return ['v1', key === 'sl-fmDepth-primary' ? 'fmDepth' : key];
 }
 // Two sets of slots compared by their settings, whatever order they were made in
 function lfoSig(map) {
@@ -5756,15 +5771,19 @@ document.getElementById('input-load-session').addEventListener('change', e => {
   e.target.value = '';
 });
 
-// Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders
-// and every slider of the other voices. The key is data-param, or the element's id.
-const MENU_SEL = 'input[data-param], ' + voiceExts.map((ve, i) =>
+// Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders,
+// MENU_IDS (sliders of the Master tab and voice 1 that have no data-param; the id is the
+// field in P, but see lfoField) and every slider of the other voices. The key is
+// data-param, or the element's id.
+const MENU_IDS = ['evolve', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
+  'octave', 'ambitus', 'level', 'sl-fmDepth-primary'];
+const MENU_SEL = 'input[data-param], ' + MENU_IDS.map(id => '#' + id).join(', ') + ', ' + voiceExts.map((ve, i) =>
   'input[type=range][id^="' + voiceKey(i) + '-"], input[type=range][id$="-' + voiceKey(i) + '"]').join(', ');
 function menuKey(el) { return el.dataset.param || el.id; }
 function menuEl(key) { return document.querySelector('input[data-param="' + key + '"]') || document.getElementById(key); }
 function menuName(key) {   // v2-density, sl-kDecay-v3 → voice 2 · density, voice 3 · kDecay
   const m = /^v(\d+)-(.+)$/.exec(key) || /^sl-(.+)-v(\d+)$/.exec(key);
-  if (!m) return key;
+  if (!m) return key === 'sl-fmDepth-primary' ? 'fmDepth' : key;
   return /^v/.test(key) ? 'voice ' + m[1] + ' \u00b7 ' + m[2] : 'voice ' + m[2] + ' \u00b7 ' + m[1];
 }
 

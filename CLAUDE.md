@@ -96,7 +96,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   P.percKit = basic | tabla: playTabla() plays bayan + dayan on the top pulse, dayan (tuned
   to Sa) on strong pulses, a closed stroke on weak ones; syncPercKitUI() renames the sliders.
   P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
-  own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
+  own clock perc = { indis, pulseDur, pTime, pIdx, inner, pend, rideUntil } (a new metre waits in pend for the next beat), stepped in scheduler(), rebuildPerc()
   from rebuildState()
 - Scale lock: scaleLock (all .scale-lock-btn buttons toggle it; one on the Master tab, one
   beside each scale and tonic field; saved in sessions). While on, rebuildVoiceState() holds
@@ -160,7 +160,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (status bar 46px, section header icons, mute dots, tabs, slider touch area, text fields,
   dropdowns); add new small controls there
 - Slider menu (#ctx-menu: MIDI learn, LFO): right-click on a slider matching MENU_SEL
-  ([data-param] sliders of the primary voice, all sliders of voice 2 and 3), or on touch a
+  ([data-param] sliders of the primary voice, MENU_IDS = Master and voice 1 sliders without
+  data-param, all sliders of the other voices), or on touch a
   550 ms long press on the slider or its .lbl (showCtxMenu(e, key, tip)); the touch menu also
   shows the slider's data-tip. key = menuKey(el) (data-param, else the id), menuEl(key) finds
   the slider; ccMap and lfoSlots are keyed by it and work through the slider element.
