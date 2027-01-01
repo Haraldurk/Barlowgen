@@ -66,6 +66,21 @@ struct RoutingView: View {
                 }
 
                 Section {
+                    Picker("Keyboard plays", selection: $engine.keyboardSlot) {
+                        Text("Nothing").tag(-1)
+                        ForEach(engine.slots) { slot in
+                            Text(slot.name.map { "\(slot.title) · \($0)" } ?? slot.title).tag(slot.id)
+                        }
+                    }
+                    Text(engine.keyboards.isEmpty ? "No MIDI keyboard found" : engine.keyboards.joined(separator: ", "))
+                        .foregroundColor(.secondary)
+                } header: {
+                    Text("MIDI keyboard")
+                } footer: {
+                    Text("What you play on a connected keyboard goes to the AUv3 instrument of the voice chosen here, so you can play along with it. The notes are not sent on to other devices or apps.")
+                }
+
+                Section {
                     Text(engine.scanReport + "\n" + engine.log.joined(separator: "\n"))
                         .font(.system(size: 11, design: .monospaced))
                         .textSelection(.enabled)

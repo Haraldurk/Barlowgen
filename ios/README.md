@@ -11,6 +11,9 @@ inside the app; the app adds what a browser on iPad cannot do:
 - **MIDI devices:** a keyboard, synth or interface connected by USB (or already
   paired by Bluetooth) gets the notes too, each voice on its MIDI channel.
   Switch devices on and off under "MIDI devices" in the Instruments panel.
+- **MIDI keyboard:** what you play on a connected keyboard goes to the AUv3
+  instrument of one voice, chosen under "MIDI keyboard" in the Instruments
+  panel, so you can play along.
 
 **Status: runs on an iPad.** Hosting AUv3 instruments and MIDI to other apps
 are confirmed on a device; playing in the background is not working yet.
@@ -76,7 +79,7 @@ tick **Audio, AirPlay, and Picture in Picture**.
 | File | Role |
 |---|---|
 | `WebView.swift` | Loads `barlowgen.html` and gives the page a Web MIDI output; everything the page sends to it is passed to the native side. |
-| `MIDIEngine.swift` | Publishes the virtual MIDI source, hosts the AUv3 instruments (routing by MIDI channel 1 to 4) and sends to the connected MIDI devices that are switched on. |
+| `MIDIEngine.swift` | Publishes the virtual MIDI source, hosts the AUv3 instruments (routing by MIDI channel 1 to 4) sends to the connected MIDI devices that are switched on, and passes what a connected keyboard plays to one slot's instrument. |
 | `RoutingView.swift` | The Instruments panel and the plugin screens. |
 | `ContentView.swift`, `BarlowgenApp.swift` | App frame. |
 | `project.yml` | Project description for XcodeGen. |

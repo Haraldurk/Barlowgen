@@ -6,6 +6,16 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app: **MIDI in from a connected keyboard.** `MIDIEngine` opens an input
+  port and listens to every MIDI source with hardware behind it
+  (`refreshKeyboards()`, also when one is connected or removed). What is played
+  (`receive()`: notes, pedal, pitch bend and other channel messages) is moved
+  to the MIDI channel of the slot chosen under "MIDI keyboard" in the
+  Instruments panel (`keyboardSlot`, kept between launches, Primary voice at
+  first) and played by that slot's AUv3 instrument. Nothing is sent on to
+  devices or other apps, and other apps' virtual outputs are not listened to.
+  Built for the simulator and launched there; not yet tried with a keyboard.
+
 - **A list of metres in every voice.** A stratification field takes several
   metres with commas between them (`3 2, 5 2, 3+2+2`, up to 8); they play in
   turn, one cycle each, on a shared beat. `o.strat` stays the first metre,

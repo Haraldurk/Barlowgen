@@ -10,6 +10,9 @@ import UIKit
 ///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3, voice 4 = 4), and
 ///  3. the MIDI devices switched on in the panel: keyboards, synths and
 ///     interfaces connected by USB or Bluetooth, and the MIDI inputs of other apps.
+///
+/// It also listens to connected MIDI keyboards: what is played on one goes to
+/// the AUv3 instrument of the voice chosen in the panel, to play along.
 final class MIDIEngine: ObservableObject {
     static let shared = MIDIEngine()
 
@@ -37,6 +40,15 @@ final class MIDIEngine: ObservableObject {
     }
 
     @Published var devices: [Device] = []
+    /// Connected keyboards (MIDI sources with hardware behind them), by name
+    @Published var keyboards: [String] = []
+    /// The slot a connected keyboard plays: -1 = none, else the slot's id
+    @Published var keyboardSlot = UserDefaults.standard.object(forKey: "barlowgen.midi.keyboardSlot") as? Int ?? 0 {
+        didSet {
+            UserDefaults.standard.set(keyboardSlot, forKey: "barlowgen.midi.keyboardSlot")
+            updateKeyboardChannel()
+        }
+    }
     @Published var available: [AVAudioUnitComponent] = []
     @Published var lastError: String?
     /// Diagnostics shown at the bottom of the Instruments panel
@@ -64,10 +76,13 @@ final class MIDIEngine: ObservableObject {
     private var blocks: [Int: AUScheduleMIDIEventBlock] = [:]
     private var virtualEnabled = true
     private var deviceEndpoints: [MIDIEndpointRef] = []
+    private var keyboardChannel: Int?          // the chosen slot's MIDI channel, nil = keyboard off
 
     private var client = MIDIClientRef()
     private var source = MIDIEndpointRef()
     private var outPort = MIDIPortRef()
+    private var inPort = MIDIPortRef()
+    private var connectedSources: Set<MIDIEndpointRef> = []
     private let devicesKey = "barlowgen.midi.devices"   // [unique id: on or off], as chosen in the panel
 
     private init() {}
@@ -94,6 +109,10 @@ final class MIDIEngine: ObservableObject {
         // The older packet API is used on purpose: it is simple and still works.
         MIDISourceCreate(client, "Barlowgen" as CFString, &source)
         MIDIOutputPortCreate(client, "Barlowgen out" as CFString, &outPort)
+        MIDIInputPortCreateWithBlock(client, "Barlowgen in" as CFString, &inPort) { [weak self] list, _ in
+            self?.receive(list)
+        }
+        updateKeyboardChannel()
         refreshDevices()
 
         refreshInstruments()
@@ -179,6 +198,79 @@ final class MIDIEngine: ObservableObject {
         devices = found
         let on = found.filter { $0.enabled }.map { $0.endpoint }
         queue.async { self.deviceEndpoints = on }
+        refreshKeyboards()
+    }
+
+    // MARK: MIDI keyboards (input)
+
+    /// Listens to every MIDI source that has hardware behind it. Other apps'
+    /// virtual outputs are left out: one that passes Barlowgen's own notes on
+    /// would play them a second time.
+    private func refreshKeyboards() {
+        var names: [String] = []
+        var present: Set<MIDIEndpointRef> = []
+        for i in 0..<MIDIGetNumberOfSources() {
+            let endpoint = MIDIGetSource(i)
+            guard endpoint != 0, endpoint != source else { continue }
+            var offline: Int32 = 0
+            MIDIObjectGetIntegerProperty(endpoint, kMIDIPropertyOffline, &offline)
+            if offline != 0 { continue }
+            var entity = MIDIEntityRef()
+            guard MIDIEndpointGetEntity(endpoint, &entity) == noErr, entity != 0 else { continue }
+            var text: Unmanaged<CFString>?
+            MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &text)
+            names.append((text?.takeRetainedValue() as String?) ?? "MIDI keyboard")
+            present.insert(endpoint)
+            if !connectedSources.contains(endpoint) { MIDIPortConnectSource(inPort, endpoint, nil) }
+        }
+        connectedSources = present
+        if names != keyboards { note("MIDI keyboards: " + (names.isEmpty ? "none" : names.joined(separator: ", "))) }
+        keyboards = names
+    }
+
+    private func updateKeyboardChannel() {
+        let channel = slots.first(where: { $0.id == keyboardSlot })?.channel
+        queue.async { self.keyboardChannel = channel }
+    }
+
+    /// Called on CoreMIDI's own thread with what a keyboard sent. Channel
+    /// messages (notes, pedal, pitch bend …) are moved to the chosen slot's
+    /// channel and played by its instrument; nothing is sent on.
+    private func receive(_ list: UnsafePointer<MIDIPacketList>) {
+        var messages: [[UInt8]] = []
+        var packet = UnsafeRawPointer(list)
+            .advanced(by: MemoryLayout<MIDIPacketList>.offset(of: \MIDIPacketList.packet)!)
+            .assumingMemoryBound(to: MIDIPacket.self)
+        for _ in 0..<Int(list.pointee.numPackets) {
+            let length = Int(packet.pointee.length)
+            let data = UnsafeRawPointer(packet)
+                .advanced(by: MemoryLayout<MIDIPacket>.offset(of: \MIDIPacket.data)!)
+                .assumingMemoryBound(to: UInt8.self)
+            var i = 0
+            while i < length {
+                let status = data[i]
+                guard status >= 0x80 else { i += 1; continue }          // stray data byte
+                guard status < 0xF0 else {                              // system: skip (sysex to its end)
+                    if status == 0xF0 { while i < length && data[i] != 0xF7 { i += 1 } }
+                    i += 1; continue
+                }
+                let size = (status & 0xF0 == 0xC0 || status & 0xF0 == 0xD0) ? 2 : 3
+                guard i + size <= length else { break }
+                messages.append((0..<size).map { data[i + $0] })
+                i += size
+            }
+            packet = UnsafePointer(MIDIPacketNext(packet))
+        }
+        guard !messages.isEmpty else { return }
+        queue.async { [weak self] in
+            guard let self, let channel = self.keyboardChannel, let block = self.blocks[channel] else { return }
+            for var bytes in messages {
+                bytes[0] = (bytes[0] & 0xF0) | UInt8(channel - 1)
+                bytes.withUnsafeBufferPointer { buffer in
+                    if let base = buffer.baseAddress { block(AUEventSampleTimeImmediate, 0, buffer.count, base) }
+                }
+            }
+        }
     }
 
     func setDevice(_ id: Int32, enabled: Bool) {

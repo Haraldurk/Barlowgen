@@ -69,6 +69,12 @@ iPad, alongside the AUv3 instruments and the virtual output:
 Other apps' MIDI inputs are listed there too, switched off: an app that already
 listens to "Barlowgen" would play every note twice.
 
+To play along on the keyboard with an AUv3 instrument: under **MIDI keyboard**
+in the same panel, choose the voice whose instrument the keyboard should play.
+Your notes go to that instrument only; they are not sent back to the keyboard
+or to other apps. If the keyboard also plays its own sound, turn its volume
+down or switch its local control off to hear the AUv3 instrument alone.
+
 ### AUv3 instruments
 
 An AUv3 instrument is a plugin. It cannot receive MIDI on its own; it has to be
