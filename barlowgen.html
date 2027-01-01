@@ -4443,6 +4443,8 @@ function randomMelodyOf(o) {
     o.complexity = 0.4 + Math.random() * 0.6;
     o.synnefism = Math.random() * 0.6;
     o.velocityDepth = 0.2 + Math.random() * 0.8;
+    o.rotation = Math.random() < 0.3 ? Math.round(Math.random() * 20) / 20 % 1 : 0;
+    o.tonicShift = Math.random() < 0.2 ? (Math.floor(Math.random() * 7) - 3) : 0;
   }
   o.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
   o.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
@@ -4455,6 +4457,7 @@ function randomTimingOf(vp) {   // voice 2 and 3
   vp.driftRate = Math.random() < 0.5 ? Math.random() : 0;
   vp.driftDepth = 0.2 + Math.random() * 0.6;
   vp.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
+  vp.echoProbability = Math.random() < 0.5 ? Math.random() * 0.4 : 0;
 }
 // Section buttons: vi undefined = voice 1, otherwise the voice's place in voiceExts (0 = voice 2)
 function randomizeChords(vi) {

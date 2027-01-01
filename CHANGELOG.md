@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Randomizers set the new controls of voices 2 to 4: `randomMelodyOf()` gives
+  **rotation** (30% of the time, in steps of 0.05, else 0) and **tonic shift**
+  (20% of the time, −3 to +3 semitones, else 0), as voice 1's randomizers do;
+  `randomTimingOf()` gives **echo prob** (half the time, up to 0.4, else 0). So
+  the voice ⚄, the TIMING ⚄ (echo prob only) and the master ⚄ cover them.
+
 - Voices 2 to 4 get their own **echo prob**, **rotation**, **tonic shift** and
   **phrase loop**, which only voice 1 had. Sliders `v2-echoProbability`,
   `v2-rotation`, `v2-tonicShift` and checkbox `v2-loop` (and v3, v4) in the voice
