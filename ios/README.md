@@ -16,7 +16,7 @@ inside the app; the app adds what a browser on iPad cannot do:
   panel, so you can play along.
 
 **Status: runs on an iPad.** Hosting AUv3 instruments and MIDI to other apps
-are confirmed on a device; playing in the background is not working yet.
+and playing in the background are confirmed on a device.
 
 ## Build and install
 
@@ -101,6 +101,7 @@ and the native side fires it after that delay.
   and AUv3 instruments hosted here keep playing, while the page's built-in
   sounds stay silent until the app is in front again. After each stay in the
   background the Instruments panel shows a line
-  `background N s: app ticks …, MIDI messages …`.
+  `background N s: app ticks …, MIDI messages …`. LFOs and step sequences
+  go on in the background too (not yet tried on a device), in coarser steps.
 - Saving sessions and exporting presets from the web page may not work inside
   the app, because those use browser downloads.

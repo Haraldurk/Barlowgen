@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- LFOs, step sequences and drift keep running while the page is hidden (another tab, the iPad
+  app in the background): `scheduler()` calls `tickModulators()` itself when `frame()` has not
+  run for 250 ms (`modLast`). Only while playing, and as coarse as the timer: inside the app in
+  the background notes are scheduled up to 2.5 s ahead, so a change lands that much later.
+
 - Metre glide (GLOBAL, `P.metreGlide` 0–1, slider `metreGlide`): when a voice or the percussion
   changes metre (a list of metres or the metre slider), the strength of each pulse runs from the
   old metre's to the new one's over the first n = round(glide × pulses) pulses of the new metre,
