@@ -357,3 +357,12 @@ due (here `midiOffs`, sent by `midiFlushOffs()` at the end of `scheduler()`, aft
 every voice has fired). Measure what a synth hears per key (note-on to the next
 note-off on that key), not what the page asked for.
 
+## A clock that is reset on a change goes silent until it rejoins
+
+Changing the percussion's stratification set `perc.pTime = null`, and the clock
+then waited for voice 1's next downbeat: up to a whole cycle of silence, heard as
+a stutter. **Rule:** when a running part changes metre, do not reset its clock.
+Let the old metre run to the next shared boundary (here the beat) and swap the
+new one in there (`perc.pend`), and measure the longest silence around a change
+before and after.
+

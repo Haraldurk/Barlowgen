@@ -96,7 +96,7 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   P.percKit = basic | tabla: playTabla() plays bayan + dayan on the top pulse, dayan (tuned
   to Sa) on strong pulses, a closed stroke on weak ones; syncPercKitUI() renames the sliders.
   P.percStrat empty: firePulse() calls percHit for each primary-voice pulse. P.percStrat set:
-  own clock perc = { indis, pulseDur, pTime, pIdx }, stepped in scheduler(), rebuildPerc()
+  own clock perc = { indis, pulseDur, pTime, pIdx, inner, pend, rideUntil } (a new metre waits in pend for the next beat), stepped in scheduler(), rebuildPerc()
   from rebuildState()
 - Scale lock: scaleLock (all .scale-lock-btn buttons toggle it; one on the Master tab, one
   beside each scale and tonic field; saved in sessions). While on, rebuildVoiceState() holds
