@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Docs: `.claude/skills/barlow/references/barlowgen-map.md` covers the
+  percussion's change of metre, its list of metres and the metre slider: four
+  new rows under "Different", notes under "Not implemented" (additive metres,
+  modulation), and the list and slider named as Barlowgen's own.
+
 - **Percussion: metre slider** (`percPick`, `P.percPick`) under the stratification
   field. 0 = the metres of the list in turn; n = stay on metre n, taken up on the
   next beat (`scheduler()`). Its max follows the length of the list
