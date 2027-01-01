@@ -124,7 +124,7 @@ On a touch screen, long-press a slider's name instead of right-clicking. The men
 
 **Metre glide** (GLOBAL): when a metre changes, the strength of each pulse glides from the old metre to the new over up to one cycle instead of switching at once, after Barlow's metric modulation.
 
-**Cycles per metre:** a slider in GLOBAL, 1–4: how many cycles each metre of a list plays before the next takes over. More cycles let a metre settle, which helps when metre glide is high.
+**Cycles per metre:** a slider in GLOBAL, 1–4: how many cycles each metre of a list plays before the next takes over. More cycles let a metre settle, which helps when metre glide is high. With **insert next metre** ticked, a list crosses over by insertion, after Barlow: at 3 cycles it plays old old old, new, old old, new new, old, new new new.
 
 **⚄ coherence** (GLOBAL): steers the metres the randomizers give voices 2–4. To the right they get metres that stress the same moments as voice 1 (high metric coherence), to the left metres that pull against it; in the middle the choice is free.
 
