@@ -1944,6 +1944,26 @@ function percText() { return percMetres().map(st => stratText(st)).join(', '); }
 // A voice's metres: o.strat is the first, o.stratSeq the further ones (a list typed as
 // "3 2, 5 2, 3+2+2" plays one cycle of each in turn); o = P or a voice's params. S.li = the one
 // in play, S.strat = that metre. o.stratPick: 0 = in turn, n = stay on metre n
+// Barlow's metric coherence M of two metres that share the beat: how alike they feel when they run
+// together. Both are subdivided to their common pulse (the missing factors are added as lowest
+// levels, largest first), then over one common period of O0 pulses
+//   M = -1 / (2 ln[(18 · Σ(ψa·ψb)² / (O0 · (Ωa−1)² · (Ωb−1)²) − 2) / 7])
+// ψ = indispensability, Ω = pulses of each subdivided metre. Printed: 2×2×2 with itself 0.46382,
+// with 2×2×3 0.24638. Infinity for two pulses against the same; 0 below the formula's range
+// (metres that work against each other; his formula has no value there); null = too long to tell.
+function metricCoherence(a, b) {
+  const gcd = (x, y) => y ? gcd(y, x % y) : x;
+  const ina = stratQ(a.slice(1)) || 1, inb = stratQ(b.slice(1)) || 1, common = ina * inb / gcd(ina, inb);
+  const factors = n => { const out = []; for (let p = 2; n > 1;) { if (n % p === 0) { out.push(p); n /= p; } else p++; } return out.reverse(); };
+  if (common > 96) return null;
+  const ia = barlowIndis(a.concat(factors(common / ina))), ib = barlowIndis(b.concat(factors(common / inb)));
+  const Qa = ia.length, Qb = ib.length, O0 = Qa * Qb / gcd(Qa, Qb);
+  if (Qa < 2 || Qb < 2 || O0 > 20000) return null;
+  let sum = 0;
+  for (let t = 0; t < O0; t++) sum += (ia[t % Qa] * ib[t % Qb]) ** 2;
+  const x = (18 * sum / (O0 * (Qa - 1) ** 2 * (Qb - 1) ** 2) - 2) / 7;
+  return x >= 1 ? Infinity : x <= 0 ? 0 : -1 / (2 * Math.log(x));
+}
 function voiceMetres(o) { return [o.strat].concat(Array.isArray(o.stratSeq) ? o.stratSeq : []); }
 function metresText(list) { return list.map(st => stratText(st)).join(', '); }
 function metreInPlay(o, S) { const l = voiceMetres(o); return l[Math.min(S.li || 0, l.length - 1)]; }
@@ -4413,7 +4433,13 @@ function stratVizTick() {
     const Q = stratQ(strat);
     const head = (playing && !preview) ? view.head(Q) : -1;
     const pre = preview ? 'preview: ' : (view.pre ? view.pre() : '');
-    const key = stratText(strat) + '|' + head + '|' + w + '|' + pre;
+    // Voices 2 and up and a percussion metre of its own: Barlow's metric coherence with voice 1's metre
+    let co = '';
+    if (view.v && !(view.v === 'perc' && !percOwn())) {
+      const m = metricCoherence(strat, STRAT_VIEWS[0].strat());
+      if (m !== null) co = ' Coherence with voice 1: ' + (m === Infinity ? '\u221e' : m.toFixed(3)) + '.';
+    }
+    const key = stratText(strat) + '|' + head + '|' + w + '|' + pre + co;
     if (key === view.key) return;
     view.key = key;
     const tiers = strat.length - 1;
@@ -4424,7 +4450,7 @@ function stratVizTick() {
       : (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
       (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
       '. Tall bar = strong pulse.';
-    document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = pre + txt;
+    document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = pre + txt + co;
   });
 }
 

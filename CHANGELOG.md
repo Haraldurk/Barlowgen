@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Metric coherence: the text under the strat diagram of voices 2–4, and of the percussion when
+  it has a metre of its own, ends with "Coherence with voice 1: 0.246" — Barlow's measure of how
+  alike two metres feel when they run together (`metricCoherence(a, b)`; the two metres in play,
+  subdivided to their common pulse on the shared beat). ∞ for two pulses against the same two;
+  0 where his formula has no value; nothing shown when the common period is too long. Rotation
+  is not counted. The smoke test checks his printed 0.46382 and 0.24638.
+
 - iPad app: the audition keys under a plugin's screen follow every finger, so several keys
   held together play a chord (`MultiTouchPad`, a UIView with multiple touch, in
   `RoutingView.swift`; `AuditionKeyboard.sounding` is now a set). Builds and runs in the

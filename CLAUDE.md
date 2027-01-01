@@ -10,6 +10,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
 - Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
   (`singleOrder()`), 4, 6, 8 … as one number have none
+- Metric coherence (Barlow's M): metricCoherence(a, b) for two metres on the shared beat; shown by
+  stratVizTick() under the diagrams of voices 2–4 and of a percussion metre of its own
 - Metre glide (Barlow's metric modulation): P.metreGlide 0–1, one slider for all voices and the
   percussion. At a change of metre glideStart(G, oldIndis, oldIdx, Q) sets G.glide = { from, i, n, t }
   (G = a voice's state or perc, n = round(glide · Q)); glideNr(G, nr) in firePulse() and the

@@ -40,14 +40,16 @@ lasts one beat of the tempo, as a pulse of "7" does.
 | Stations and interpolation | parameter scores | Score lanes (`scoreAuto`, `tickScore`), morph, preset fade: related, not the same |
 | Changing metre | modulation: each pulse's probability is interpolated from the old metre to the new over a common pulse speed, P = P₁ + (P₂ − P₁)·t/F; or insertion: 1 bar of the new metre, then 2, then 3 (`metre.md` 7) | metre glide (`P.metreGlide`, `glideNr`): the normalized rank of each pulse, which drives probability, velocity and length together, is interpolated the same way over at most one cycle of the new metre; the pulse speed may change at the switch (no helper tempo); at 0 the new metre takes over whole. Insertion is not built |
 | Several metres in succession | multimetre: the grouping changes constantly, to weaken the metre (`metre.md` 7) | percussion only: a list of metres (`P.percStrat` + `P.percSeq`), one cycle each in turn, or picked by the metre slider (`P.percPick`), which an LFO or the step sequencer can drive. Related in effect; the list and the slider are Barlowgen's Since then every voice takes such a list too (`stratSeq`, `metreTick`), with its own metre slider |
-| Two metres at once | measured by metric coherence M (`metre.md` 8) | the percussion's metre runs against voice 1's on a shared beat (bpm = the beat, inner factors subdivide it), and each voice has its own metre; M is not computed |
+| Two metres at once | measured by metric coherence M (`metre.md` 8) | the percussion's metre runs against voice 1's on a shared beat (bpm = the beat, inner factors subdivide it), and each voice has its own metre; M is not computed; M against voice 1's metre is computed (`metricCoherence`) and shown under each diagram, but nothing is steered by it |
 | Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
 - Additive metres by **fission** (choosing the first split, 2+5 or 3+4): `metre.md` 3. Truncation is built, see below.
   The percussion's list "3, 2, 2" (commas) is still a look-alike: it plays three short metres in turn and every
   group head gets the top rank; "3+2+2" is his additive metre.
-- Metric coherence between voices: `metre.md` 8.
+- Metric coherence is computed and shown (see Different) for metres on the shared beat, with the subdivision
+  Barlowgen's voices already have; rotation is left out, and below the formula's range it shows 0. Not used to choose
+  or change metres: `metre.md` 8.
 - Harmonic modulation by crossfading probabilities: `harmony.md` 7. Metric modulation is built as the metre glide
   (see Different). His crossing over by insertion can be imitated by hand with the step sequencer on the metre
   slider, but nothing builds it.
