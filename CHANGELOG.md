@@ -6,6 +6,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Randomizers set **coordination**: `randomCoord()` gives 0 half the time, else
+  0.3–1.2, from `randomizeHarmony()` (voice 1) and `randomMelodyOf()` (every
+  voice). Evolve still leaves it alone.
+
 - iPad app: **MIDI to connected devices.** `MIDIEngine` opens an output port and
   sends every message also to the MIDI destinations switched on in the
   Instruments panel (new section "MIDI devices"): keyboards, synths and
