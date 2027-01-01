@@ -435,6 +435,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div id="perc-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
+      <div class="lbl"><span>metre</span><span id="percPick-v">in turn</span></div>
+      <input type="range" id="percPick" min="0" max="1" step="1" value="0" data-tip="Which metre of the list above plays. 0 = in turn, one cycle each. 1, 2, 3 … = stay on that metre; a change takes effect on the next beat. Put an LFO or the step sequencer on this slider (long press) to jump between the metres.">
+    </div>
+    <div class="row">
       <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.30</span></div>
       <input type="range" id="percMetricity" min="0" max="1" step="0.01" value="0.3" data-tip="How strongly indispensability decides which pulses are struck. 0 = every pulse equally likely, 1 = only the strongest pulses sound.">
     </div>
@@ -1891,6 +1895,16 @@ function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0
 function percMetres() { return percOwn() ? [P.percStrat].concat(Array.isArray(P.percSeq) ? P.percSeq : []) : []; }
 function percText() { return percMetres().map(st => st.join(' ')).join(', '); }
 function percParse(txt) { return String(txt).split(/[,;|\/]+/).map(parseStrat).filter(st => st.length); }
+// The metre slider: as long as the list (at least 1), label = "in turn" or the metre it holds
+function syncPercPick() {
+  const el = document.getElementById('percPick'); if (!el) return;
+  const list = percMetres(), max = Math.max(1, list.length);
+  if (+el.max !== max) el.max = max;
+  const v = Math.round(P.percPick || 0);
+  if (+el.value !== Math.min(v, max)) el.value = v;
+  const n = Math.min(v, list.length);
+  document.getElementById('percPick-v').textContent = n > 0 ? n + ' \u00b7 ' + list[n - 1].join(' ') : 'in turn';
+}
 function percSet(i) {   // make metre i of the list the one in play, from its first pulse
   const m = perc.list[i]; if (!m) return;
   perc.li = i; perc.indis = m.indis; perc.inner = m.inner; perc.pIdx = 0;
@@ -2549,12 +2563,15 @@ function scheduler() {
       if (perc.pend && perc.pIdx % perc.inner === 0) {   // beat boundary: the waiting metre takes over
         perc.list = perc.pend; perc.pend = null; percSet(0);
       }
+      // P.percPick: 0 = the metres in turn, n = stay on metre n (taken up on a beat)
+      const pick = Math.min(Math.round(P.percPick || 0), perc.list.length);
+      if (pick > 0 && pick - 1 !== perc.li && perc.pIdx % perc.inner === 0) percSet(pick - 1);
       const Qp = perc.indis.length, rank = perc.indis[perc.pIdx];
       const sw = (perc.pIdx % 2 === 1) ? (P.swing || 0) * 0.33 * perc.pulseDur : 0;
       percHit(Qp > 1 ? rank / (Qp - 1) : 1, rank === Qp - 1, perc.pTime + sw);
       perc.pIdx = (perc.pIdx + 1) % Qp;
       perc.pTime += perc.pulseDur;
-      if (perc.pIdx === 0 && perc.list.length > 1) percSet((perc.li + 1) % perc.list.length);   // cycle done: next metre
+      if (perc.pIdx === 0 && perc.list.length > 1 && !pick) percSet((perc.li + 1) % perc.list.length);   // cycle done: next metre
     }
   } else if (perc.pTime !== null) perc.pTime = null;
   for (const ve of voiceExts) {
@@ -2700,7 +2717,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   evolve: 0,
-  percLevel: 0, percKit: 'basic', percStrat: [], percSeq: [], percMetricity: 0.3, percDensity: 1,
+  percLevel: 0, percKit: 'basic', percStrat: [], percSeq: [], percPick: 0, percMetricity: 0.3, percDensity: 1,
   percDrum: 1, percBlock: 1, percShaker: 1,
   midiChan: 1,
   velocityDepth: 0.7,
@@ -2898,6 +2915,7 @@ function applyState(snap) {
   if (v1.chordType === undefined) P.chordType = 'open';
   if (v1.strum === undefined) P.strum = 0;
   if (v1.percSeq === undefined) P.percSeq = [];   // saved before the percussion could take a list of metres
+  if (v1.percPick === undefined) P.percPick = 0;
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   voiceExts.forEach((ve, i) => {
@@ -2995,6 +3013,7 @@ function syncUI() {
   if (!Array.isArray(P.percStrat)) P.percStrat = [];
   if (!Array.isArray(P.percSeq) || !P.percStrat.length) P.percSeq = [];
   { const f = document.getElementById('percStrat'); if (f && !f.dataset.editing) f.value = percText(); }
+  syncPercPick();
   syncPercKitUI();
   PERC_SLIDERS.forEach(([k, def]) => {
     document.getElementById(k).value = P[k] ?? def;
@@ -3224,7 +3243,7 @@ function applyMorphBetween(a, b, t) {
   const av1 = a.v1 || a, bv1 = b.v1 || b;
   NUMERIC.forEach(k => { if (av1[k] !== undefined && bv1[k] !== undefined) P[k] = av1[k] + (bv1[k] - av1[k]) * t; });
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
-  if (t > 0.5 && bv1.percStrat !== undefined) P.percSeq = bv1.percSeq || [];   // goes with percStrat
+  if (t > 0.5 && bv1.percStrat !== undefined) { P.percSeq = bv1.percSeq || []; P.percPick = bv1.percPick || 0; }   // go with percStrat
   P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
   P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
   P.chord = (av1.chord || 0) + ((bv1.chord || 0) - (av1.chord || 0)) * t;
@@ -4852,6 +4871,7 @@ PERC_SLIDERS.forEach(([k]) => {
   });
 });
 document.getElementById('percKit').addEventListener('change', e => { P.percKit = e.target.value; syncPercKitUI(); });
+document.getElementById('percPick').addEventListener('input', e => { P.percPick = Math.round(+e.target.value); syncPercPick(); });
 // The percussion's field takes a list of metres ("5 2, 3 2, 7"), or nothing (= follow voice 1)
 (function () {
   const el = document.getElementById('percStrat');
@@ -4868,6 +4888,7 @@ document.getElementById('percKit').addEventListener('change', e => { P.percKit =
       setTimeout(() => { el.style.borderColor = ''; }, 900);
     }
     el.value = percText();
+    syncPercPick();
   };
   el.addEventListener('change', commit);
   el.addEventListener('blur', commit);
@@ -5745,7 +5766,7 @@ function loadSession(file) {
       if (st) st.textContent = 'Error: not a Barlowgen session';
       return;
     }
-    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; }
+    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; }
     voiceExts.forEach((ve, i) => {
       const dv = data[voiceKey(i)];
       if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }
@@ -5835,7 +5856,7 @@ document.getElementById('input-load-session').addEventListener('change', e => {
 // MENU_IDS (sliders of the Master tab and voice 1 that have no data-param; the id is the
 // field in P, but see lfoField) and every slider of the other voices. The key is
 // data-param, or the element's id.
-const MENU_IDS = ['evolve', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
+const MENU_IDS = ['evolve', 'percPick', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
   'octave', 'ambitus', 'level', 'sl-fmDepth-primary'];
 const MENU_SEL = 'input[data-param], ' + MENU_IDS.map(id => '#' + id).join(', ') + ', ' + voiceExts.map((ve, i) =>
   'input[type=range][id^="' + voiceKey(i) + '-"], input[type=range][id$="-' + voiceKey(i) + '"]').join(', ');

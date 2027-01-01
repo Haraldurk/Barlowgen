@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Percussion: metre slider** (`percPick`, `P.percPick`) under the stratification
+  field. 0 = the metres of the list in turn; n = stay on metre n, taken up on the
+  next beat (`scheduler()`). Its max follows the length of the list
+  (`syncPercPick()`, label "in turn" or "2 · 3 2"). It is in `MENU_IDS`, so an
+  LFO or the step sequencer can jump between the metres and a MIDI CC can pick
+  one. Absent in older presets and sessions = 0; morph switches it with
+  `percStrat`.
+
 - **Percussion: a list of metres.** The stratification field on the Master tab
   takes several metres with commas between them (`5 2, 3 2, 7`; also `;` `|` `/`),
   up to 8, each at most 64 pulses; they are played in turn, one cycle each.
