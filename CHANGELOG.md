@@ -6,6 +6,20 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Percussion: a list of metres.** The stratification field on the Master tab
+  takes several metres with commas between them (`5 2, 3 2, 7`; also `;` `|` `/`),
+  up to 8, each at most 64 pulses; they are played in turn, one cycle each.
+  `P.percStrat` stays the first metre and the new `P.percSeq` holds the further
+  ones (absent in older presets and sessions = none), so older versions read the
+  first metre. `percMetres()`, `percText()`, `percParse()`; `perc.list` /
+  `perc.li` = the metres and the one in play, `percSet(i)` switches, the
+  scheduler moves on when a cycle ends. The diagram shows the metre in play and
+  "2 of 3:"; each row of the pick-list has a **+** button that adds the metre to
+  the list (a tap on the row still replaces the field). Morph switches the list
+  with `percStrat` at the midpoint.
+- Fix: at the start of play the percussion with its own metre now starts on the
+  downbeat with voice 1 (it used to wait for voice 1's next cycle).
+
 - Fix: the slider menu (MIDI learn, LFO) did not open on eleven sliders of the
   Master tab and voice 1 that have no `data-param`: evolve, the five percussion
   sliders (metricity, density, drum, block, shaker), jivari, octave, ambitus,
