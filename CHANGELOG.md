@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: synnefism was ignored in voice 1 while its phrase loop was on (the loop's picks read
+  `state.synnefism`, which voice 1 does not have; they now fall back to `P.synnefism`).
+
 - Evolve walks every playing voice, not only voice 1: in `evolveTick()` the parameters of
   `EVO_WALK` that a voice has (all but droneLevel) wander around that voice's own settings;
   the home of each is `evoHome['v2-gate']` …, keyed by the slider's id, so a slider moved by

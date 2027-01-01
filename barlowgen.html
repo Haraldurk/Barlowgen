@@ -2445,11 +2445,11 @@ function firePulse(idx, t, S, voiceIdx) {
     if (lp && lp.active && lp.buf.length >= lp.len) {
       const bufNote = lp.buf[lp.pos];
       note = (bufNote && Math.random() >= 0.2) ? bufNote
-        : weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
+        : weightedPick(pool, nr, ton, S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0), S.driftBias||0, S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0), S.lastNote, S.stepwise);
       lp.buf[lp.pos] = note;
       lp.pos = (lp.pos + 1) % lp.len;
     } else if (lp && lp.active && lp.buf.length < lp.len) {
-      note = weightedPick(pool, nr, ton, S.synnefism||0, S.driftBias||0, S.driftDepth||0, S.lastNote, S.stepwise);
+      note = weightedPick(pool, nr, ton, S.synnefism !== undefined ? S.synnefism : (P.synnefism || 0), S.driftBias||0, S.driftDepth !== undefined ? S.driftDepth : (P.driftDepth || 0), S.lastNote, S.stepwise);
       lp.buf.push(note);
     }
     if (note === null) {
