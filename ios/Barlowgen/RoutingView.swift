@@ -3,7 +3,8 @@ import AVFoundation
 import CoreAudioKit
 
 /// Native panel: pick an AUv3 instrument for each Barlowgen voice, open its
-/// own screen, and switch the virtual MIDI output on or off.
+/// own screen, switch the virtual MIDI output on or off, and choose which
+/// connected MIDI devices get the notes.
 struct RoutingView: View {
     @ObservedObject private var engine = MIDIEngine.shared
     @Environment(\.dismiss) private var dismiss
@@ -51,6 +52,20 @@ struct RoutingView: View {
                 }
 
                 Section {
+                    if engine.devices.isEmpty {
+                        Text("No MIDI device found").foregroundColor(.secondary)
+                    }
+                    ForEach(engine.devices) { device in
+                        Toggle(device.name, isOn: Binding(get: { device.enabled },
+                                                          set: { engine.setDevice(device.id, enabled: $0) }))
+                    }
+                } header: {
+                    Text("MIDI devices")
+                } footer: {
+                    Text("Keyboards, synths and interfaces connected by USB or Bluetooth, and the MIDI inputs of other apps. Each voice is sent on its MIDI channel. A connected device is on when it is first seen; another app\u{2019}s input is off, because an app that listens to \u{201C}Barlowgen\u{201D} would play every note twice.")
+                }
+
+                Section {
                     Text(engine.scanReport + "\n" + engine.log.joined(separator: "\n"))
                         .font(.system(size: 11, design: .monospaced))
                         .textSelection(.enabled)
@@ -67,7 +82,7 @@ struct RoutingView: View {
                     }
                 }
             }
-            .onAppear { engine.refreshInstruments() }
+            .onAppear { engine.refreshInstruments(); engine.refreshDevices() }
             .navigationTitle("Instruments")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
