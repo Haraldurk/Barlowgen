@@ -544,6 +544,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <canvas id="strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
       <div id="strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
+    <div class="row" id="stratPick-row" style="display:none">
+      <div class="lbl"><span>metre</span><span id="stratPick-v">in turn</span></div>
+      <input type="range" id="stratPick" min="0" max="1" step="1" value="0" data-tip="Which metre of the list plays. Type several metres in the field above with commas between them, e.g. 3 2, 5 2, 3+2+2 (or add them with + in the list): 0 = in turn, one cycle each. 1, 2, 3 … = stay on that metre; a change takes effect on the next beat. Put an LFO or the step sequencer on this slider (long press) to jump between the metres.">
+    </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="mv">0.65</span></div>
       <input type="range" id="metricity" data-param="metricity" min="0" max="1" step="0.01" value="0.65">
@@ -764,6 +768,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div id="{v}-strat-list" class="strat-list" style="display:none"></div>
       <canvas id="{v}-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
       <div id="{v}-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
+    </div>
+    <div class="row" id="{v}-stratPick-row" style="display:none">
+      <div class="lbl"><span>metre</span><span id="{v}-stratPick-v">in turn</span></div>
+      <input type="range" id="{v}-stratPick" min="0" max="1" step="1" value="0" data-tip="Which metre of the list plays. Type several metres in the field above with commas between them, e.g. 3 2, 5 2, 3+2+2 (or add them with + in the list): 0 = in turn, one cycle each. 1, 2, 3 … = stay on that metre; a change takes effect on the next beat. Put an LFO or the step sequencer on this slider (long press) to jump between the metres.">
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="{v}mv">0.50</span></div>
@@ -1929,6 +1937,39 @@ function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0
 // as "5 2, 3 2, 7" plays one cycle of each in turn). Older presets have no percSeq.
 function percMetres() { return percOwn() ? [P.percStrat].concat(Array.isArray(P.percSeq) ? P.percSeq : []) : []; }
 function percText() { return percMetres().map(st => stratText(st)).join(', '); }
+// A voice's metres: o.strat is the first, o.stratSeq the further ones (a list typed as
+// "3 2, 5 2, 3+2+2" plays one cycle of each in turn); o = P or a voice's params. S.li = the one
+// in play, S.strat = that metre. o.stratPick: 0 = in turn, n = stay on metre n
+function voiceMetres(o) { return [o.strat].concat(Array.isArray(o.stratSeq) ? o.stratSeq : []); }
+function metresText(list) { return list.map(st => stratText(st)).join(', '); }
+function metreInPlay(o, S) { const l = voiceMetres(o); return l[Math.min(S.li || 0, l.length - 1)]; }
+// Called before each pulse of a voice (idx = the pulse about to fire); returns the pulse to fire.
+// In turn: the next metre after a full cycle (S.turn). Held by the slider: taken up on a beat
+function metreTick(o, S, idx, rebuild) {
+  const n = 1 + (Array.isArray(o.stratSeq) ? o.stratSeq.length : 0);
+  if (n < 2) { if (S.li) { S.li = 0; rebuild(); } S.turn = false; return idx; }
+  const pick = Math.min(Math.round(o.stratPick || 0), n);
+  if (pick > 0) {
+    S.turn = false;
+    const inner = stratQ((S.strat || o.strat).slice(1)) || 1;
+    if (pick - 1 !== (S.li || 0) && idx % inner === 0) { S.li = pick - 1; rebuild(); return 0; }
+    return idx;
+  }
+  if (idx === 0 && S.turn) { S.li = ((S.li || 0) + 1) % n; rebuild(); }
+  S.turn = false;
+  return idx;
+}
+// The metre slider of a voice (id = 'stratPick' or 'v2-stratPick' …): as long as the list,
+// shown only when there is a list
+function syncMetrePick(o, id) {
+  const el = document.getElementById(id); if (!el) return;
+  const list = voiceMetres(o), max = Math.max(1, list.length);
+  if (+el.max !== max) el.max = max;
+  const v = Math.min(Math.round(o.stratPick || 0), list.length);
+  el.value = v;
+  document.getElementById(id + '-v').textContent = v > 0 ? v + ' \u00b7 ' + stratText(list[v - 1]) : 'in turn';
+  document.getElementById(id + '-row').style.display = list.length > 1 ? '' : 'none';
+}
 function percParse(txt) { return String(txt).split(/[,;|\/]+/).map(parseStrat).filter(st => st.length); }
 // The metre slider: as long as the list (at least 1), label = "in turn" or the metre it holds
 function syncPercPick() {
@@ -2582,17 +2623,18 @@ function scheduler() {
   const now = clockNow(), look = (window.BARLOWGEN_NATIVE && document.hidden) ? 2.5 : 0.15;
   if (pTime < now - 0.2) pTime = now + 0.06;
   while (pTime < now + look) {
+    pIdx = metreTick(P, state, pIdx, rebuildState);   // a list of metres: the next one, or the slider's
     firePulse(pIdx, pTime, state, 0);
     pIdx = (pIdx + 1) % (state.indis.length || 1);
     pTime += state.pulseDur;
-    if (pIdx === 0) { cycleN++; evolveTick(); }
+    if (pIdx === 0) { state.turn = true; cycleN++; evolveTick(); }
   }
   tanpuraTick();
   if (percOwn() && (P.percLevel || 0) > 0 && perc.indis.length) {
     // (Re)join on voice 1's next beat, so both metres share the beat (at the start of play
     // that is the downbeat). Until then voice 1 goes on striking the percussion (firePulse)
     if (perc.pTime === null || perc.pTime < now - 0.2) {
-      const in1 = stratQ(P.strat.slice(1)) || 1;
+      const in1 = stratQ((state.strat || P.strat).slice(1)) || 1;
       // The beat voice 1 has just scheduled counts too, unless voice 1 struck the percussion on
       // it: at the start of play that is the downbeat, which the percussion must not miss
       const back = pTime - ((pIdx % in1) || in1) * state.pulseDur;
@@ -2621,9 +2663,11 @@ function scheduler() {
     // Also resync a voice enabled mid-play: its stale pTime would fire a burst of catch-up pulses
     if (ve.pTime === null || ve.pTime < now - 0.2) ve.pTime = now + 0.06;
     while (ve.pTime < now + look) {
+      ve.pIdx = metreTick(ve.params, ve.state, ve.pIdx, () => rebuildVoiceState(ve));
       firePulse(ve.pIdx, ve.pTime, ve.state, voiceExts.indexOf(ve) + 1);
       ve.pIdx = (ve.pIdx + 1) % (ve.state.indis.length || 1);
       ve.pTime += ve.state.pulseDur;
+      if (ve.pIdx === 0) ve.state.turn = true;
     }
   }
   tickScore();
@@ -2712,8 +2756,9 @@ document.addEventListener('pointerdown', wakeAudio, true);
 function startEngine() {
   if (!AC) initAudio();
   wakeAudio();
+  state.li = 0; state.turn = false;   // a list of metres starts with its first
   rebuildState();
-  for (const ve of voiceExts) { if (ve.params.enabled) rebuildVoiceState(ve); }
+  for (const ve of voiceExts) { ve.state.li = 0; ve.state.turn = false; if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = clockNow() + 0.06; pIdx = 0; cycleN = 0;
   perc.pTime = null;
@@ -2750,7 +2795,7 @@ const P = {
   tonicShift: 0,
   rotation: 0,
   synnefism: 0,
-  stepwise: 0, coord: 0,
+  stepwise: 0, coord: 0, stratSeq: [], stratPick: 0,
   hold: 0,
   chord: 0, chordSize: 2, chordType: 'open', strum: 0,
   jitter: 0,
@@ -2787,7 +2832,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, coord: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stratSeq: [], stratPick: 0, stepwise: 0, coord: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
     jitter: 0, swing: 0, driftRate: 0, driftDepth: 0.5,
@@ -2824,11 +2869,12 @@ function rebuildVoiceState(ve) {
     if (se) se.value = vp.scale;
     if (te) te.value = vp.tonic;
   }
-  const raw = barlowIndis(vp.strat), off = Math.round((vp.rotation || 0) * raw.length) % raw.length;
+  const st = vs.strat = metreInPlay(vp, vs);   // the metre in play (vp.strat unless a list is typed)
+  const raw = barlowIndis(st), off = Math.round((vp.rotation || 0) * raw.length) % raw.length;
   vs.indis = off ? [...raw.slice(off), ...raw.slice(0, off)] : raw;
   vs.notes = buildNotes(vp.scale, vp.tonic, vp.octave, vp.ambitus, vp.tonicShift || 0);
   vs.echoProbability = vp.echoProbability || 0;
-  const iQ = stratQ(vp.strat.slice(1)) || 1;
+  const iQ = stratQ(st.slice(1)) || 1;
   vs.pulseDur = 60 / (P.bpm * iQ);
   vs.metricity = vp.metricity;
   vs.tonality = vp.tonality;
@@ -2940,6 +2986,7 @@ const VOICE_SHARED = ['restCluster', 'complexity', 'synnefism', 'velocityDepth']
 // Controls voice 2 and 3 got later. A preset or session saved before them loads the values
 // that give the sound it had: no swing or drift, and voice 1's jitter, which used to be shared
 function voiceFill(vp, src) {
+  if (src.stratSeq === undefined) { vp.stratSeq = []; vp.stratPick = 0; }   // saved before a voice could take a list of metres
   if (src.jitter === undefined) vp.jitter = P.jitter || 0;
   if (src.swing === undefined) vp.swing = 0;
   if (src.driftRate === undefined) vp.driftRate = 0;
@@ -2960,6 +3007,7 @@ function applyState(snap) {
   if (v1.strum === undefined) P.strum = 0;
   if (v1.percSeq === undefined) P.percSeq = [];   // saved before the percussion could take a list of metres
   if (v1.percPick === undefined) P.percPick = 0;
+  if (v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; }   // saved before a voice could take a list of metres
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
   voiceExts.forEach((ve, i) => {
@@ -3020,7 +3068,7 @@ function syncDroneUI() {
 }
 
 function syncUI() {
-  setStratField('strat', P.strat);
+  setStratField('strat', voiceMetres(P)); syncMetrePick(P, 'stratPick');
   document.getElementById('metricity').value = P.metricity;
   document.getElementById('mv').textContent = P.metricity.toFixed(2);
   document.getElementById('density').value = P.density;
@@ -3114,7 +3162,7 @@ function syncVoiceUI() {
     const pfx = voiceKey(vi), vp = ve.params;
     const g = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setStratField(pfx+'-strat', vp.strat);
+    setStratField(pfx+'-strat', voiceMetres(vp)); syncMetrePick(vp, pfx+'-stratPick');
     g(pfx+'-metricity', vp.metricity); s(pfx+'mv', vp.metricity.toFixed(2));
     g(pfx+'-tonality', vp.tonality);   s(pfx+'tv', vp.tonality.toFixed(2));
     g(pfx+'-stepwise', vp.stepwise||0); s(pfx+'-stepwise-v', (vp.stepwise||0).toFixed(2));
@@ -3326,7 +3374,7 @@ function applyMorphBetween(a, b, t) {
     vp.chordType = (t > 0.5 ? vb.chordType : va.chordType) || 'open';
     if (t > 0.5) {
       VOICE_DISCRETE.forEach(k => { if (k in vb) vp[k] = vb[k]; });
-      if (vb.strat) vp.strat = vb.strat;
+      if (vb.strat) { vp.strat = vb.strat; vp.stratSeq = vb.stratSeq || []; vp.stratPick = vb.stratPick || 0; }
     }
     rebuildVoiceState(ve);
   });
@@ -3825,7 +3873,7 @@ function tickScore() {
   ap('density',   v => { P.density   = v; state.density   = v; });
   ap('bpm', v => {
     P.bpm = v;
-    const iQ = stratQ(P.strat.slice(1)) || 1;
+    const iQ = stratQ((state.strat || P.strat).slice(1)) || 1;
     state.pulseDur = 60 / (v * iQ);
     for (const ve of voiceExts) if (ve.params.enabled) rebuildVoiceState(ve);
   });
@@ -3840,7 +3888,7 @@ function tickScore() {
 }
 
 function rebuildState() {
-  const s = P.strat;
+  const s = state.strat = metreInPlay(P, state);   // the metre in play (P.strat unless a list is typed)
   const raw = barlowIndis(s);
   const Q = raw.length;
   const offset = Math.round(P.rotation * Q) % Q;
@@ -4262,11 +4310,11 @@ function stratListToggle(v) {
     row.className = 'strat-row';
     row.innerHTML = '<div class="strat-row-txt"><b>' + (nums || '\u2014') + '</b><span>' + (nums ? stratQ(strat) + ' pulses \u00b7 ' : '') + desc + '</span></div>' +
                     '<canvas style="position:static;display:block;width:84px;flex-shrink:0"></canvas>' +
-                    (v === 'perc' && nums ? '<button class="strat-pick strat-add" title="Add to the list of metres">+</button>' : '');
+                    (nums ? '<button class="strat-pick strat-add" title="Add to the list of metres: they play in turn, one cycle each">+</button>' : '');
     const add = row.querySelector('.strat-add');
-    if (add) add.addEventListener('click', e => {   // percussion: append to the list, keep the pick-list open
+    if (add) add.addEventListener('click', e => {   // append to the list of metres, keep the pick-list open
       e.stopPropagation();
-      const f = document.getElementById(stratId(v, 'strat')), cur = percText();
+      const f = document.getElementById(stratId(v, 'strat')), cur = f.value.trim();
       f.value = (cur ? cur + ', ' : '') + nums; f.dataset.editing = '1'; f.dispatchEvent(new Event('change'));
     });
     row.addEventListener('click', () => {
@@ -4286,10 +4334,11 @@ function stratHeadV1(Q) {
   return (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
 }
 const STRAT_VIEWS = [
-  { v: '', strat: () => P.strat, head: stratHeadV1 },
+  { v: '', strat: () => (playing && state.strat) || P.strat, head: stratHeadV1,
+    pre: () => (P.stratSeq && P.stratSeq.length) ? ((playing ? state.li || 0 : 0) + 1) + ' of ' + (P.stratSeq.length + 1) + ': ' : '' },
   // Percussion: its own metre and clock when percStrat is set, else voice 1's (pre() says so)
   // A list of metres: the diagram shows the one in play, and pre() its place in the list
-  { v: 'perc', parse: txt => percParse(txt)[0] || [],
+  { v: 'perc',
     strat: () => !percOwn() ? P.strat : (perc.pTime !== null && !perc.pend && perc.list[perc.li]) ? perc.list[perc.li].strat : P.percStrat,
     pre: () => !percOwn() ? 'same as voice 1: ' : (P.percSeq && P.percSeq.length)
       ? ((perc.pTime !== null && !perc.pend ? perc.li : 0) + 1) + ' of ' + (P.percSeq.length + 1) + ': ' : '',
@@ -4300,7 +4349,10 @@ const STRAT_VIEWS = [
       const pos = perc.pIdx - (perc.pTime - clockNow()) / perc.pulseDur;   // as for the voices below
       return ((Math.floor(pos) % Q) + Q) % Q;
     } },
-  ...voiceExts.map((ve, i) => ({ v: voiceKey(i), strat: () => ve.params.strat, head: Q => {
+  ...voiceExts.map((ve, i) => ({ v: voiceKey(i), strat: () => (playing && ve.params.enabled && ve.state.strat) || ve.params.strat,
+    pre: () => (ve.params.stratSeq && ve.params.stratSeq.length)
+      ? ((playing && ve.params.enabled ? ve.state.li || 0 : 0) + 1) + ' of ' + (ve.params.stratSeq.length + 1) + ': ' : '',
+    head: Q => {
       if (!ve.params.enabled || ve.pTime === null || Q !== ve.state.indis.length) return -1;
       // pIdx is the next pulse to fire, at pTime, so the one sounding now lies before it
       const pos = ve.pIdx - (ve.pTime - clockNow()) / ve.state.pulseDur;
@@ -4316,7 +4368,7 @@ function stratVizTick() {
     const field = document.getElementById(stratId(view.v, 'strat'));
     let strat = view.strat(), preview = false;
     if (field.dataset.editing) {
-      const t = (view.parse || parseStrat)(field.value);
+      const t = percParse(field.value)[0] || [];   // a list: preview its first metre
       if (t.length && stratQ(t) <= 64) { strat = t; preview = true; }
     }
     const Q = stratQ(strat);
@@ -4628,7 +4680,7 @@ function randomizeTiming(vi) {
   randomTimingOf(voiceExts[vi].params); rebuildVoiceState(voiceExts[vi]); syncVoiceUI(); randomBurst = 1;
 }
 function randomizeRhythm() {
-  P.strat = barlowRandomStrat(12, 3);
+  P.strat = barlowRandomStrat(12, 3); P.stratSeq = [];   // a randomizer gives one metre
   P.metricity = 0.15 + Math.random() * 0.75;
   P.density = 0.35 + Math.random() * 0.65;
   P.rotation = Math.random() < 0.3 ? Math.random() : 0;
@@ -4684,7 +4736,7 @@ function randomizeDrift() {
 // One voice of voiceExts: vi 0 = voice 2
 function randomizeVoice(vi) {
   const ve = voiceExts[vi]; if (!ve) return;
-  ve.params.strat = barlowRandomStrat(12, 3);
+  ve.params.strat = barlowRandomStrat(12, 3); ve.params.stratSeq = [];
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
   ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
   ve.params.metricity = 0.2 + Math.random() * 0.7;
@@ -4698,7 +4750,7 @@ function randomizeVoices() {
   const STRATS = [[2,2],[3,2],[2,3],[2,2,2],[3,3],[5,2],[7]];
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
   voiceExts.forEach((ve) => {
-    ve.params.strat = STRATS[Math.floor(Math.random() * STRATS.length)];
+    ve.params.strat = STRATS[Math.floor(Math.random() * STRATS.length)]; ve.params.stratSeq = [];
     ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
     ve.params.metricity = 0.2 + Math.random() * 0.7;
     ve.params.tonality = 0.2 + Math.random() * 0.75;
@@ -4800,9 +4852,9 @@ function parseStrat(s) {
 }
 // Write a stratification into its text field, unless the user is typing in it:
 // syncUI() runs from evolve, morph, score and MIDI and would wipe the half-typed entry.
-function setStratField(id, strat) {
+function setStratField(id, metres) {
   const el = document.getElementById(id);
-  if (el && !el.dataset.editing) el.value = stratText(strat);
+  if (el && !el.dataset.editing) el.value = metresText(metres);
 }
 // Shared by the three stratification fields. get() returns the current strat,
 // apply(s) takes a valid new one. An entry that cannot be used is put back and
@@ -4813,16 +4865,16 @@ function wireStratField(id, get, apply, emptyOk) {
   const commit = () => {
     if (!el.dataset.editing) return;
     delete el.dataset.editing;
-    const s = parseStrat(el.value);
+    const list = percParse(el.value);   // "3 2, 5 2": several metres, played in turn
     if (emptyOk && !el.value.trim()) {
       apply([]);
-    } else if (s.length && stratQ(s) <= 64) {
-      apply(s);
+    } else if (list.length && list.length <= 8 && list.every(st => stratQ(st) <= 64)) {
+      apply(list);
     } else {
       el.style.borderColor = 'rgba(220,70,70,0.9)';
       setTimeout(() => { el.style.borderColor = ''; }, 900);
     }
-    el.value = stratText(get());
+    el.value = metresText(get());
   };
   el.addEventListener('change', commit);
   el.addEventListener('blur', commit);
@@ -4830,7 +4882,7 @@ function wireStratField(id, get, apply, emptyOk) {
 }
 
 function updateStatus() {
-  const s = P.strat;
+  const s = (playing && state.strat) || P.strat;
   const Q = stratQ(s);
   const sbp = document.getElementById('sb-pulses');
   const sbs = document.getElementById('sb-strat');
@@ -4840,8 +4892,9 @@ function updateStatus() {
   if (sbb) sbb.textContent = Math.round(P.bpm) + ' bpm';
 }
 
-wireStratField('strat', () => P.strat, s => {
-  P.strat = s; rebuildState();
+document.getElementById('stratPick').addEventListener('input', e => { P.stratPick = +e.target.value; syncMetrePick(P, 'stratPick'); });
+wireStratField('strat', () => voiceMetres(P), list => {
+  P.strat = list[0]; P.stratSeq = list.slice(1); state.li = 0; rebuildState(); syncMetrePick(P, 'stratPick');
   if (playing) { stopEngine(); startEngine(); }
 });
 
@@ -5206,7 +5259,10 @@ voiceExts.forEach((ve, vi) => {
     if (e.target.checked) rebuildVoiceState(ve);
     voiceDotSync(vi + 1, !ve.params.enabled);
   });
-  wireStratField(pfx+'-strat', () => ve.params.strat, s => { ve.params.strat = s; rebuildVoiceState(ve); });
+  wireStratField(pfx+'-strat', () => voiceMetres(ve.params), list => {
+    ve.params.strat = list[0]; ve.params.stratSeq = list.slice(1); ve.state.li = 0; rebuildVoiceState(ve); syncMetrePick(ve.params, pfx+'-stratPick');
+  });
+  document.getElementById(pfx+'-stratPick').addEventListener('input', e => { ve.params.stratPick = +e.target.value; syncMetrePick(ve.params, pfx+'-stratPick'); });
   document.getElementById(pfx+'-metricity').addEventListener('input', e => {
     ve.params.metricity = +e.target.value;
     ve.state.metricity = ve.params.metricity;
@@ -5764,7 +5820,7 @@ requestAnimationFrame(frame);
 const stratRandBtn = document.getElementById('strat-rand');
 if (stratRandBtn) {
   stratRandBtn.addEventListener('click', () => {
-    P.strat = barlowRandomStrat(12, 3);
+    P.strat = barlowRandomStrat(12, 3); P.stratSeq = [];   // a randomizer gives one metre
     document.getElementById('strat').value = stratText(P.strat);
     rebuildState();
     randomBurst = 1;
@@ -5846,7 +5902,7 @@ function loadSession(file) {
       if (st) st.textContent = 'Error: not a Barlowgen session';
       return;
     }
-    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; }
+    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
     voiceExts.forEach((ve, i) => {
       const dv = data[voiceKey(i)];
       if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }
@@ -5936,7 +5992,7 @@ document.getElementById('input-load-session').addEventListener('change', e => {
 // MENU_IDS (sliders of the Master tab and voice 1 that have no data-param; the id is the
 // field in P, but see lfoField) and every slider of the other voices. The key is
 // data-param, or the element's id.
-const MENU_IDS = ['evolve', 'percPick', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
+const MENU_IDS = ['evolve', 'stratPick', 'percPick', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
   'octave', 'ambitus', 'level', 'sl-fmDepth-primary'];
 const MENU_SEL = 'input[data-param], ' + MENU_IDS.map(id => '#' + id).join(', ') + ', ' + voiceExts.map((ve, i) =>
   'input[type=range][id^="' + voiceKey(i) + '-"], input[type=range][id$="-' + voiceKey(i) + '"]').join(', ');

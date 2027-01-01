@@ -6,6 +6,20 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **A list of metres in every voice.** A stratification field takes several
+  metres with commas between them (`3 2, 5 2, 3+2+2`, up to 8); they play in
+  turn, one cycle each, on a shared beat. `o.strat` stays the first metre,
+  `o.stratSeq` holds the rest (o = `P` or a voice's params); `metreTick()` runs
+  before each pulse in `scheduler()` and `S.li` / `S.strat` are the metre in
+  play, which `rebuildState()` / `rebuildVoiceState()` build from
+  (`metreInPlay()`). New slider **metre** under the field (`stratPick`,
+  `{v}-stratPick`; shown when there is a list): 0 = in turn, n = stay on metre
+  n from the next beat; it has the LFO and MIDI learn menu, so a step
+  sequencer can jump between metres. The diagram and the status bar show the
+  metre in play ("2 of 3:"), the pick-list's `+` appends a metre in every
+  field, presets and sessions store the list (older ones: one metre), and a
+  randomizer gives one metre.
+
 - **Additive metres.** "3+2+2" in a stratification field is now a bar of seven
   with unequal groups (it used to be read as 3 × 2 × 2). `parseStrat` stores
   the level as the list [3, 2, 2]; `sortedAdditive()` ranks the pulses by

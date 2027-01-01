@@ -10,6 +10,11 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
 - Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
   (`singleOrder()`), 4, 6, 8 … as one number have none
+- A list of metres per voice: o.strat = the first metre, o.stratSeq = further ones, o.stratPick
+  (slider `stratPick` / `{v}-stratPick`): 0 = in turn, n = stay on metre n; o = P or a voice's
+  params. metreTick(o, S, idx, rebuild) runs before each pulse in scheduler(); S.li / S.strat =
+  the metre in play (metreInPlay), and rebuildState() / rebuildVoiceState() build indis and
+  pulseDur from it, not from o.strat. voiceMetres(o), metresText(list), syncMetrePick(o, id)
 - Additive metres: a level of a stratification is a number or, for "3+2+2", the list [3, 2, 2]
   (`parseStrat`; groups of 2 and 3 only). `sortedAdditive()` ranks by Barlow's truncation (groups × 3,
   added strokes dropped). Never multiply a strat's levels by hand: `stratQ(strat)` = pulses,

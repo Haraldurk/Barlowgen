@@ -389,3 +389,9 @@ Since additive metres, a level can be a list ([3, 2, 2] for "3+2+2"). Code that 
 the levels (`strat.reduce((a, b) => a * b, 1)`) or joins them (`strat.join(' ')`) gives NaN
 or "3,2,2" for such a metre. Rule: use `stratQ(strat)`, `stratSize(level)` and
 `stratText(strat)`; only the ranking code in `barlowSorted()` reads the levels itself.
+
+### The metre a voice plays is in its state, not in its parameters
+With a list of metres, `P.strat` / `params.strat` is only the first of the list; the one in
+play is `state.strat` (index `state.li`). Code that asks "how long is the beat now" or "what
+is drawn now" must read the state's metre. The parameter stays still on purpose: if it
+followed the playing metre, a preset would look unsaved at every cycle.
