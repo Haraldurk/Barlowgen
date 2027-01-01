@@ -21,25 +21,10 @@ struct WebView: UIViewRepresentable {
 
         let content = config.userContentController
         content.add(context.coordinator, name: "barlowgenMIDI")
-        // Experiment, chosen in the Instruments panel: the page sends its own sound through a
-        // media element, which iOS may keep playing in the background. Read when the app starts
-        if MIDIEngine.shared.backgroundAudio {
-            content.addUserScript(WKUserScript(source: "window.BARLOWGEN_BG_AUDIO = true;",
-                                               injectionTime: .atDocumentStart,
-                                               forMainFrameOnly: true))
-        }
-        content.addUserScript(WKUserScript(source: WebMIDIBridge.polyfill,
-                                           injectionTime: .atDocumentStart,
-                                           forMainFrameOnly: true))
-        content.addUserScript(WKUserScript(source: WebMIDIBridge.autoSelect,
-                                           injectionTime: .atDocumentEnd,
-                                           forMainFrameOnly: true))
         #if DEBUG
         content.add(context.coordinator, name: "barlowgenLog")
-        content.addUserScript(WKUserScript(source: WebMIDIBridge.diagnostics,
-                                           injectionTime: .atDocumentEnd,
-                                           forMainFrameOnly: true))
         #endif
+        WebView.addScripts(to: content)
 
         let web = WKWebView(frame: .zero, configuration: config)
         #if DEBUG
@@ -53,7 +38,41 @@ struct WebView: UIViewRepresentable {
         if let url = Bundle.main.url(forResource: "barlowgen", withExtension: "html") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
+        WebView.current = web
         return web
+    }
+
+    /// The web view on screen, so a setting that the page reads at load can reload it
+    static weak var current: WKWebView?
+
+    /// The scripts the page gets at load. The background-audio experiment is one of them:
+    /// the page reads window.BARLOWGEN_BG_AUDIO when its audio starts
+    static func addScripts(to content: WKUserContentController) {
+        if MIDIEngine.shared.backgroundAudio {
+            content.addUserScript(WKUserScript(source: "window.BARLOWGEN_BG_AUDIO = true;",
+                                               injectionTime: .atDocumentStart,
+                                               forMainFrameOnly: true))
+        }
+        content.addUserScript(WKUserScript(source: WebMIDIBridge.polyfill,
+                                           injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: WebMIDIBridge.autoSelect,
+                                           injectionTime: .atDocumentEnd,
+                                           forMainFrameOnly: true))
+        #if DEBUG
+        content.addUserScript(WKUserScript(source: WebMIDIBridge.diagnostics,
+                                           injectionTime: .atDocumentEnd,
+                                           forMainFrameOnly: true))
+        #endif
+    }
+
+    /// Load the page again with the scripts as the settings now call for
+    static func reloadWithSettings() {
+        guard let web = current else { return }
+        let content = web.configuration.userContentController
+        content.removeAllUserScripts()
+        addScripts(to: content)
+        web.reload()
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
