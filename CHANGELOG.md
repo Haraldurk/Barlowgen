@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Score: a row "drives voice 1 2 3 4" above the lanes (`#sc-voices`, `.sc-vbtn`,
+  `scoreAuto.voices`, [0] = voice 1). The lanes metricity, tonality, density, tonic shift,
+  swing, rest cluster and drift rate set the same parameter in every voice lit there (and on);
+  tempo and morph belong to the whole piece; gate min, gate max and velocity max stay voice
+  1's. Saved in sessions as `scoreVoices`; older sessions drive voice 1 only.
+
 - iPad app: "Bluetooth MIDI devices…" under MIDI devices in the Instruments panel opens iOS's
   own pairing screen (`BluetoothMIDIView`, a `CABTMIDICentralViewController`). A paired device
   joins the list of MIDI devices. `NSBluetoothAlwaysUsageDescription` added in `project.yml`:

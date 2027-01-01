@@ -98,7 +98,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   cycle; edited on #ctx-seq-cv through seqDraft (seqLoad / seqLive / seqDraw). seqDraft.sel =
   the step last touched, shown as #ctx-seq-sel with its value in slider units (#ctx-seq-val,
   typed values set the step; seqRange() = Min/Max fields)
-- scoreAuto / tickScore(): breakpoint automation, 12 params + morph
+- scoreAuto / tickScore(): breakpoint automation, 12 params + morph; scoreAuto.voices ([0] = voice 1)
+  = the voices it drives (buttons .sc-vbtn in #sc-voices, syncScoreVoices(); sessions: scoreVoices)
 - Score lanes: SC_LANES (name, label, min, max, decimals) → one canvas per parameter in
   #sc-lanes (initScoreLanes, drawn by scoreLanesTick() from frame(), redraws when scLaneKey
   changes). The sc-<name> text field stays the stored form (sessions); a lane parses it and
