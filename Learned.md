@@ -395,3 +395,10 @@ With a list of metres, `P.strat` / `params.strat` is only the first of the list;
 play is `state.strat` (index `state.li`). Code that asks "how long is the beat now" or "what
 is drawn now" must read the state's metre. The parameter stays still on purpose: if it
 followed the playing metre, a preset would look unsaved at every cycle.
+
+### percSet() runs when the percussion joins, not only when its metre changes
+`percSet(0)` is called each time the percussion's own clock (re)joins voice 1, at the start of
+play among others, with `perc.indis` still holding the metre it stopped on. Anything tied to
+"the metre changed" (the metre glide) started there by mistake: the first bar glided in from
+the last metre of the previous run. Rule: a change of metre is the call in the scheduler's
+loop; the join clears what a change would start (`perc.glide = null`).

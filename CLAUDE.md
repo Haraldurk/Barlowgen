@@ -10,6 +10,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
 - Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
   (`singleOrder()`), 4, 6, 8 … as one number have none
+- Metre glide (Barlow's metric modulation): P.metreGlide 0–1, one slider for all voices and the
+  percussion. At a change of metre glideStart(G, oldIndis, oldIdx, Q) sets G.glide = { from, i, n, t }
+  (G = a voice's state or perc, n = round(glide · Q)); glideNr(G, nr) in firePulse() and the
+  percussion clock returns old + (new − old) · t / n for the first n pulses
 - A list of metres per voice: o.strat = the first metre, o.stratSeq = further ones, o.stratPick
   (slider `stratPick` / `{v}-stratPick`): 0 = in turn, n = stay on metre n; o = P or a voice's
   params. metreTick(o, S, idx, rebuild) runs before each pulse in scheduler(); S.li / S.strat =
