@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Metric coherence: the line "Coherence with voice 1" is always there under the diagrams of
+  voices 2–4 and the percussion's own metre; where it cannot be computed it says so with a dash
+  (it used to vanish, which happened whenever voice 1 played a fission metre). Against a fission
+  metre it is computed now: the fission pulses are split further in 2 or 3 (as 2+1) to reach the
+  common pulse (`sortedFission(tree, sub)`; Barlowgen's own, not in Barlow's text).
+- iPad app diagnostics: the audio line shows `bg=off`, `bg=playing`, `bg=paused` or
+  `bg=no element (reason)` for the background-audio experiment.
+
 - Additive metres by fission, Barlow's second method: brackets choose the splits, `2+(3+2)` = seven
   as 2 + 5, `3+(2+2)` as 3 + 4, `(2+2)+3` as 4 + 3. Stored as a nested list ([2, [3, 2]]),
   ranked by `sortedFission()`; `parseGroups()` reads the brackets (every split in two, groups of

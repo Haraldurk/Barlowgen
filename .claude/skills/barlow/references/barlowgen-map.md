@@ -25,7 +25,7 @@ lasts one beat of the tempo, as a pulse of "7" does.
 Fission [BJ 47–50] is built too: brackets give the splits, "2+(3+2)" = [2, [3, 2]], ranked by `sortedFission()`.
 His printed 15 0 14 1 9 13 3 comes out and is in the smoke test, and (2+2)+(2+2) and (3+3)+(3+3) rank like 2×2×2 and
 2×2×3, as he says. Barlowgen's own: every split must be in two and written out; a fission metre takes no levels above
-or below it.
+or below it. For metric coherence only, its pulses are split further in 2 or 3 (as 2+1).
 
 ## Different
 
