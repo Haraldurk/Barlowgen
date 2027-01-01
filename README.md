@@ -2,7 +2,7 @@
 
 **A living algorithmic instrument built on Clarence Barlow's mathematics of rhythm and harmony.**
 
-![Barlowgen playing four voices in raga bhimpalasi, primary stratification 7·3·2, with the keyboard overlay and the panel of voice 4](screenshot.png)
+![Barlowgen playing four voices in raga bhimpalasi, voice 1 on a list of three metres, with the keyboard overlay and the panel of voice 1](screenshot.png)
 
 > *"The degree to which a note is felt to belong to the metric structure of a piece."*
 > — Clarence Barlow, on indispensability
