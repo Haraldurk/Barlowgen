@@ -127,7 +127,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Echo: P.echoLevel / echoTime / echoFeedback, echoNodes = { d1, d2, fb1, fb2, wet } built in
   initAudio(), updateEcho() called from rebuildState(); notes reach it through reverbIn
 - Evolve: P.evolve (0=off), evolveTick() at each V1 cycle start (called in scheduler()),
-  EVO_WALK = walked params + bounds, evoHome = values they are pulled back to
+  EVO_WALK = walked params + bounds, walked in voice 1 and in every voice that is on; evoHome = values they are
+  pulled back to, keyed by slider id ('gate', 'v2-gate' …)
 - Drone layer: P.droneLevel (0=off), drone = { out, voices }, droneFreqs() picks tonic +
   two most harmonic scale intervals; startDrone/updateDrone/stopDrone, updateDrone() is
   called from rebuildState(). P.droneType = pad | tanpura: tanpura plucks four strings in

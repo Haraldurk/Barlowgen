@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Evolve walks every playing voice, not only voice 1: in `evolveTick()` the parameters of
+  `EVO_WALK` that a voice has (all but droneLevel) wander around that voice's own settings;
+  the home of each is `evoHome['v2-gate']` …, keyed by the slider's id, so a slider moved by
+  hand moves its home. A voice that is off stands still. A voice that evolve lets in wanders
+  around the density and metricity it entered with. Fix: evolve's metre message and its
+  "same metre?" test read additive metres with `stratText()`.
+
 - LFOs, step sequences and drift keep running while the page is hidden (another tab, the iPad
   app in the background): `scheduler()` calls `tickModulators()` itself when `frame()` has not
   run for 250 ms (`modLast`). Only while playing, and as coarse as the timer: inside the app in

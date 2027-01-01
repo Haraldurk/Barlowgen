@@ -392,7 +392,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>evolve</span><span id="evolve-v">0.00</span></div>
-      <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: parameters wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
+      <input type="range" id="evolve" min="0" max="1" step="0.01" value="0" data-tip="Organic evolution. At the start of each cycle the piece mutates a little: the parameters of every playing voice wander around where you set them, and now and then a voice enters or leaves, the metre regroups, or the scale moves to a closely related one. 0 = off, 1 = restless.">
     </div>
     <div class="row">
       <div class="lbl"><span>stereo width</span><span id="stereoWidth-v">0.00</span></div>
@@ -2593,13 +2593,23 @@ function evolveTick() {
   // Scale by cycle length so short cycles do not evolve faster than long ones
   const f = Math.min(1, state.indis.length * state.pulseDur / 4);
   const step = (0.02 + 0.10 * e) * Math.sqrt(f);
-  for (const k in EVO_WALK) {
+  // One step of the walk for parameter k of o (P or a voice's params); its home is evoHome[id],
+  // the slider's id, so a slider moved by hand moves the home with it
+  const walk = (o, k, id) => {
     const [lo, hi] = EVO_WALK[k];
-    let v = P[k] ?? 0;
+    if (evoHome[id] === undefined) evoHome[id] = o[k] ?? 0;
+    let v = o[k] ?? 0;
     if (Math.random() < 0.6) v += (Math.random() - 0.5) * 2 * step * (hi - lo);
-    v += (evoHome[k] - v) * 0.08 * (1.2 - e);
-    P[k] = Math.max(Math.min(lo, evoHome[k]), Math.min(Math.max(hi, evoHome[k]), v));
-  }
+    v += (evoHome[id] - v) * 0.08 * (1.2 - e);
+    o[k] = Math.max(Math.min(lo, evoHome[id]), Math.min(Math.max(hi, evoHome[id]), v));
+  };
+  for (const k in EVO_WALK) walk(P, k, k);
+  // The other voices wander too, each around its own settings, while they play
+  voiceExts.forEach((ve, i) => {
+    const vp = ve.params; if (!vp.enabled) return;
+    for (const k in EVO_WALK) if (k in vp) walk(vp, k, voiceKey(i) + '-' + k);
+    if (vp.metricity < 0.25 && vp.tonality < 0.25) vp.tonality = 0.25;
+  });
   let msg = null;
   if (Math.random() < e * 0.10 * f) {
     const r = Math.random();
@@ -2612,14 +2622,15 @@ function evolveTick() {
         vp.octave = Math.max(1, Math.min(5, P.octave + [-1, 0, 1][Math.floor(Math.random() * 3)]));
         vp.density = 0.4 + Math.random() * 0.5;
         vp.metricity = 0.3 + Math.random() * 0.6;
+        evoHome[voiceKey(vi) + '-density'] = vp.density; evoHome[voiceKey(vi) + '-metricity'] = vp.metricity;   // it wanders around where it entered
         ve.pTime = null; ve.pIdx = 0;
       }
       msg = 'voice ' + (vi + 2) + (vp.enabled ? ' enters' : ' leaves');
     } else if (r < 0.55) {
       let ns = P.strat.slice().reverse();
-      if (ns.join() === P.strat.join() || Math.random() < 0.4) ns = barlowRandomStrat(12, 3);
+      if (stratText(ns) === stratText(P.strat) || Math.random() < 0.4) ns = barlowRandomStrat(12, 3);
       P.strat = ns;
-      msg = 'metre ' + ns.join('\u00d7');
+      msg = 'metre ' + stratText(ns, '\u00d7');
     } else if (r < 0.80) {
       P.scale = evoNeighborScale();
       voiceExts.forEach(ve => { if (ve.params.enabled) ve.params.scale = P.scale; });
