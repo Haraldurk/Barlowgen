@@ -402,3 +402,10 @@ play among others, with `perc.indis` still holding the metre it stopped on. Anyt
 "the metre changed" (the metre glide) started there by mistake: the first bar glided in from
 the last metre of the previous run. Rule: a change of metre is the call in the scheduler's
 loop; the join clears what a change would start (`perc.glide = null`).
+
+### What frame() does stops when the page is hidden
+`requestAnimationFrame` does not fire in a hidden page, so anything stepped only from
+`frame()` freezes in the background while the scheduler's timer plays on: the LFOs and step
+sequences stood still. Rule: what changes the sound must also be reachable from `scheduler()`
+(`tickScore()` always was; `tickModulators()` is called there when `frame()` has been quiet
+for 250 ms). Drawing belongs in `frame()` only.

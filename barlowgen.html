@@ -2689,6 +2689,10 @@ function scheduler() {
       if (ve.pIdx === 0) ve.state.turn = true;
     }
   }
+  // frame() stops while the page is hidden (another tab, or the iPad app in the background), and
+  // with it the LFOs, step sequences and drift. The scheduler's timer still runs: step them from here
+  const sinceMod = performance.now() - modLast;
+  if (sinceMod > 250) tickModulators(Math.min(sinceMod / 1000, 3));
   tickScore();
   // After every voice has fired: no note of this tick can still come before these note-offs.
   // In the foreground the next tick is 48 ms away, so half the look-ahead is lead enough
@@ -4082,7 +4086,9 @@ let webLines = [];
 let cPulse = 0;
 let last = 0;
 
+let modLast = 0;   // performance.now() of the last tickModulators(): the scheduler steps in when frame() stops
 function tickModulators(dt) {
+  modLast = performance.now();
   // Drift LFO
   state.swing = P.swing;
   state.restCluster = P.restCluster;
