@@ -406,6 +406,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>metre glide</span><span id="metreGlide-v">0.00</span></div>
       <input type="range" id="metreGlide" data-param="metreGlide" min="0" max="1" step="0.01" value="0" data-tip="When a voice or the percussion changes metre (a list of metres, or the metre slider), the strength of each pulse glides from the old metre to the new instead of switching at once. 0 = switch at once, 1 = glide over the whole first cycle of the new metre. After Barlow's metric modulation; he glides over a common pulse speed, here the pulse speed may change at the switch.">
     </div>
+    <div class="row">
+      <div class="lbl"><span>cycles per metre</span><span id="metreCycles-v">1</span></div>
+      <input type="range" id="metreCycles" data-param="metreCycles" min="1" max="4" step="1" value="1" data-tip="How many cycles each metre of a list plays before the next takes over, in every voice and the percussion. 1 = one cycle each, as before. More cycles give a metre time to settle, which helps when metre glide is high. No effect while a metre slider holds one metre.">
+    </div>
     <div class="row" style="display:flex;align-items:center;justify-content:space-between">
       <div class="lbl" style="margin:0" data-tip="Locked: all voices use the scale and tonic of voice 1, and changing either in any voice changes it in all. Octave and ambitus stay per voice."><span>same scale and tonic in all voices</span></div>
       <button class="scale-lock-btn" id="scale-lock-master" title="Lock scale and tonic to all voices">🔓</button>
@@ -2083,17 +2087,19 @@ function glideNr(G, nr) {
   if (++g.t >= g.n) G.glide = null;
   return out;
 }
+const metreCycles = () => Math.max(1, Math.round(P.metreCycles || 1));
 function metreTick(o, S, idx, rebuild) {
   const n = 1 + (Array.isArray(o.stratSeq) ? o.stratSeq.length : 0);
-  if (n < 2) { if (S.li) { S.li = 0; rebuild(); } S.turn = false; return idx; }
+  if (n < 2) { if (S.li) { S.li = 0; rebuild(); } S.turn = false; S.turns = 0; return idx; }
   const pick = Math.min(Math.round(o.stratPick || 0), n);
   if (pick > 0) {
-    S.turn = false;
+    S.turn = false; S.turns = 0;
     const inner = stratQ((S.strat || o.strat).slice(1)) || 1;
     if (pick - 1 !== (S.li || 0) && idx % inner === 0) { const was = S.indis; S.li = pick - 1; rebuild(); glideStart(S, was, idx, S.indis.length); return 0; }
     return idx;
   }
-  if (idx === 0 && S.turn) { const was = S.indis; S.li = ((S.li || 0) + 1) % n; rebuild(); glideStart(S, was, 0, S.indis.length); }
+  // a cycle is done: after P.metreCycles of them the next metre takes over
+  if (idx === 0 && S.turn && (S.turns = (S.turns || 0) + 1) >= metreCycles()) { const was = S.indis; S.turns = 0; S.li = ((S.li || 0) + 1) % n; rebuild(); glideStart(S, was, 0, S.indis.length); }
   S.turn = false;
   return idx;
 }
@@ -2122,7 +2128,7 @@ function syncPercPick() {
 function percSet(i) {   // make metre i of the list the one in play, from its first pulse
   const m = perc.list[i]; if (!m) return;
   if (perc.pTime !== null) glideStart(perc, perc.indis, perc.pIdx, m.indis.length); else perc.glide = null;
-  perc.li = i; perc.indis = m.indis; perc.inner = m.inner; perc.pIdx = 0;
+  perc.li = i; perc.indis = m.indis; perc.inner = m.inner; perc.pIdx = 0; perc.turns = 0;
   perc.pulseDur = 60 / (P.bpm * perc.inner);
 }
 function rebuildPerc() {
@@ -2805,7 +2811,7 @@ function scheduler() {
       percHit(glideNr(perc, Qp > 1 ? rank / (Qp - 1) : 1), rank === Qp - 1, perc.pTime + sw);
       perc.pIdx = (perc.pIdx + 1) % Qp;
       perc.pTime += perc.pulseDur;
-      if (perc.pIdx === 0 && perc.list.length > 1 && !pick) percSet((perc.li + 1) % perc.list.length);   // cycle done: next metre
+      if (perc.pIdx === 0 && perc.list.length > 1 && !pick && (perc.turns = (perc.turns || 0) + 1) >= metreCycles()) percSet((perc.li + 1) % perc.list.length);   // P.metreCycles cycles done: next metre
     }
   } else if (perc.pTime !== null) perc.pTime = null;
   for (const ve of voiceExts) {
@@ -2911,9 +2917,9 @@ document.addEventListener('pointerdown', wakeAudio, true);
 function startEngine() {
   if (!AC) initAudio();
   wakeAudio();
-  state.li = 0; state.turn = false; state.glide = null; perc.glide = null;   // a list of metres starts with its first
+  state.li = 0; state.turn = false; state.turns = 0; state.glide = null; perc.glide = null; perc.turns = 0;   // a list of metres starts with its first
   rebuildState();
-  for (const ve of voiceExts) { ve.state.li = 0; ve.state.turn = false; ve.state.glide = null; if (ve.params.enabled) rebuildVoiceState(ve); }
+  for (const ve of voiceExts) { ve.state.li = 0; ve.state.turn = false; ve.state.turns = 0; ve.state.glide = null; if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = clockNow() + 0.06; pIdx = 0; cycleN = 0;
   perc.pTime = null;
@@ -2960,6 +2966,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   metreGlide: 0,
+  metreCycles: 1,   // cycles each metre of a list plays before the next (1–4)
   evolve: 0,
   percLevel: 0, percKit: 'basic', percStrat: [], percSeq: [], percPick: 0, percMetricity: 0.3, percDensity: 1,
   percDrum: 1, percBlock: 1, percShaker: 1,
@@ -3165,6 +3172,7 @@ function applyState(snap) {
   if (v1.percSeq === undefined) P.percSeq = [];   // saved before the percussion could take a list of metres
   if (v1.percPick === undefined) P.percPick = 0;
   if (v1.metreGlide === undefined) P.metreGlide = 0;
+  if (v1.metreCycles === undefined) P.metreCycles = 1;
   if (v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; }   // saved before a voice could take a list of metres
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
@@ -3276,6 +3284,7 @@ function syncUI() {
     el.value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
+  { const el = document.getElementById('metreCycles'); if (el) { el.value = metreCycles(); document.getElementById('metreCycles-v').textContent = metreCycles(); } }
   syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
   if (dlEl) { dlEl.value = P.droneLevel||0; document.getElementById('droneLevel-v').textContent = (P.droneLevel||0).toFixed(2); }
@@ -5233,6 +5242,10 @@ document.getElementById('evolve').addEventListener('input', e => {
   document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
   if (P.evolve <= 0) evoHome = null;
 });
+document.getElementById('metreCycles').addEventListener('input', e => {
+  P.metreCycles = Math.round(+e.target.value);
+  document.getElementById('metreCycles-v').textContent = P.metreCycles;
+});
 [['echoLevel', ''], ['echoTime', ' s'], ['echoFeedback', ''], ['stereoWidth', ''], ['metreGlide', '']].forEach(([k, unit]) => {
   document.getElementById(k).addEventListener('input', e => {
     P[k] = +e.target.value;
@@ -6123,7 +6136,7 @@ function loadSession(file) {
       if (st) st.textContent = 'Error: not a Barlowgen session';
       return;
     }
-    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
+    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.metreCycles === undefined) P.metreCycles = 1; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
     voiceExts.forEach((ve, i) => {
       const dv = data[voiceKey(i)];
       if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }

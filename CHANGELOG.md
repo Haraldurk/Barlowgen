@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- New slider **cycles per metre** (GLOBAL, `P.metreCycles` 1–4, default 1): each metre of a list
+  plays that many cycles before the next takes over, in every voice and the percussion
+  (`S.turns` in `metreTick()`, `perc.turns` in the percussion clock, `metreCycles()` rounds the
+  value). Saved in presets and sessions; older ones load 1. Not in the morph.
+
 - iPad app: "Keep playing in the background" is on by default and its section is called
   "Built-in sounds" (no longer an experiment). A choice already made on a device is kept.
 
