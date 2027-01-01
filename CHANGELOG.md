@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Additive metres by fission, Barlow's second method: brackets choose the splits, `2+(3+2)` = seven
+  as 2 + 5, `3+(2+2)` as 3 + 4, `(2+2)+3` as 4 + 3. Stored as a nested list ([2, [3, 2]]),
+  ranked by `sortedFission()`; `parseGroups()` reads the brackets (every split in two, groups of
+  2 and 3; a fission metre has no levels above or below it, else the entry is refused).
+  `isFission()`, `stratFlat()`. The diagram draws one line for each round of splits; three rows
+  in the pick-list. Without brackets `3+2+2` is truncation as before. His printed 2+(3+2) is in
+  the smoke test. Metric coherence shows nothing where a fission metre would need subdividing.
+
 - Score: a row "drives voice 1 2 3 4" above the lanes (`#sc-voices`, `.sc-vbtn`,
   `scoreAuto.voices`, [0] = voice 1). The lanes metricity, tonality, density, tonic shift,
   swing, rest cluster and drift rate set the same parameter in every voice lit there (and on);

@@ -423,3 +423,9 @@ pulse; the first note came from the `scheduler()` call inside `startEngine()`. T
 background work only covered a context that says suspended or interrupted. Rule: inside the
 app, judge the audio clock by whether it moves (the watchdog in `initAudio()`, `acStalled`),
 not by `AC.state`; and a test for "does it start" must fire more than one pulse.
+
+### An additive level can be nested
+Since fission, a level can be a list of lists ([2, [3, 2]] for "2+(3+2)"). `x.join('+')`,
+`x.length` or `x.reduce((a, b) => a + b)` on a level then give "2+3,2", 2 or "23,2". Rule: the
+groups of a level are `stratFlat(level)`, its size `stratSize(level)`, its text
+`stratText([level])`; ask `isFission(level)` before treating it as a flat list.

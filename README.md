@@ -126,7 +126,7 @@ On a touch screen, long-press a slider's name instead of right-clicking. The men
 
 **Coherence with voice 1:** under the diagram of voices 2 to 4 and of the percussion's own metre stands Barlow's *metric coherence* of that metre with voice 1's: a higher number means the two metres stress the same moments more (2×2×2 with itself 0.464, with 2×2×3 0.246).
 
-**Additive metres:** write the groups with plus signs, `3+2+2`, for a bar of seven with unequal groups (groups of 2 and 3). The pulses are ranked by Barlow's truncation method; `3 2 2` without plus signs is still 3 × 2 × 2 = 12 pulses.
+**Additive metres:** write the groups with plus signs, `3+2+2`, for a bar of seven with unequal groups (groups of 2 and 3). The pulses are ranked by Barlow's truncation method; `3 2 2` without plus signs is still 3 × 2 × 2 = 12 pulses. Brackets choose how the bar is split, Barlow's *fission*: `2+(3+2)` is seven felt as 2 + 5, `3+(2+2)` as 3 + 4, `(2+2)+3` as 4 + 3; such a metre stands alone in its field (no further levels).
 
 **Stratification diagram:** under the stratification field of each voice, one bar per pulse shows how strong each pulse is, and the lines below show the grouping (`3 2` = three groups of two, `2 3` = two groups of three). It previews what you type and lights the pulse that is playing. The ▾ button beside the field opens a list of common stratifications, each with its pulse count, a short description and a small diagram; choosing one applies it.
 

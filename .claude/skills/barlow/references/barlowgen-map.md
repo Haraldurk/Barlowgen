@@ -22,6 +22,10 @@ dropped. The five printed orders come out (2+3, 3+2, 2+2+3, 2+3+2, 3+2+2) and ar
 Barlowgen's own, not in his text: groups other than 2 and 3 are refused; four or more groups are split by their prime
 factors (4 groups rank as 2 × 2); the additive level may have levels above and below it ("3+2+2 2"); each stroke
 lasts one beat of the tempo, as a pulse of "7" does.
+Fission [BJ 47–50] is built too: brackets give the splits, "2+(3+2)" = [2, [3, 2]], ranked by `sortedFission()`.
+His printed 15 0 14 1 9 13 3 comes out and is in the smoke test, and (2+2)+(2+2) and (3+3)+(3+3) rank like 2×2×2 and
+2×2×3, as he says. Barlowgen's own: every split must be in two and written out; a fission metre takes no levels above
+or below it.
 
 ## Different
 
@@ -44,7 +48,6 @@ lasts one beat of the tempo, as a pulse of "7" does.
 | Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
-- Additive metres by **fission** (choosing the first split, 2+5 or 3+4): `metre.md` 3. Truncation is built, see below.
   The percussion's list "3, 2, 2" (commas) is still a look-alike: it plays three short metres in turn and every
   group head gets the top rank; "3+2+2" is his additive metre.
 - Metric coherence is computed and shown (see Different) for metres on the shared beat, with the subdivision
