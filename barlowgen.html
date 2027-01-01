@@ -1647,6 +1647,7 @@ function updateVoiceGains() {
 // acStalled: the context says "running" but its clock stands still. iOS leaves it so when the app
 // comes back from the background while stopped; the state alone cannot be trusted there.
 let clockFree = false, acStalled = false;
+let bgAudioEl = null;   // the <audio> element the sound leaves through when BARLOWGEN_BG_AUDIO is set
 function clockNow() {
   if (clockFree && (acStalled || AC.state !== 'running'))
     return Math.max(AC.currentTime, (performance.now() - midi.perfOffset) / 1000);
@@ -1759,7 +1760,19 @@ function initAudio() {
   comp.attack.value = 0.004;
   comp.release.value = 0.18;
   master.connect(comp);
-  comp.connect(AC.destination);
+  // Inside the iPad app, an experiment (switch in its Instruments panel, window.BARLOWGEN_BG_AUDIO):
+  // the sound leaves through an <audio> element fed by a MediaStream. iOS stops a page's own audio
+  // output in the background but may let a playing media element go on
+  let sink = AC.destination;
+  if (window.BARLOWGEN_BG_AUDIO && AC.createMediaStreamDestination) {
+    try {
+      const ms = AC.createMediaStreamDestination(), el = new Audio();
+      el.srcObject = ms.stream; el.setAttribute('playsinline', '');
+      el.play().catch(() => {});
+      bgAudioEl = el; sink = ms;
+    } catch (e) { sink = AC.destination; }
+  }
+  comp.connect(sink);
   reverbIn = d1;
   echoNodes = { d1, d2, fb1, fb2, wet, panL, panR };
   updateEcho();
@@ -2830,6 +2843,7 @@ function logVoiceSummary() {
 // iOS leaves the context 'interrupted', not 'suspended', after another app has
 // had the audio; anything that is not running or closed needs a resume()
 function wakeAudio() {
+  if (bgAudioEl && bgAudioEl.paused) bgAudioEl.play().catch(() => {});
   if (!AC || AC.state === 'running' || AC.state === 'closed') return;
   AC.resume().catch(() => {});
   // A context can stay stuck after an interruption; a suspend/resume pair frees it

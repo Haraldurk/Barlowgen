@@ -40,6 +40,11 @@ final class MIDIEngine: ObservableObject {
     }
 
     @Published var devices: [Device] = []
+    /// Experiment: the page's built-in sounds leave through a media element, which iOS may keep
+    /// playing in the background. Read by WebView when the app starts.
+    @Published var backgroundAudio = UserDefaults.standard.bool(forKey: "barlowgen.audio.background") {
+        didSet { UserDefaults.standard.set(backgroundAudio, forKey: "barlowgen.audio.background") }
+    }
     /// Connected keyboards (MIDI sources with hardware behind them), by name
     @Published var keyboards: [String] = []
     /// The slot a connected keyboard plays: -1 = none, else the slot's id

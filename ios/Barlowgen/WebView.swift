@@ -21,6 +21,13 @@ struct WebView: UIViewRepresentable {
 
         let content = config.userContentController
         content.add(context.coordinator, name: "barlowgenMIDI")
+        // Experiment, chosen in the Instruments panel: the page sends its own sound through a
+        // media element, which iOS may keep playing in the background. Read when the app starts
+        if MIDIEngine.shared.backgroundAudio {
+            content.addUserScript(WKUserScript(source: "window.BARLOWGEN_BG_AUDIO = true;",
+                                               injectionTime: .atDocumentStart,
+                                               forMainFrameOnly: true))
+        }
         content.addUserScript(WKUserScript(source: WebMIDIBridge.polyfill,
                                            injectionTime: .atDocumentStart,
                                            forMainFrameOnly: true))
@@ -119,7 +126,7 @@ enum WebMIDIBridge {
       var check = function () {
         var s;
         try {
-          s = 'audio=' + (AC ? AC.state : 'none') + (typeof acStalled !== 'undefined' && acStalled ? ' (clock stalled)' : '') + ' hidden=' + document.hidden + ' playing=' + playing;
+          s = 'audio=' + (AC ? AC.state : 'none') + (typeof bgAudioEl !== 'undefined' && bgAudioEl ? (bgAudioEl.paused ? ' element=paused' : ' element=playing') : '') + (typeof acStalled !== 'undefined' && acStalled ? ' (clock stalled)' : '') + ' hidden=' + document.hidden + ' playing=' + playing;
         } catch (e) { s = 'not ready'; }
         if (s !== last) { last = s; log(s); }
       };
