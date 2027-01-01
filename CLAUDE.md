@@ -23,7 +23,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   pulseDur from it, not from o.strat. voiceMetres(o), metresText(list), syncMetrePick(o, id)
 - Additive metres: a level of a stratification is a number or, for "3+2+2", the list [3, 2, 2]
   (`parseStrat`; groups of 2 and 3 only). `sortedAdditive()` ranks by Barlow's truncation (groups × 3,
-  added strokes dropped). Never multiply a strat's levels by hand: `stratQ(strat)` = pulses,
+  added strokes dropped). Brackets = his fission: "2+(3+2)" is the nested list [2, [3, 2]] (`parseGroups`,
+  `sortedFission`, `isFission`, `stratFlat` = the groups in order); a fission metre stands alone, no
+  other levels. Never multiply a strat's levels by hand: `stratQ(strat)` = pulses,
   `stratSize(level)`, `stratText(strat, sep)` = the text form
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)

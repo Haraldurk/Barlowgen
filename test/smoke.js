@@ -31,11 +31,11 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   await page.goto(FILE);
   await page.waitForTimeout(500);
 
-  // Barlow's printed values: pulse ranks, harmonicity of 2:3 and 4:5, metric coherence of
+  // Barlow's printed values: pulse ranks (the last is 2+(3+2) by fission, printed 15 0 14 1 9 13 3), harmonicity of 2:3 and 4:5, metric coherence of
   // 2×2×2 with itself and with 2×2×3
-  const maths = await page.evaluate(() => [[5], [7], [3, 2], [2, 5], [[2, 3]], [[3, 2, 2]], [[2, 3, 2]]].map(s => barlowIndis(s).join(' '))
+  const maths = await page.evaluate(() => [[5], [7], [3, 2], [2, 5], [[2, 3]], [[3, 2, 2]], [[2, 3, 2]], [[2, [3, 2]]]].map(s => barlowIndis(s).join(' '))
     .concat([absHarm(2, 3).toFixed(3), absHarm(4, 5).toFixed(3), metricCoherence([2, 2, 2], [2, 2, 2]).toFixed(5), metricCoherence([2, 2, 2], [2, 2, 3]).toFixed(5)]).join(' | '));
-  if (maths !== '4 0 3 1 2 | 6 0 4 2 5 1 3 | 5 0 3 1 4 2 | 9 0 6 2 4 8 1 7 3 5 | 4 0 3 1 2 | 6 0 3 4 1 5 2 | 6 0 4 1 3 5 2 | 0.273 | 0.119 | 0.46382 | 0.24638') {
+  if (maths !== '4 0 3 1 2 | 6 0 4 2 5 1 3 | 5 0 3 1 4 2 | 9 0 6 2 4 8 1 7 3 5 | 4 0 3 1 2 | 6 0 3 4 1 5 2 | 6 0 4 1 3 5 2 | 6 0 5 1 3 4 2 | 0.273 | 0.119 | 0.46382 | 0.24638') {
     problems.push('Barlow mathematics differ from the printed values: ' + maths);
   }
 
