@@ -2842,7 +2842,7 @@ function lfoField(key) {
   if (m) return ['v' + m[1], m[2]];
   m = /^sl-(fmDepth|kDecay|kBright|kPluck)-v(\d+)$/.exec(key);
   if (m) return ['v' + m[2], { fmDepth: 'fmDepth', kDecay: 'karplusDecay', kBright: 'karplusBrightness', kPluck: 'karplusPluck' }[m[1]]];
-  return ['v1', key];
+  return ['v1', key === 'sl-fmDepth-primary' ? 'fmDepth' : key];
 }
 // Two sets of slots compared by their settings, whatever order they were made in
 function lfoSig(map) {
@@ -5771,15 +5771,19 @@ document.getElementById('input-load-session').addEventListener('change', e => {
   e.target.value = '';
 });
 
-// Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders
-// and every slider of the other voices. The key is data-param, or the element's id.
-const MENU_SEL = 'input[data-param], ' + voiceExts.map((ve, i) =>
+// Sliders with the MIDI learn / LFO menu: the primary voice's [data-param] sliders,
+// MENU_IDS (sliders of the Master tab and voice 1 that have no data-param; the id is the
+// field in P, but see lfoField) and every slider of the other voices. The key is
+// data-param, or the element's id.
+const MENU_IDS = ['evolve', 'percMetricity', 'percDensity', 'percDrum', 'percBlock', 'percShaker', 'droneJivari',
+  'octave', 'ambitus', 'level', 'sl-fmDepth-primary'];
+const MENU_SEL = 'input[data-param], ' + MENU_IDS.map(id => '#' + id).join(', ') + ', ' + voiceExts.map((ve, i) =>
   'input[type=range][id^="' + voiceKey(i) + '-"], input[type=range][id$="-' + voiceKey(i) + '"]').join(', ');
 function menuKey(el) { return el.dataset.param || el.id; }
 function menuEl(key) { return document.querySelector('input[data-param="' + key + '"]') || document.getElementById(key); }
 function menuName(key) {   // v2-density, sl-kDecay-v3 → voice 2 · density, voice 3 · kDecay
   const m = /^v(\d+)-(.+)$/.exec(key) || /^sl-(.+)-v(\d+)$/.exec(key);
-  if (!m) return key;
+  if (!m) return key === 'sl-fmDepth-primary' ? 'fmDepth' : key;
   return /^v/.test(key) ? 'voice ' + m[1] + ' \u00b7 ' + m[2] : 'voice ' + m[2] + ' \u00b7 ' + m[1];
 }
 

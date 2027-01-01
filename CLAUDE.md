@@ -160,7 +160,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   (status bar 46px, section header icons, mute dots, tabs, slider touch area, text fields,
   dropdowns); add new small controls there
 - Slider menu (#ctx-menu: MIDI learn, LFO): right-click on a slider matching MENU_SEL
-  ([data-param] sliders of the primary voice, all sliders of voice 2 and 3), or on touch a
+  ([data-param] sliders of the primary voice, MENU_IDS = Master and voice 1 sliders without
+  data-param, all sliders of the other voices), or on touch a
   550 ms long press on the slider or its .lbl (showCtxMenu(e, key, tip)); the touch menu also
   shows the slider's data-tip. key = menuKey(el) (data-param, else the id), menuEl(key) finds
   the slider; ccMap and lfoSlots are keyed by it and work through the slider element.

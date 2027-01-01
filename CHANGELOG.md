@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: the slider menu (MIDI learn, LFO) did not open on eleven sliders of the
+  Master tab and voice 1 that have no `data-param`: evolve, the five percussion
+  sliders (metricity, density, drum, block, shaker), jivari, octave, ambitus,
+  voice 1's level and FM depth. `MENU_IDS` lists them and is part of `MENU_SEL`;
+  `lfoField('sl-fmDepth-primary')` = `['v1', 'fmDepth']`.
+
 - Fix: changing the **percussion stratification** while playing left a silence of
   up to a whole cycle of voice 1 (the percussion's clock was reset and waited for
   voice 1's next downbeat). Now the old metre finishes its beat and the new one
