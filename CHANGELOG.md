@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app, background-audio experiment: on a device the media element kept playing
+  (`bg=playing`) while iOS interrupted the audio context behind it. With the experiment on, the
+  watchdog now calls `AC.resume()` every second while the page is hidden; the diagnostics show
+  the answer (`resume N: state` or `resume N refused: …`).
+
 - iPad app: the switch "Keep playing in the background" takes effect at once. It reloads the
   page with the setting (`WebView.reloadWithSettings()`, scripts rebuilt by `WebView.addScripts`)
   where it used to wait for the next start of the app; a try on the iPad had run with it off

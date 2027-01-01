@@ -1746,7 +1746,14 @@ function initAudio() {
       } else {
         acStalled = false;
         if (!clockFree) audioClockGone();
-        if (!document.hidden && kick++ % 6 === 0) wakeAudio();
+        if (!document.hidden) { if (kick++ % 6 === 0) wakeAudio(); }
+        else if (bgAudioEl && kick++ % 2 === 0) {
+          // The background-audio experiment: the media element plays on, but iOS interrupts the
+          // context that feeds it. Ask for it back every second and note the answer for the diagnostics
+          const n = (window.bgResumeTries = (window.bgResumeTries || 0) + 1);
+          AC.resume().then(() => { window.bgAudioNote = 'resume ' + n + ': ' + AC.state; },
+                           e => { window.bgAudioNote = 'resume ' + n + ' refused: ' + (e && e.message); });
+        }
       }
     }, 500);
   }
