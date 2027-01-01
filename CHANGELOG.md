@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app, experiment: a switch "Keep playing in the background" under "Built-in sounds" in the
+  Instruments panel (`MIDIEngine.backgroundAudio`, read when the app starts). With it on the app
+  sets `window.BARLOWGEN_BG_AUDIO` and `initAudio()` sends the sound through an `<audio>` element
+  fed by a MediaStream (`bgAudioEl`) instead of the context's own output; iOS stops the latter in
+  the background and may let the former play on. Off by default. Whether it works is not known
+  until it is tried on a device.
+
 - Fix (iPad app): after Stop, a visit to another app and Start, one note played and nothing
   more. The audio context came back saying "running" with its clock standing still, and the
   scheduler waited on that clock. A watchdog in `initAudio()` (app only, twice a second) now
