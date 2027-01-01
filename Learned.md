@@ -375,3 +375,11 @@ meant for every slider, list the sliders it does not reach
 (`[...document.querySelectorAll('input[type=range]')].filter(e => !e.matches(MENU_SEL))`)
 and decide about each; a new slider without `data-param` goes into `MENU_IDS`.
 
+## A second function with the same name replaces the first without a word
+
+A new helper `primeFactors()` was added beside the metre code, but the file already
+had one, which `indig()` uses. In a classic script the later declaration wins, so
+every harmonicity would have been wrong, with no error and a passing smoke test.
+**Rule:** before adding a top-level function, `grep -n "function name"`. Use what is
+there. After a change to the mathematics, compare numbers, not only errors (the
+smoke test checks a few of Barlow's printed values).

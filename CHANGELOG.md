@@ -19,6 +19,19 @@ are kept on purpose — they are the quickest way back into the code.
   with `percStrat` at the midpoint.
 - Fix: at the start of play the percussion with its own metre now starts on the
   downbeat with voice 1 (it used to wait for voice 1's next cycle).
+- Fix: **metres with 5, 7, 11 or a larger prime** now rank their pulses as Clarence
+  Barlow does: 5 = 4 0 3 1 2 (was 4 0 1 2 3), 7 = 6 0 4 2 5 1 3 (was 6 0 1 2 3 4 5).
+  `singleOrder()` builds a prime from the metre with one pulse fewer, and
+  `revOrder()` is derived from it. Presets and sessions in such metres sound
+  different: other pulses are strong. Metres of 2 and 3 are unchanged, and so are
+  4, 6, 8 … typed as one number (he has no ranking for those; write 2 2 for 4).
+  The smoke test now checks a few of Barlow's printed values.
+
+- **Barlow skill** (documentation only, the instrument is unchanged):
+  `.claude/skills/barlow/` collects Clarence Barlow's methods from 16 of his
+  texts on clarlow.org, with page references: harmony, metre, Autobusk, other
+  techniques, works and sources. `references/barlowgen-map.md` lists what
+  Barlowgen does the same way, differently or not at all.
 
 - Fix: the slider menu (MIDI learn, LFO) did not open on eleven sliders of the
   Master tab and voice 1 that have no `data-param`: evolve, the five percussion

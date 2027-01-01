@@ -1258,15 +1258,23 @@ function applyTuning(name, ratios) {
 }
 
 // Barlow indispensability — recursive stratification
+// The pulses of one level, strongest first. A prime from 5 up follows Barlow's prime series:
+// the order of the metre with one pulse fewer, and the last pulse but one put in at rank
+// floor(q / 4) (5 = 4 0 3 1 2). He has no series for 4, 6, 8 …: those count down from the end
 function singleOrder(q) {
+  if (q > 3 && primeFactors(q)[q]) {   // prime: its only factor is itself
+    const down = Object.entries(primeFactors(q - 1)).reverse().flatMap(([p, n]) => Array(n).fill(+p));   // largest first
+    const o = barlowSorted(down).map(i => i === q - 2 ? q - 1 : i);
+    o.splice(q - 1 - Math.floor(q / 4), 0, q - 2);
+    return o;
+  }
   const o = [0];
   for (let i = q - 1; i >= 1; i--) o.push(i);
   return o;
 }
+// The same order for the pulses between the beats: each belongs to the beat after it
 function revOrder(q) {
-  const o = [];
-  for (let i = q - 1; i >= 0; i--) o.push(i);
-  return o;
+  return singleOrder(q).map(i => (i + q - 1) % q);
 }
 function barlowSorted(strat) {
   if (!strat.length) return [0];

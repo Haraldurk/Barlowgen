@@ -8,7 +8,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 ## Barlow mathematics
 - Indigestibility ξ(N) = Σ e·2(p−1)²/p
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
-- Indispensability: recursive stratification ranking
+- Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
+  (`singleOrder()`), 4, 6, 8 … as one number have none
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)
 - Duration: pulseDur * gate * (1.4 + 1.2 * nr); gate 0.05–3 (randomizers and evolve stay at 1 or below)
@@ -191,6 +192,8 @@ stays in panel with gold dot indicator. Click header to bring float to front.
 - Completed features: see CHANGELOG.md (add an entry in the same commit as the feature)
 - Open bugs and planned features: see ROADMAP.md
 - Lessons from past bugs: see Learned.md — read before editing, add an entry with each fix
+- Barlow's own methods, with sources and pages, and how Barlowgen differs from them: the `barlow` skill
+  (`.claude/skills/barlow/`); read it before changing the harmony or metre mathematics
 - Language rules (Icelandic/English, glossary): see Málfar.md — reply in the language the user writes in
 - Smoke test: `node test/smoke.js` — loads the instrument headless, plays,
   randomizes, toggles the keyboard; fails on any console/page error. Run after every change.
