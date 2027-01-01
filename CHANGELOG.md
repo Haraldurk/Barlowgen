@@ -6,6 +6,15 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Coordination** now runs 0–2 (it was 0–1; at 1 the difference was found too
+  small by ear). 0–1 is unchanged: at 1 Barlow's c' = c · nr. Above 1
+  (Barlowgen's, not his) the contrast is exaggerated in `firePulse()`:
+  `ton *= (1 + 4x) · nr^(1 + 2x)`, x = coord − 1, so at 2 the stronger half of
+  the pulses gets more tonal strength than the slider gives (five times on the
+  strongest) and the weaker half almost none. Measured at tonality 0.9 in
+  2×2×2, major: share of tonic notes on the strongest / weakest pulse 42 % / 16 %
+  at 1 and 71 % / 19 % at 2.
+
 - **Coordination** slider in every voice, under tonality (`coord`, `v2-coord` …;
   `P.coord` / `params.coord`, 0–1, in `VOICE_OWN` and `VOICE_TIMING`). Barlow's
   inter-temporal coordination: strong pulses get the notes most harmonic with

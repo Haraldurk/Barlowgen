@@ -627,7 +627,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="tv">0.70</span></div>
       <input type="range" id="tonality" data-param="tonality" min="0" max="1" step="0.01" value="0.70">
     </div>
-    <div class="row"><div class="lbl"><span>coordination</span><span id="coord-v">0.00</span></div><input type="range" id="coord" data-param="coord" min="0" max="1" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Needs tonality above 0 to be heard."></div>
+    <div class="row"><div class="lbl"><span>coordination</span><span id="coord-v">0.00</span></div><input type="range" id="coord" data-param="coord" min="0" max="2" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Above 1 the contrast is exaggerated (not Barlow's): at 2 the strongest pulses hold to the tonic and its nearest notes and the weaker half is almost free. Needs tonality above 0 to be heard."></div>
     <div class="row"><div class="lbl"><span>tonic shift</span><span id="tsv">0.0</span></div><input type="range" id="tonicShift" data-param="tonicShift" min="-12" max="12" step="0.1" value="0"></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="syv">0.00</span></div><input type="range" id="synnefism" data-param="synnefism" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>stepwise</span><span id="stepwise-v">0.00</span></div><input type="range" id="stepwise" data-param="stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare."></div>
@@ -774,7 +774,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="{v}tv">0.65</span></div>
       <input type="range" id="{v}-tonality" min="0" max="1" step="0.01" value="0.65">
     </div>
-    <div class="row"><div class="lbl"><span>coordination</span><span id="{v}-coord-v">0.00</span></div><input type="range" id="{v}-coord" min="0" max="1" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Needs tonality above 0 to be heard."></div>
+    <div class="row"><div class="lbl"><span>coordination</span><span id="{v}-coord-v">0.00</span></div><input type="range" id="{v}-coord" min="0" max="2" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Above 1 the contrast is exaggerated (not Barlow's): at 2 the strongest pulses hold to the tonic and its nearest notes and the weaker half is almost free. Needs tonality above 0 to be heard."></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="{v}-complexity-v">1.00</span></div><input type="range" id="{v}-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="{v}-synnefism-v">0.00</span></div><input type="range" id="{v}-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
     <div class="row">
@@ -2325,8 +2325,12 @@ function firePulse(idx, t, S, voiceIdx) {
     ton = Math.max(0, Math.min(1, S.tonality * scoreInterp(toneEnv.bps, loopPos) * 2));
   }
   // Inter-temporal coordination (Barlow): strong pulses keep the tonal strength, weak ones lose
-  // it. coord 1 = his c' = c · nr, none left on the weakest pulse; 0 = every pulse alike
-  if (S.coord > 0) ton *= 1 - S.coord * (1 - nr);
+  // it. coord 1 = his c' = c · nr, none left on the weakest pulse; 0 = every pulse alike.
+  // Above 1 (Barlowgen's): the contrast is exaggerated, ton · (1+4x) · nr^(1+2x) with x = coord − 1,
+  // so at 2 the stronger half of the pulses has more strength than the slider gives (five times
+  // on the strongest) and the weaker half almost none
+  if (S.coord > 1) { const x = Math.min(1, S.coord - 1); ton *= (1 + 4 * x) * Math.pow(nr, 1 + 2 * x); }
+  else if (S.coord > 0) ton *= 1 - S.coord * (1 - nr);
 
   // Metricity gates probability — power curve for more natural hierarchy
   const rc = S.restCluster !== undefined ? S.restCluster : (P.restCluster || 0);
