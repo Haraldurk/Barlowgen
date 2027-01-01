@@ -366,3 +366,12 @@ Let the old metre run to the next shared boundary (here the beat) and swap the
 new one in there (`perc.pend`), and measure the longest silence around a change
 before and after.
 
+## A selector by attribute misses the controls that lack the attribute
+
+The slider menu matched `input[data-param]`, and eleven sliders of the Master tab
+and voice 1 (evolve, the percussion sliders, octave …) have their own handlers and
+no `data-param`, so the menu never opened on them. **Rule:** when a feature is
+meant for every slider, list the sliders it does not reach
+(`[...document.querySelectorAll('input[type=range]')].filter(e => !e.matches(MENU_SEL))`)
+and decide about each; a new slider without `data-param` goes into `MENU_IDS`.
+
