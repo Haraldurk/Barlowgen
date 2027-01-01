@@ -41,12 +41,12 @@ No internet connection required after the initial load (IBM Plex Mono font is fe
 
 Barlowgen runs up to four simultaneous voices, each with its own stratification, scale, tonic, and MIDI channel:
 
-- **VOICE 1** (the primary voice) — the full engine, plus the bass shadow voice and all score automation
+- **VOICE 1** (the primary voice) — the full engine, plus the bass shadow voice
 - **VOICE 2** — its own stratification, harmonic field, timing, chords, rotation, tonic shift, echo probability and phrase loop; MIDI-routable
 - **VOICE 3** — the same as voice 2
 - **VOICE 4** — the same again, on the innermost ring; off until you enable it
 
-The panel has five tabs, marked **M · 1 · 2 · 3 · 4**. **M** (master) holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, percussion, drone and echo. **1** to **4** hold each voice's own rhythm, harmony and timbre, with a dot in the voice's colour. M is the tab open at start. A preset or session saved before the fourth voice existed loads with that voice switched off. The lock on the M tab (and beside every scale and tonic field) gives all voices the same scale and tonic.
+The panel has five tabs, marked **M · 1 · 2 · 3 · 4**. **M** (master) holds what belongs to the whole piece: tempo, master volume, evolve, stereo width, the settings for lists of metres (metre glide, cycles per metre, insert next metre, ⚄ coherence), percussion, drone and echo. **1** to **4** hold each voice's own rhythm, harmony and timbre, with a dot in the voice's colour. M is the tab open at start. A preset or session saved before the fourth voice existed loads with that voice switched off. The lock on the M tab (and beside every scale and tonic field) gives all voices the same scale and tonic.
 
 Each voice is visualized as a concentric ring on the canvas. Particles spawn at pulse positions and carry the harmonicity color of the note fired — amber for inharmonic intervals, blue-violet for consonant ones.
 
@@ -109,7 +109,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 **Morph:** Load any preset as A, shift-click another as B, then drag the A↔B fader or set a timed morph duration. All numeric parameters crossfade; discrete parameters (scale, tonic, waveform) snap at the midpoint.
 
-**Score:** Each of 12 parameters has a lane in the SCORE section. Tap a lane to open it, then tap to add a point, drag to move it, and hold (or right-click) to remove it; a playhead crosses the lanes while the score runs, and changes are heard at once. The **text** button shows the stored form, where each parameter accepts a breakpoint string: `0:0.3  30:0.9  60:0.5` (time in seconds, value 0–1). Parameters interpolate linearly. Useful for composing longer arcs — a piece can breathe from sparse to dense to sparse over minutes.
+**Score:** Each of 12 parameters has a lane in the SCORE section. Tap a lane to open it, then tap to add a point, drag to move it, and hold (or right-click) to remove it; a playhead crosses the lanes while the score runs, and changes are heard at once. The **text** button shows the stored form, where each parameter accepts a breakpoint string: `0:0.3  30:0.9  60:0.5` (time in seconds, value 0–1). Parameters interpolate linearly. The row **drives voice 1 2 3 4** above the lanes chooses which voices the score drives: metricity, tonality, density, tonic shift, swing, rest cluster and drift rate go to every voice lit there, tempo and morph belong to the whole piece, and gate min, gate max and velocity max are voice 1's. Useful for composing longer arcs — a piece can breathe from sparse to dense to sparse over minutes.
 
 ---
 
@@ -117,7 +117,7 @@ Custom scales can be imported via the **Tuning panel**: enter cents values or dr
 
 Connect a MIDI interface before opening the page. Select your output device in the **MIDI** panel. Each voice routes to its own channel. By default notes are sent as plain note numbers, rounded to the nearest note. Set **tuning over midi** to *pitch bend* or *MPE* to carry the just intonation to the synth; see [MANUAL.md](MANUAL.md).
 
-On a touch screen, long-press a slider's name instead of right-clicking. The menu is on the main sliders of the primary voice and on every slider of Voice 2 and 3.
+On a touch screen, long-press a slider's name instead of right-clicking. The menu is on every slider of the master tab and of all four voices.
 
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller. Mappings are kept between launches.
 **Several metres in turn:** type more than one metre in a stratification field with commas between them, `3 2, 5 2, 3+2+2`, and they play in turn, one cycle each, on the same beat. A **metre** slider then appears under the field: 0 plays them in turn, 1, 2, 3 … stays on one; put an LFO or the step sequencer on it to jump between metres. The `+` beside a row of the pick-list adds that metre to the list.

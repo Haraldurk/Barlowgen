@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Docs: `README.md` brought up to date (the score's voice buttons, the slider menu on every
+  slider, the master tab's metre settings); `MANUAL.md` has a section on the iPad app's
+  Instruments panel.
+- Docs: new `screenshot.png` (four voices, voice 1's tab with a list of metres, the second in play).
+
 - New checkbox **insert next metre** (GLOBAL, `P.metreInsert`): a list of metres crosses to its
   next metre by insertion, after Barlow: with cycles per metre at 3, old old old, new, old old,
   new new, old, new new new; that last block is the old one of the next crossing. Needs cycles
