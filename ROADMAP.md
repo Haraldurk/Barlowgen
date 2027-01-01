@@ -12,8 +12,9 @@ None known. Add new ones here as they are found.
 - Native iPad app (`ios/`): runs on an iPad; AUv3 instruments play inside it,
   other apps receive its MIDI, and it keeps sending MIDI in the background.
   It also sends to MIDI devices connected by USB (confirmed with a digital piano).
-  Next: chords on the audition keys; MIDI in from a connected keyboard; a screen for
-  pairing Bluetooth MIDI devices (one paired in another app is listed already).
+  A connected keyboard plays the AUv3 instrument of one voice (not yet tried with a keyboard).
+  Next: chords on the audition keys; a screen for pairing Bluetooth MIDI devices (one
+  paired in another app is listed already).
 - Tuning over MIDI, next steps: in MPE mode all voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Voices: there are four. A fifth is one more line in `VOICE_DEFS`, but the tab strip and
