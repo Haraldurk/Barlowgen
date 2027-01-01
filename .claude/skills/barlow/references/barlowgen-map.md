@@ -1,7 +1,6 @@
 # Barlow's methods in Barlowgen
 
-Function names are in `barlowgen.html`; find them with `grep -n "function name"`. Compared in January 2027, at commit
-b338388. Check the code before relying on a row: it changes. Differences are listed, not judged; some may be wanted.
+Function names are in `barlowgen.html`; find them with `grep -n "function name"`. Compared in January 2027. Check the code before relying on a row: it changes. Differences are listed, not judged; some may be wanted.
 
 ## Same as Barlow
 
@@ -9,7 +8,7 @@ b338388. Check the code before relying on a row: it changes. Differences are lis
 |---|---|---|
 | Indigestibility ξ | `indig` | N = 1–200, no difference |
 | Size of harmonicity | `absHarm` | all ratios up to 64:64, no difference |
-| Indispensability with factors 2 and 3 | `barlowIndis` | 29 stratifications, no difference |
+| Indispensability, prime factors | `barlowIndis`, `singleOrder` | 686 stratifications with primes up to 47, no difference (before January 2027, 5 and up were ranked otherwise) |
 | Two fields of variable strength, 0 = all equal | `P.metricity`, `P.tonality` | see curves below |
 | Density apart from metric strength | `P.density` | see curves below |
 | Loudness follows indispensability | velocity in `firePulse` | his *attenuation* |
@@ -19,7 +18,6 @@ b338388. Check the code before relying on a row: it changes. Differences are lis
 
 | Method | Barlow | Barlowgen |
 |---|---|---|
-| **Indispensability with factor 5, 7 or more** | Ψ series: 5 → 4 0 3 1 2; 7 → 6 0 4 2 5 1 3 | `singleOrder` gives 5 → 4 0 1 2 3; 7 → 6 0 1 2 3 4 5. All 83 stratifications tried with 5, 7 or 11 differ, e.g. 2×5: 9 0 2 4 6 8 1 3 5 7, not 9 0 6 2 4 8 1 7 3 5 |
 | Factors 4, 6, 8… | only primes: write 2×2 | `parseStrat` takes any whole number from 2; "4" gives 3 0 1 2, "2x2" gives 3 0 2 1 |
 | Additive metres | 3+2+2 is a bar of 7 | `parseStrat` ignores the plus signs: "3+2+2" becomes 3×2×2, 12 pulses |
 | Sign of harmonicity | minus = upper note is the root; ranks the fourth below weaker positive intervals | unsigned, so the fourth ranks high |

@@ -31,6 +31,13 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'barlowgen.html');
   await page.goto(FILE);
   await page.waitForTimeout(500);
 
+  // Barlow's printed values: pulse ranks, and harmonicity of 2:3 and 4:5
+  const maths = await page.evaluate(() => [[5], [7], [3, 2], [2, 5]].map(s => barlowIndis(s).join(' '))
+    .concat([absHarm(2, 3).toFixed(3), absHarm(4, 5).toFixed(3)]).join(' | '));
+  if (maths !== '4 0 3 1 2 | 6 0 4 2 5 1 3 | 5 0 3 1 4 2 | 9 0 6 2 4 8 1 7 3 5 | 0.273 | 0.119') {
+    problems.push('Barlow mathematics differ from the printed values: ' + maths);
+  }
+
   await page.click('#play-btn');                 // start
   await page.waitForTimeout(2000);
   for (let i = 0; i < 5; i++) {                  // master randomize ×5
