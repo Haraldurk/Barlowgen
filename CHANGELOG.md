@@ -6,6 +6,8 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Fix: synnefism was ignored in voice 1 while its phrase loop was on (the loop's picks read
+  `state.synnefism`, which voice 1 does not have; they now fall back to `P.synnefism`).
 - iPad app: the audition keys under a plugin's screen follow every finger, so several keys
   held together play a chord (`MultiTouchPad`, a UIView with multiple touch, in
   `RoutingView.swift`; `AuditionKeyboard.sounding` is now a set). Builds and runs in the
