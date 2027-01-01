@@ -53,6 +53,26 @@ If it does not show up:
 - Look in the synth's settings for "virtual MIDI input" or "MIDI in" and
   turn it on.
 
+### The Barlowgen app for iPad
+
+The app in [`ios/`](ios/README.md) (built from source with Xcode) needs no
+MIDIWeb Browser. Tap the keyboard icon on the left edge for its **Instruments**
+panel:
+
+- **AUv3 instruments:** choose one per voice; they play inside the app.
+  **Open** shows the instrument's own screen with a keyboard for trying sounds.
+  The choices and their sounds are remembered.
+- **Built-in sounds:** with **Keep playing in the background** on (the default),
+  Barlowgen's own sounds go on while another app is in front. Switch it off if
+  the sound lags or crackles.
+- **Virtual MIDI output:** other apps see a MIDI input called "Barlowgen".
+- **MIDI devices:** instruments on a cable, and **Bluetooth MIDI devices…** to
+  pair one over Bluetooth; a paired device joins the list.
+- **MIDI keyboard:** which voice's AUv3 instrument a connected keyboard plays.
+
+Playing goes on in the background: notes to AUv3 instruments, MIDI devices and
+other apps, LFOs and step sequences included.
+
 ### A keyboard or synth connected by cable (iPad app)
 
 The Barlowgen app for iPad sends its notes to MIDI devices connected to the
