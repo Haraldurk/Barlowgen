@@ -100,8 +100,9 @@ and the native side fires it after that delay.
   without its audio clock. Only MIDI goes out then: instruments in other apps
   and AUv3 instruments hosted here keep playing, while the page's built-in
   sounds stay silent until the app is in front again. An experiment to keep them
-  playing (switch "Keep playing in the background" in the Instruments panel, takes
-  effect at the next start) sends them through a media element; not yet tried on a device. After each stay in the
+  playing (switch "Keep playing in the background" in the Instruments panel; switching it
+  reloads the page) sends them through a media element. On a device the element plays on, but
+  iOS interrupts the audio context that feeds it; the page asks for it back every second. After each stay in the
   background the Instruments panel shows a line
   `background N s: app ticks …, MIDI messages …`. LFOs and step sequences
   go on in the background too (not yet tried on a device), in coarser steps.
