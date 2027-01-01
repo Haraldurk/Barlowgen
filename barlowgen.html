@@ -1644,11 +1644,24 @@ function updateVoiceGains() {
 // (ios/) the audio clock stands still while the app is in the background, so
 // there the clock runs on from performance.now() while the context is stopped
 // (clockFree): the scheduler keeps going and MIDI out keeps its timing.
-let clockFree = false;
+// acStalled: the context says "running" but its clock stands still. iOS leaves it so when the app
+// comes back from the background while stopped; the state alone cannot be trusted there.
+let clockFree = false, acStalled = false;
 function clockNow() {
-  if (clockFree && AC.state !== 'running')
+  if (clockFree && (acStalled || AC.state !== 'running'))
     return Math.max(AC.currentTime, (performance.now() - midi.perfOffset) / 1000);
   return AC.currentTime;
+}
+// The audio clock runs again: measure the offset anew and move what the free clock timed onto it
+function audioClockBack() {
+  const ahead = (performance.now() - midi.perfOffset) / 1000 - AC.currentTime;
+  midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  if (clockFree) { clockFree = false; if (ahead > 0.02) shiftClocks(-ahead); }
+}
+// The audio clock stands still (iPad app only): the scheduler runs on from performance.now()
+function audioClockGone() {
+  midi.perfOffset = performance.now() - AC.currentTime * 1000;
+  clockFree = true;
 }
 // True while the free clock is ahead of the audio clock: a built-in sound
 // scheduled now would play late, after the context wakes, so it is skipped
@@ -1670,15 +1683,38 @@ function initAudio() {
   // (iOS: another app took the audio, or this one was in the background), so
   // the offset to performance.now() must be measured again when it runs
   AC.addEventListener('statechange', () => {
-    if (AC.state === 'running') {
-      const ahead = (performance.now() - midi.perfOffset) / 1000 - AC.currentTime;
-      midi.perfOffset = performance.now() - AC.currentTime * 1000;
-      if (clockFree) { clockFree = false; if (ahead > 0.02) shiftClocks(-ahead); }
-    } else if (window.BARLOWGEN_NATIVE && !clockFree) {
-      midi.perfOffset = performance.now() - AC.currentTime * 1000;
-      clockFree = true;
-    }
+    if (AC.state === 'running') { if (!acStalled) audioClockBack(); }   // stalled: the watchdog below waits for the clock to move
+    else if (window.BARLOWGEN_NATIVE && !clockFree) audioClockGone();
   });
+  // Inside the iPad app: a watchdog on the audio clock itself. Twice a second it checks that the
+  // clock moves when the context says it runs, and that the free clock is in use when it does not
+  // (a state change can be missed while the page sleeps). Without it the scheduler waited for a
+  // clock that stood still: start played one note and nothing more.
+  if (window.BARLOWGEN_NATIVE) {
+    let wt = AC.currentTime, wp = performance.now(), kick = 0;
+    setInterval(() => {
+      const t = AC.currentTime, p = performance.now(), gap = p - wp;
+      if (gap < 200) return;
+      const moved = t - wt > gap / 4000;   // at least a quarter of the time that passed
+      wt = t; wp = p;
+      if (gap > 1500) return;   // the timer itself slept (background): no verdict this round
+      if (AC.state === 'running') {
+        if (moved) {
+          if (acStalled) { acStalled = false; audioClockBack(); }
+          else if (clockFree) audioClockBack();
+        } else {
+          if (!acStalled) { acStalled = true; kick = 0; }
+          if (!clockFree) audioClockGone();
+          // a suspend/resume pair frees a stuck context; try again every 3 s
+          if (kick++ % 6 === 0) AC.suspend().catch(() => {}).then(() => AC.resume()).catch(() => {});
+        }
+      } else {
+        acStalled = false;
+        if (!clockFree) audioClockGone();
+        if (!document.hidden && kick++ % 6 === 0) wakeAudio();
+      }
+    }, 500);
+  }
   // Inside the iPad app (ios/): a constant far below hearing keeps the output
   // from being digital silence. iOS then goes on running the page, and so the
   // scheduler and MIDI out, while the app is in the background, AUDIO muted or not

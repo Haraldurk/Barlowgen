@@ -415,3 +415,11 @@ for 250 ms). Drawing belongs in `frame()` only.
 only in `P`; the main note choice falls back to `P.x`, the phrase loop's two picks did not
 and got 0, so synnefism did nothing while the loop was on. Rule: a read of `S.x` that voice 1
 may lack takes the fallback `S.x !== undefined ? S.x : P.x`, in every branch that picks a note.
+
+### "running" does not mean the audio clock runs (iPad app)
+After Stop, a visit to another app and Start, one note played and nothing more. The context's
+state was "running" but `AC.currentTime` stood still, so `clockNow()` never reached the next
+pulse; the first note came from the `scheduler()` call inside `startEngine()`. The earlier
+background work only covered a context that says suspended or interrupted. Rule: inside the
+app, judge the audio clock by whether it moves (the watchdog in `initAudio()`, `acStalled`),
+not by `AC.state`; and a test for "does it start" must fire more than one pulse.

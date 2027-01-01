@@ -119,7 +119,7 @@ enum WebMIDIBridge {
       var check = function () {
         var s;
         try {
-          s = 'audio=' + (AC ? AC.state : 'none') + ' hidden=' + document.hidden + ' playing=' + playing;
+          s = 'audio=' + (AC ? AC.state : 'none') + (typeof acStalled !== 'undefined' && acStalled ? ' (clock stalled)' : '') + ' hidden=' + document.hidden + ' playing=' + playing;
         } catch (e) { s = 'not ready'; }
         if (s !== last) { last = s; log(s); }
       };
