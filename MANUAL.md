@@ -53,6 +53,22 @@ If it does not show up:
 - Look in the synth's settings for "virtual MIDI input" or "MIDI in" and
   turn it on.
 
+### A keyboard or synth connected by cable (iPad app)
+
+The Barlowgen app for iPad sends its notes to MIDI devices connected to the
+iPad, alongside the AUv3 instruments and the virtual output:
+
+1. Connect the instrument to the iPad by USB.
+2. In the app, tap the keyboard icon on the left edge and look under
+   **MIDI devices**. The instrument is listed by name and switched on.
+3. Each Barlowgen voice is sent on its own MIDI channel (1 to 4 by default). An
+   instrument that listens on one channel plays that voice only; set it to
+   receive all channels (omni) to hear every voice, or give the voices the same
+   channel in Barlowgen.
+
+Other apps' MIDI inputs are listed there too, switched off: an app that already
+listens to "Barlowgen" would play every note twice.
+
 ### AUv3 instruments
 
 An AUv3 instrument is a plugin. It cannot receive MIDI on its own; it has to be

@@ -7,7 +7,9 @@ import UIKit
 ///  1. a virtual MIDI source named "Barlowgen", which other apps (Synth One,
 ///     AUM, GarageBand ...) can choose as their MIDI input, and
 ///  2. up to four AUv3 instruments hosted here, one per Barlowgen voice,
-///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3, voice 4 = 4).
+///     chosen by MIDI channel (primary = 1, voice 2 = 2, voice 3 = 3, voice 4 = 4), and
+///  3. the MIDI devices switched on in the panel: keyboards, synths and
+///     interfaces connected by USB or Bluetooth, and the MIDI inputs of other apps.
 final class MIDIEngine: ObservableObject {
     static let shared = MIDIEngine()
 
@@ -25,6 +27,16 @@ final class MIDIEngine: ObservableObject {
         Slot(id: 2, title: "Voice 3", channel: 3),
         Slot(id: 3, title: "Voice 4", channel: 4)
     ]
+    /// A MIDI destination the system offers: a connected device or another app's input.
+    struct Device: Identifiable {
+        let id: Int32              // CoreMIDI's unique id, the same at the next launch
+        let name: String
+        let endpoint: MIDIEndpointRef
+        let hardware: Bool         // false = another app's virtual input
+        var enabled: Bool
+    }
+
+    @Published var devices: [Device] = []
     @Published var available: [AVAudioUnitComponent] = []
     @Published var lastError: String?
     /// Diagnostics shown at the bottom of the Instruments panel
@@ -51,9 +63,12 @@ final class MIDIEngine: ObservableObject {
     // Owned by `queue`
     private var blocks: [Int: AUScheduleMIDIEventBlock] = [:]
     private var virtualEnabled = true
+    private var deviceEndpoints: [MIDIEndpointRef] = []
 
     private var client = MIDIClientRef()
     private var source = MIDIEndpointRef()
+    private var outPort = MIDIPortRef()
+    private let devicesKey = "barlowgen.midi.devices"   // [unique id: on or off], as chosen in the panel
 
     private init() {}
 
@@ -68,9 +83,18 @@ final class MIDIEngine: ObservableObject {
             lastError = "Audio session: \(error.localizedDescription)"
         }
 
-        MIDIClientCreateWithBlock("Barlowgen" as CFString, &client, nil)
+        // The block runs when a MIDI device is connected or removed
+        MIDIClientCreateWithBlock("Barlowgen" as CFString, &client) { [weak self] message in
+            switch message.pointee.messageID {
+            case .msgSetupChanged, .msgObjectAdded, .msgObjectRemoved:
+                DispatchQueue.main.async { self?.refreshDevices() }
+            default: break
+            }
+        }
         // The older packet API is used on purpose: it is simple and still works.
         MIDISourceCreate(client, "Barlowgen" as CFString, &source)
+        MIDIOutputPortCreate(client, "Barlowgen out" as CFString, &outPort)
+        refreshDevices()
 
         refreshInstruments()
         // iOS registers the instruments of other apps a moment after launch, and
@@ -121,6 +145,55 @@ final class MIDIEngine: ObservableObject {
         // gives no later moment that is sure to come
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.saveStates() }
+    }
+
+    // MARK: MIDI devices
+
+    /// Lists the MIDI destinations the system offers now. A device connected by
+    /// cable is on when it is first seen; another app's input is off, because
+    /// such an app usually listens to the virtual output already and would
+    /// play every note twice.
+    func refreshDevices() {
+        let saved = UserDefaults.standard.dictionary(forKey: devicesKey) as? [String: Bool] ?? [:]
+        var found: [Device] = []
+        for i in 0..<MIDIGetNumberOfDestinations() {
+            let endpoint = MIDIGetDestination(i)
+            guard endpoint != 0 else { continue }
+            var offline: Int32 = 0
+            MIDIObjectGetIntegerProperty(endpoint, kMIDIPropertyOffline, &offline)
+            if offline != 0 { continue }
+            var uid: Int32 = 0
+            MIDIObjectGetIntegerProperty(endpoint, kMIDIPropertyUniqueID, &uid)
+            var text: Unmanaged<CFString>?
+            MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &text)
+            let name = (text?.takeRetainedValue() as String?) ?? "MIDI device"
+            var entity = MIDIEntityRef()
+            let hardware = MIDIEndpointGetEntity(endpoint, &entity) == noErr && entity != 0
+            found.append(Device(id: uid, name: name, endpoint: endpoint, hardware: hardware,
+                                enabled: saved[String(uid)] ?? hardware))
+        }
+        found.sort { ($0.hardware ? 0 : 1, $0.name) < ($1.hardware ? 0 : 1, $1.name) }
+        if found.map({ $0.id }) != devices.map({ $0.id }) {
+            note("MIDI devices: " + (found.isEmpty ? "none" : found.map { $0.name + ($0.enabled ? " (on)" : " (off)") }.joined(separator: ", ")))
+        }
+        devices = found
+        let on = found.filter { $0.enabled }.map { $0.endpoint }
+        queue.async { self.deviceEndpoints = on }
+    }
+
+    func setDevice(_ id: Int32, enabled: Bool) {
+        guard let i = devices.firstIndex(where: { $0.id == id }) else { return }
+        devices[i].enabled = enabled
+        var saved = UserDefaults.standard.dictionary(forKey: devicesKey) as? [String: Bool] ?? [:]
+        saved[String(id)] = enabled
+        UserDefaults.standard.set(saved, forKey: devicesKey)
+        let endpoint = devices[i].endpoint
+        let on = devices.filter { $0.enabled }.map { $0.endpoint }
+        queue.async {
+            self.deviceEndpoints = on
+            // Switched off: release whatever still sounds on it (all notes off, every channel)
+            if !enabled { for channel in 0..<16 { self.sendDevice(endpoint, [0xB0 | UInt8(channel), 123, 0]) } }
+        }
     }
 
     // MARK: Remembering the instruments
@@ -284,6 +357,7 @@ final class MIDIEngine: ObservableObject {
 
     private func deliver(_ bytes: [UInt8]) {
         if virtualEnabled { sendVirtual(bytes) }
+        for endpoint in deviceEndpoints { sendDevice(endpoint, bytes) }
 
         let status = bytes[0]
         guard status >= 0x80, status < 0xF0 else { return }
@@ -301,5 +375,12 @@ final class MIDIEngine: ObservableObject {
         let packet = MIDIPacketListInit(&packetList)
         _ = MIDIPacketListAdd(&packetList, MemoryLayout<MIDIPacketList>.size, packet, 0, bytes.count, bytes)
         MIDIReceived(source, &packetList)
+    }
+
+    private func sendDevice(_ endpoint: MIDIEndpointRef, _ bytes: [UInt8]) {
+        var packetList = MIDIPacketList()
+        let packet = MIDIPacketListInit(&packetList)
+        _ = MIDIPacketListAdd(&packetList, MemoryLayout<MIDIPacketList>.size, packet, 0, bytes.count, bytes)
+        MIDISend(outPort, endpoint, &packetList)
     }
 }
