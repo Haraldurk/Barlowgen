@@ -122,6 +122,8 @@ On a touch screen, long-press a slider's name instead of right-clicking. The men
 **MIDI learn:** right-click any slider → MIDI Learn → move a CC on your controller. Mappings are kept between launches.
 **Several metres in turn:** type more than one metre in a stratification field with commas between them, `3 2, 5 2, 3+2+2`, and they play in turn, one cycle each, on the same beat. A **metre** slider then appears under the field: 0 plays them in turn, 1, 2, 3 … stays on one; put an LFO or the step sequencer on it to jump between metres. The `+` beside a row of the pick-list adds that metre to the list.
 
+**Metre glide** (GLOBAL): when a metre changes, the strength of each pulse glides from the old metre to the new over up to one cycle instead of switching at once, after Barlow's metric modulation.
+
 **Additive metres:** write the groups with plus signs, `3+2+2`, for a bar of seven with unequal groups (groups of 2 and 3). The pulses are ranked by Barlow's truncation method; `3 2 2` without plus signs is still 3 × 2 × 2 = 12 pulses.
 
 **Stratification diagram:** under the stratification field of each voice, one bar per pulse shows how strong each pulse is, and the lines below show the grouping (`3 2` = three groups of two, `2 3` = two groups of three). It previews what you type and lights the pulse that is playing. The ▾ button beside the field opens a list of common stratifications, each with its pulse count, a short description and a small diagram; choosing one applies it.

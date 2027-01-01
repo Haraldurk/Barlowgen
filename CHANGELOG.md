@@ -6,6 +6,14 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Metre glide (GLOBAL, `P.metreGlide` 0–1, slider `metreGlide`): when a voice or the percussion
+  changes metre (a list of metres or the metre slider), the strength of each pulse runs from the
+  old metre's to the new one's over the first n = round(glide × pulses) pulses of the new metre,
+  nr = old + (new − old) · t / n (`glideStart(G, from, i, Q)`, `glideNr(G, nr)`, `G.glide` on a
+  voice's state or on `perc`). After Barlow's metric modulation; the pulse speed may change at the
+  switch, which his does not. 0 = switch at once (older presets). Stored in presets and sessions,
+  follows morph, has the slider menu. No glide at the start of play.
+
 - iPad app: **MIDI in from a connected keyboard.** `MIDIEngine` opens an input
   port and listens to every MIDI source with hardware behind it
   (`refreshKeyboards()`, also when one is connected or removed). What is played
