@@ -124,6 +124,8 @@ On a touch screen, long-press a slider's name instead of right-clicking. The men
 
 **Metre glide** (GLOBAL): when a metre changes, the strength of each pulse glides from the old metre to the new over up to one cycle instead of switching at once, after Barlow's metric modulation.
 
+**Cycles per metre:** a slider in GLOBAL, 1–4: how many cycles each metre of a list plays before the next takes over. More cycles let a metre settle, which helps when metre glide is high.
+
 **Coherence with voice 1:** under the diagram of voices 2 to 4 and of the percussion's own metre stands Barlow's *metric coherence* of that metre with voice 1's: a higher number means the two metres stress the same moments more (2×2×2 with itself 0.464, with 2×2×3 0.246).
 
 **Additive metres:** write the groups with plus signs, `3+2+2`, for a bar of seven with unequal groups (groups of 2 and 3). The pulses are ranked by Barlow's truncation method; `3 2 2` without plus signs is still 3 × 2 × 2 = 12 pulses. Brackets choose how the bar is split, Barlow's *fission*: `2+(3+2)` is seven felt as 2 + 5, `3+(2+2)` as 3 + 4, `(2+2)+3` as 4 + 3; such a metre stands alone in its field (no further levels).

@@ -99,8 +99,8 @@ and the native side fires it after that delay.
   the web view is told not to suspend off screen, and the page keeps time
   without its audio clock. Only MIDI goes out then: instruments in other apps
   and AUv3 instruments hosted here keep playing, while the page's built-in
-  sounds stay silent until the app is in front again. An experiment to keep them
-  playing (switch "Keep playing in the background" in the Instruments panel; switching it
+  sounds would stay silent until the app is in front again. To keep them
+  playing, a switch ( "Keep playing in the background" in the Instruments panel; switching it
   reloads the page) sends them through a media element. On a device the element plays on, but
   iOS interrupts the audio context that feeds it; the page asks for it back every second.
   With that the built-in sounds were heard in the background on an iPad. The switch is on by default;
