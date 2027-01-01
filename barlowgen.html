@@ -410,6 +410,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>cycles per metre</span><span id="metreCycles-v">1</span></div>
       <input type="range" id="metreCycles" data-param="metreCycles" min="1" max="4" step="1" value="1" data-tip="How many cycles each metre of a list plays before the next takes over, in every voice and the percussion. 1 = one cycle each, as before. More cycles give a metre time to settle, which helps when metre glide is high. No effect while a metre slider holds one metre.">
     </div>
+    <div class="row">
+      <div class="lbl"><span>&#9860; coherence</span><span id="randCoherence-v">free</span></div>
+      <input type="range" id="randCoherence" data-param="randCoherence" min="-1" max="1" step="0.05" value="0" data-tip="Steers the metres the randomizers give voices 2–4, by Barlow's metric coherence with voice 1's metre. Right = metres that stress the same moments as voice 1 (alike); left = metres that pull against it (apart); middle = free, as before. It acts only when a randomizer picks a metre.">
+    </div>
     <div class="row" style="display:flex;align-items:center;justify-content:space-between">
       <div class="lbl" style="margin:0" data-tip="Locked: all voices use the scale and tonic of voice 1, and changing either in any voice changes it in all. Octave and ambitus stay per voice."><span>same scale and tonic in all voices</span></div>
       <button class="scale-lock-btn" id="scale-lock-master" title="Lock scale and tonic to all voices">🔓</button>
@@ -2966,6 +2970,7 @@ const P = {
   echoLevel: 0.2, echoTime: 0.37, echoFeedback: 0.28,
   stereoWidth: 0,
   metreGlide: 0,
+  randCoherence: 0,   // randomizers: −1 = metres least coherent with voice 1, 0 = free, 1 = most coherent
   metreCycles: 1,   // cycles each metre of a list plays before the next (1–4)
   evolve: 0,
   percLevel: 0, percKit: 'basic', percStrat: [], percSeq: [], percPick: 0, percMetricity: 0.3, percDensity: 1,
@@ -3173,6 +3178,7 @@ function applyState(snap) {
   if (v1.percPick === undefined) P.percPick = 0;
   if (v1.metreGlide === undefined) P.metreGlide = 0;
   if (v1.metreCycles === undefined) P.metreCycles = 1;
+  if (v1.randCoherence === undefined) P.randCoherence = 0;
   if (v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; }   // saved before a voice could take a list of metres
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
   setToneEnv(snap.toneEnv); // presets saved before the envelope was stored leave it as it is
@@ -3284,6 +3290,7 @@ function syncUI() {
     el.value = P[k] ?? def;
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
+  syncRandCoherence();
   { const el = document.getElementById('metreCycles'); if (el) { el.value = metreCycles(); document.getElementById('metreCycles-v').textContent = metreCycles(); } }
   syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
@@ -4927,9 +4934,23 @@ function randomizeDrift() {
 }
 
 // One voice of voiceExts: vi 0 = voice 2
+// A metre for a voice after the first, steered by P.randCoherence: of 12 candidates from make(), ranked
+// by metricCoherence() with voice 1's metre, one is drawn with weight exp(bias · 6 · (place − ½));
+// a pair without a value ranks lowest. Bias 0 = make() once, as before.
+function cohereStrat(make) {
+  const bias = P.randCoherence || 0;
+  if (!bias) return make();
+  const seen = {}, c = [];
+  for (let i = 0; i < 12; i++) { const st = make(), k = stratText(st); if (!seen[k]) { seen[k] = 1; const m = metricCoherence(st, P.strat); c.push({ st, m: m === null ? -1 : m }); } }
+  c.sort((a, b) => a.m - b.m);
+  const w = c.map((_, i) => Math.exp(bias * 6 * ((c.length > 1 ? i / (c.length - 1) : 0.5) - 0.5)));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < c.length; i++) { r -= w[i]; if (r <= 0) return c[i].st; }
+  return c[c.length - 1].st;
+}
 function randomizeVoice(vi) {
   const ve = voiceExts[vi]; if (!ve) return;
-  ve.params.strat = barlowRandomStrat(12, 3); ve.params.stratSeq = [];
+  ve.params.strat = cohereStrat(() => barlowRandomStrat(12, 3)); ve.params.stratSeq = [];
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
   ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
   ve.params.metricity = 0.2 + Math.random() * 0.7;
@@ -4943,7 +4964,7 @@ function randomizeVoices() {
   const STRATS = [[2,2],[3,2],[2,3],[2,2,2],[3,3],[5,2],[7]];
   const SCALES = Object.keys(window.SCALES || {}).filter(k => !k.includes('custom'));
   voiceExts.forEach((ve) => {
-    ve.params.strat = STRATS[Math.floor(Math.random() * STRATS.length)]; ve.params.stratSeq = [];
+    ve.params.strat = cohereStrat(() => STRATS[Math.floor(Math.random() * STRATS.length)]); ve.params.stratSeq = [];
     ve.params.scale = SCALES[Math.floor(Math.random() * SCALES.length)];
     ve.params.metricity = 0.2 + Math.random() * 0.7;
     ve.params.tonality = 0.2 + Math.random() * 0.75;
@@ -5242,6 +5263,13 @@ document.getElementById('evolve').addEventListener('input', e => {
   document.getElementById('evolve-v').textContent = P.evolve.toFixed(2);
   if (P.evolve <= 0) evoHome = null;
 });
+function syncRandCoherence() {
+  const el = document.getElementById('randCoherence'); if (!el) return;
+  const v = P.randCoherence || 0;
+  el.value = v;
+  document.getElementById('randCoherence-v').textContent = Math.abs(v) < 0.025 ? 'free' : (v > 0 ? 'alike ' : 'apart ') + Math.abs(v).toFixed(2);
+}
+document.getElementById('randCoherence').addEventListener('input', e => { P.randCoherence = +e.target.value; syncRandCoherence(); });
 document.getElementById('metreCycles').addEventListener('input', e => {
   P.metreCycles = Math.round(+e.target.value);
   document.getElementById('metreCycles-v').textContent = P.metreCycles;
@@ -6136,7 +6164,7 @@ function loadSession(file) {
       if (st) st.textContent = 'Error: not a Barlowgen session';
       return;
     }
-    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.metreCycles === undefined) P.metreCycles = 1; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
+    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.metreCycles === undefined) P.metreCycles = 1; if (data.v1.randCoherence === undefined) P.randCoherence = 0; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
     voiceExts.forEach((ve, i) => {
       const dv = data[voiceKey(i)];
       if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }

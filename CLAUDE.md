@@ -16,6 +16,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   percussion. At a change of metre glideStart(G, oldIndis, oldIdx, Q) sets G.glide = { from, i, n, t }
   (G = a voice's state or perc, n = round(glide · Q)); glideNr(G, nr) in firePulse() and the
   percussion clock returns old + (new − old) · t / n for the first n pulses
+- ⚄ coherence: P.randCoherence −1…1 (slider `randCoherence`, GLOBAL); cohereStrat(make) in randomizeVoice()
+  and randomizeVoices() draws a voice's metre by metricCoherence() with P.strat; 0 = make() once
 - Cycles per metre: P.metreCycles 1–4 (slider `metreCycles`, GLOBAL), read through metreCycles(); a list
   moves on after that many cycles (S.turns in metreTick(), perc.turns in the percussion clock)
 - A list of metres per voice: o.strat = the first metre, o.stratSeq = further ones, o.stratPick
