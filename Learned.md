@@ -383,3 +383,9 @@ every harmonicity would have been wrong, with no error and a passing smoke test.
 **Rule:** before adding a top-level function, `grep -n "function name"`. Use what is
 there. After a change to the mathematics, compare numbers, not only errors (the
 smoke test checks a few of Barlow's printed values).
+
+### A level of a stratification is not always a number
+Since additive metres, a level can be a list ([3, 2, 2] for "3+2+2"). Code that multiplies
+the levels (`strat.reduce((a, b) => a * b, 1)`) or joins them (`strat.join(' ')`) gives NaN
+or "3,2,2" for such a metre. Rule: use `stratQ(strat)`, `stratSize(level)` and
+`stratText(strat)`; only the ranking code in `barlowSorted()` reads the levels itself.

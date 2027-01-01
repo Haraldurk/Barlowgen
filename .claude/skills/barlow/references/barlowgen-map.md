@@ -15,12 +15,19 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Inter-temporal coordination, c' = c · (n − r)/(n − 1) | `P.coord` in `firePulse`: ton · (1 − coord·(1 − nr)) | at coord 1 his example (c = 0.4 in 6/8) comes out as printed: 0.40 0.00 0.16 0.32 0.08 0.24. The strength it scales feeds Barlowgen's own pitch curve (see Pitch probability), and coord between 0 and 1 is an adaptation. Above 1 (up to 2) the slider exaggerates the contrast, ton · (1+4x) · nr^(1+2x): Barlowgen's, not his |
 | Scale, strat, tonic and timing per voice | `voiceExts` | he has 3 streams, Barlowgen 4 voices |
 
+## Additive metres (built)
+`parseStrat` reads "3+2+2" as one additive level, stored as the list [3, 2, 2] inside the stratification;
+`sortedAdditive()` ranks it by Barlow's truncation [BJ 47]: the pulses of groups × 3, with the added third strokes
+dropped. The five printed orders come out (2+3, 3+2, 2+2+3, 2+3+2, 3+2+2) and are in the smoke test.
+Barlowgen's own, not in his text: groups other than 2 and 3 are refused; four or more groups are split by their prime
+factors (4 groups rank as 2 × 2); the additive level may have levels above and below it ("3+2+2 2"); each stroke
+lasts one beat of the tempo, as a pulse of "7" does.
+
 ## Different
 
 | Method | Barlow | Barlowgen |
 |---|---|---|
 | Factors 4, 6, 8… | only primes: write 2×2 | `parseStrat` takes any whole number from 2; "4" gives 3 0 1 2, "2x2" gives 3 0 2 1 |
-| Additive metres | 3+2+2 is a bar of 7 | `parseStrat` ignores the plus signs: "3+2+2" becomes 3×2×2, 12 pulses |
 | Sign of harmonicity | minus = upper note is the root; ranks the fourth below weaker positive intervals | unsigned, so the fourth ranks high |
 | Rationalising cents | all degrees together, highest harmonicity among **all** intervals | `gaussBellRationalize`: each degree alone, from a fixed list (`ODD_LIMIT_15`) |
 | Pitch probability | straight line over priority **rank**; weak pitches reach 0 | `weightedPick`: power curve over harmonicity, nh^(3·tonality) + 0.05; never 0 |
@@ -37,9 +44,9 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
-- Additive metres (3+3+2), by truncation or fission: `metre.md` 3. The percussion's list "3, 2, 2" plays groups of
-  3, 2 and 2 pulses, but every group head gets the top rank (2 0 1, 1 0, 1 0); in his 3+2+2 the heads differ
-  (6 0 3 4 1 5 2). A look-alike, not his additive metre.
+- Additive metres by **fission** (choosing the first split, 2+5 or 3+4): `metre.md` 3. Truncation is built, see below.
+  The percussion's list "3, 2, 2" (commas) is still a look-alike: it plays three short metres in turn and every
+  group head gets the top rank; "3+2+2" is his additive metre.
 - Metric coherence between voices: `metre.md` 8.
 - Metric and harmonic modulation by crossfading probabilities: `metre.md` 7, `harmony.md` 7. The percussion's change
   of metre is a cut on the beat (see Different). His crossing over by insertion can be imitated by hand with the step

@@ -10,6 +10,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
 - Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
   (`singleOrder()`), 4, 6, 8 … as one number have none
+- Additive metres: a level of a stratification is a number or, for "3+2+2", the list [3, 2, 2]
+  (`parseStrat`; groups of 2 and 3 only). `sortedAdditive()` ranks by Barlow's truncation (groups × 3,
+  added strokes dropped). Never multiply a strat's levels by hand: `stratQ(strat)` = pulses,
+  `stratSize(level)`, `stratText(strat, sep)` = the text form
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)
 - Duration: pulseDur * gate * (1.4 + 1.2 * nr); gate 0.05–3 (randomizers and evolve stay at 1 or below)

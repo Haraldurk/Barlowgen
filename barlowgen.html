@@ -1282,8 +1282,41 @@ function singleOrder(q) {
 function revOrder(q) {
   return singleOrder(q).map(i => (i + q - 1) % q);
 }
+// A level of a stratification is a number (equal groups) or, for an additive metre such as
+// 3+2+2, the list of its unequal groups [3, 2, 2]. stratQ = pulses in the cycle
+function stratSize(x) { return Array.isArray(x) ? x.reduce((a, b) => a + b, 0) : x; }
+function stratQ(strat) { return strat.reduce((a, x) => a * stratSize(x), 1); }
+function stratText(strat, sep) { return strat.map(x => Array.isArray(x) ? x.join('+') : x).join(sep === undefined ? ' ' : sep); }
+// Additive metres by Barlow's truncation (Bus Journey to Parametron): every group gets a third
+// stroke, the pulses are ranked as in that multiplicative metre (groups × 3), and the added
+// strokes, the last of each group of two, are dropped. 3+2+2 from 3×3: 8 0 3 6 1 (4) 7 2 (5).
+// Barlowgen's own: four or more groups are split by their prime factors (4 groups = 2 × 2),
+// and the additive level may have levels above and below it
+function sortedAdditive(strat) {
+  const full = [], add = [];
+  strat.forEach(x => {
+    if (!Array.isArray(x)) { full.push(x); return; }
+    const f = Object.entries(primeFactors(x.length)).flatMap(([q, n]) => Array(n).fill(+q));
+    add.push({ at: full.length, nf: f.length, g: x });
+    full.push(...f, 3);
+  });
+  const Qf = full.reduce((a, b) => a * b, 1);
+  const w = full.map((_, i) => full.slice(i + 1).reduce((a, b) => a * b, 1));   // pulses in one step of level i
+  const digit = (p, i) => Math.floor(p / w[i]) % full[i];
+  const map = new Array(Qf); let n = 0;
+  for (let p = 0; p < Qf; p++) {
+    const keep = add.every(a => {
+      let gi = 0;
+      for (let j = 0; j < a.nf; j++) gi = gi * full[a.at + j] + digit(p, a.at + j);
+      return digit(p, a.at + a.nf) < a.g[gi];
+    });
+    map[p] = keep ? n++ : -1;
+  }
+  return barlowSorted(full).filter(p => map[p] >= 0).map(p => map[p]);
+}
 function barlowSorted(strat) {
   if (!strat.length) return [0];
+  if (strat.some(Array.isArray)) return sortedAdditive(strat);
   if (strat.length === 1) return singleOrder(strat[0]);
   const q1 = strat[0], rest = strat.slice(1);
   const Qr = rest.reduce((a, b) => a * b, 1);
@@ -1297,7 +1330,7 @@ function barlowSorted(strat) {
   return result;
 }
 function barlowIndis(strat) {
-  const Q = strat.reduce((a, b) => a * b, 1);
+  const Q = stratQ(strat);
   const sorted = barlowSorted(strat);
   const arr = new Array(Q);
   sorted.forEach((pos, i) => { arr[pos] = Q - 1 - i; });
@@ -1895,7 +1928,7 @@ function percOwn() { return Array.isArray(P.percStrat) && P.percStrat.length > 0
 // The percussion's metres: P.percStrat is the first, P.percSeq the further ones (a list typed
 // as "5 2, 3 2, 7" plays one cycle of each in turn). Older presets have no percSeq.
 function percMetres() { return percOwn() ? [P.percStrat].concat(Array.isArray(P.percSeq) ? P.percSeq : []) : []; }
-function percText() { return percMetres().map(st => st.join(' ')).join(', '); }
+function percText() { return percMetres().map(st => stratText(st)).join(', '); }
 function percParse(txt) { return String(txt).split(/[,;|\/]+/).map(parseStrat).filter(st => st.length); }
 // The metre slider: as long as the list (at least 1), label = "in turn" or the metre it holds
 function syncPercPick() {
@@ -1905,7 +1938,7 @@ function syncPercPick() {
   const v = Math.round(P.percPick || 0);
   if (+el.value !== Math.min(v, max)) el.value = v;
   const n = Math.min(v, list.length);
-  document.getElementById('percPick-v').textContent = n > 0 ? n + ' \u00b7 ' + list[n - 1].join(' ') : 'in turn';
+  document.getElementById('percPick-v').textContent = n > 0 ? n + ' \u00b7 ' + stratText(list[n - 1]) : 'in turn';
 }
 function percSet(i) {   // make metre i of the list the one in play, from its first pulse
   const m = perc.list[i]; if (!m) return;
@@ -1917,7 +1950,7 @@ function rebuildPerc() {
   const key = percText();
   if (perc.key !== key) {
     // same convention as the voices: bpm is the beat, inner factors subdivide it
-    const nx = percMetres().map(st => ({ strat: st, indis: barlowIndis(st), inner: st.slice(1).reduce((a, b) => a * b, 1) || 1 }));
+    const nx = percMetres().map(st => ({ strat: st, indis: barlowIndis(st), inner: stratQ(st.slice(1)) || 1 }));
     // While it plays, the old metre finishes its beat and the new list starts on the next
     // (scheduler()), so a change of metre leaves no gap. Otherwise it takes over at once.
     if (perc.pTime !== null && perc.indis.length) perc.pend = nx;
@@ -2559,7 +2592,7 @@ function scheduler() {
     // (Re)join on voice 1's next beat, so both metres share the beat (at the start of play
     // that is the downbeat). Until then voice 1 goes on striking the percussion (firePulse)
     if (perc.pTime === null || perc.pTime < now - 0.2) {
-      const in1 = P.strat.slice(1).reduce((a, b) => a * b, 1) || 1;
+      const in1 = stratQ(P.strat.slice(1)) || 1;
       // The beat voice 1 has just scheduled counts too, unless voice 1 struck the percussion on
       // it: at the start of play that is the downbeat, which the percussion must not miss
       const back = pTime - ((pIdx % in1) || in1) * state.pulseDur;
@@ -2795,7 +2828,7 @@ function rebuildVoiceState(ve) {
   vs.indis = off ? [...raw.slice(off), ...raw.slice(0, off)] : raw;
   vs.notes = buildNotes(vp.scale, vp.tonic, vp.octave, vp.ambitus, vp.tonicShift || 0);
   vs.echoProbability = vp.echoProbability || 0;
-  const iQ = vp.strat.slice(1).reduce((a,b) => a*b, 1) || 1;
+  const iQ = stratQ(vp.strat.slice(1)) || 1;
   vs.pulseDur = 60 / (P.bpm * iQ);
   vs.metricity = vp.metricity;
   vs.tonality = vp.tonality;
@@ -3792,7 +3825,7 @@ function tickScore() {
   ap('density',   v => { P.density   = v; state.density   = v; });
   ap('bpm', v => {
     P.bpm = v;
-    const iQ = P.strat.slice(1).reduce((a,b)=>a*b,1)||1;
+    const iQ = stratQ(P.strat.slice(1)) || 1;
     state.pulseDur = 60 / (v * iQ);
     for (const ve of voiceExts) if (ve.params.enabled) rebuildVoiceState(ve);
   });
@@ -3816,7 +3849,7 @@ function rebuildState() {
 
   state.notes = buildNotes(P.scale, P.tonic, P.octave, P.ambitus, P.tonicShift || 0);
   // pulseDur: bpm controls top-level beat; inner factors set subdivision
-  const innerQ = s.slice(1).reduce((a, b) => a * b, 1) || 1;
+  const innerQ = stratQ(s.slice(1)) || 1;
   state.pulseDur = 60 / (P.bpm * innerQ);
   rebuildPerc();
   state.metricity = P.metricity;
@@ -4168,7 +4201,9 @@ function lfoMark(pName, on) {
 // Sets the canvas height to fit. head = index of a lit pulse, or -1.
 function stratDraw(cv, strat, w, barsH, head) {
   const raw = barlowIndis(strat), Q = raw.length;
-  const tiers = strat.length - 1, h = barsH + 4 + tiers * 5;
+  // an additive level shows as two lines: its unequal groups, then their strokes
+  const levels = strat.flatMap(x => Array.isArray(x) ? [{ g: x }, { strokes: true }] : [{ n: x }]);
+  const tiers = levels.length - 1, h = barsH + 4 + tiers * 5;
   const dpr = window.devicePixelRatio || 1;
   cv.style.height = h + 'px';
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -4182,18 +4217,27 @@ function stratDraw(cv, strat, w, barsH, head) {
     g.fillRect(i * bw + gap, barsH - bh, Math.max(1, bw - 2 * gap), bh);
   }
   // Grouping: the first number's groups on the top line, each further number splits them
-  let groups = 1;
+  let segs = [[0, w, 0]];   // [left, width, strokes in it (after an additive level)]
   for (let k = 0; k < tiers; k++) {
-    groups *= strat[k];
-    const gw = w / groups;
-    g.fillStyle = 'rgba(120,150,230,' + (0.8 - k * 0.15).toFixed(2) + ')';
-    for (let n = 0; n < groups; n++) g.fillRect(n * gw + 1, barsH + 4 + k * 5, gw - 2, 2);
+    const L = levels[k], next = [];
+    segs.forEach(([x, sw, strokes]) => {
+      const parts = L.g ? L.g : Array(L.strokes ? strokes : L.n).fill(1);
+      const total = parts.reduce((a, b) => a + b, 0);
+      let at = x;
+      parts.forEach(pt => { const pw = sw * pt / total; next.push([at, pw, L.g ? pt : 0]); at += pw; });
+    });
+    segs = next;
+    g.fillStyle = 'rgba(120,150,230,' + Math.max(0.2, 0.8 - k * 0.15).toFixed(2) + ')';
+    segs.forEach(([x, sw]) => g.fillRect(x + 1, barsH + 4 + k * 5, Math.max(1, sw - 2), 2));
   }
 }
 // Common stratifications for the pick-list under the field: numbers and a plain description.
 const STRAT_LIST = [
   ['2 2', 'plain duple'], ['3 2', 'three beats, each in two (like 3/4)'], ['2 3', 'two beats, each in three (like 6/8)'],
   ['5', 'five equal pulses, one strong'], ['7', 'seven equal pulses, one strong'],
+  ['2+3', 'additive five: a short and a long group'], ['3+2', 'additive five: long, then short'],
+  ['3+2+2', 'additive seven: long, short, short'], ['2+2+3', 'additive seven: short, short, long'],
+  ['3+3+2', 'additive eight: long, long, short'], ['2+2+2+3', 'additive nine: three short, one long'],
   ['2 2 2', 'duple all the way (like 4/4 in eighths)'], ['3 3', 'three beats, each in three (like 9/8)'],
   ['5 2', 'five beats, each in two'], ['2 5', 'two beats, each in five'],
   ['2 2 3', 'four beats in three (like 12/8)'], ['3 2 2', 'three beats in four (3/4 in sixteenths)'], ['2 3 2', 'two groups of three, split in two'],
@@ -4216,7 +4260,7 @@ function stratListToggle(v) {
   list.forEach(([nums, desc]) => {   // built on first opening: the canvases need the box's width
     const strat = parseStrat(nums), row = document.createElement('div');
     row.className = 'strat-row';
-    row.innerHTML = '<div class="strat-row-txt"><b>' + (nums || '\u2014') + '</b><span>' + (nums ? strat.reduce((a, b) => a * b, 1) + ' pulses \u00b7 ' : '') + desc + '</span></div>' +
+    row.innerHTML = '<div class="strat-row-txt"><b>' + (nums || '\u2014') + '</b><span>' + (nums ? stratQ(strat) + ' pulses \u00b7 ' : '') + desc + '</span></div>' +
                     '<canvas style="position:static;display:block;width:84px;flex-shrink:0"></canvas>' +
                     (v === 'perc' && nums ? '<button class="strat-pick strat-add" title="Add to the list of metres">+</button>' : '');
     const add = row.querySelector('.strat-add');
@@ -4273,17 +4317,20 @@ function stratVizTick() {
     let strat = view.strat(), preview = false;
     if (field.dataset.editing) {
       const t = (view.parse || parseStrat)(field.value);
-      if (t.length && t.reduce((a, b) => a * b, 1) <= 64) { strat = t; preview = true; }
+      if (t.length && stratQ(t) <= 64) { strat = t; preview = true; }
     }
-    const Q = strat.reduce((a, b) => a * b, 1);
+    const Q = stratQ(strat);
     const head = (playing && !preview) ? view.head(Q) : -1;
     const pre = preview ? 'preview: ' : (view.pre ? view.pre() : '');
-    const key = strat.join(' ') + '|' + head + '|' + w + '|' + pre;
+    const key = stratText(strat) + '|' + head + '|' + w + '|' + pre;
     if (key === view.key) return;
     view.key = key;
     const tiers = strat.length - 1;
     stratDraw(cv, strat, w, 44, head);
-    const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
+    const addLevel = strat.find(Array.isArray);
+    const txt = addLevel
+      ? stratText(strat, ' \u00d7 ') + ' = ' + Q + ' pulses \u2014 additive: unequal groups of ' + addLevel.join(', ') + '. Tall bar = strong pulse.'
+      : (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
       (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
       '. Tall bar = strong pulse.';
     document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = pre + txt;
@@ -4585,7 +4632,7 @@ function randomizeRhythm() {
   P.metricity = 0.15 + Math.random() * 0.75;
   P.density = 0.35 + Math.random() * 0.65;
   P.rotation = Math.random() < 0.3 ? Math.random() : 0;
-  document.getElementById('strat').value = P.strat.join(' ');
+  document.getElementById('strat').value = stratText(P.strat);
   syncUI(); rebuildState(); randomBurst = 1;
 }
 
@@ -4738,15 +4785,24 @@ document.querySelectorAll('.sb-mute-dot').forEach(dot => {
 });
 
 // Accepts "3 2 2", "3x2x2", "3×2×2" or "3,2,2": anything that is not a digit separates
+// "3 2" = levels 3 and 2; "3+2+2" = one additive level, the groups [3, 2, 2] (groups of 2 and 3
+// only, as in Barlow's method; anything else makes the entry invalid = [])
 function parseStrat(s) {
-  return s.split(/[^0-9]+/).filter(Boolean).map(Number)
-    .filter(n => Number.isFinite(n) && n >= 2 && Number.isInteger(n));
+  const out = [];
+  for (const tok of String(s).match(/\d+(?:\s*\+\s*\d+)*/g) || []) {
+    if (tok.includes('+')) {
+      const g = tok.split('+').map(Number);
+      if (!g.every(n => n === 2 || n === 3)) return [];
+      out.push(g);
+    } else if (+tok >= 2) out.push(+tok);
+  }
+  return out;
 }
 // Write a stratification into its text field, unless the user is typing in it:
 // syncUI() runs from evolve, morph, score and MIDI and would wipe the half-typed entry.
 function setStratField(id, strat) {
   const el = document.getElementById(id);
-  if (el && !el.dataset.editing) el.value = strat.join(' ');
+  if (el && !el.dataset.editing) el.value = stratText(strat);
 }
 // Shared by the three stratification fields. get() returns the current strat,
 // apply(s) takes a valid new one. An entry that cannot be used is put back and
@@ -4760,13 +4816,13 @@ function wireStratField(id, get, apply, emptyOk) {
     const s = parseStrat(el.value);
     if (emptyOk && !el.value.trim()) {
       apply([]);
-    } else if (s.length && s.reduce((a, b) => a * b, 1) <= 64) {
+    } else if (s.length && stratQ(s) <= 64) {
       apply(s);
     } else {
       el.style.borderColor = 'rgba(220,70,70,0.9)';
       setTimeout(() => { el.style.borderColor = ''; }, 900);
     }
-    el.value = get().join(' ');
+    el.value = stratText(get());
   };
   el.addEventListener('change', commit);
   el.addEventListener('blur', commit);
@@ -4775,12 +4831,12 @@ function wireStratField(id, get, apply, emptyOk) {
 
 function updateStatus() {
   const s = P.strat;
-  const Q = s.reduce((a, b) => a * b, 1);
+  const Q = stratQ(s);
   const sbp = document.getElementById('sb-pulses');
   const sbs = document.getElementById('sb-strat');
   const sbb = document.getElementById('sb-bpm');
   if (sbp) sbp.textContent = Q + ' pulses';
-  if (sbs) sbs.textContent = '[' + s.join('×') + ']';
+  if (sbs) sbs.textContent = '[' + stratText(s, '×') + ']';
   if (sbb) sbb.textContent = Math.round(P.bpm) + ' bpm';
 }
 
@@ -4901,7 +4957,7 @@ document.getElementById('percPick').addEventListener('input', e => { P.percPick 
     delete el.dataset.editing;
     const list = percParse(el.value);
     if (!el.value.trim()) { P.percStrat = []; P.percSeq = []; rebuildPerc(); }
-    else if (list.length && list.length <= 8 && list.every(st => st.reduce((a, b) => a * b, 1) <= 64)) {
+    else if (list.length && list.length <= 8 && list.every(st => stratQ(st) <= 64)) {
       P.percStrat = list[0]; P.percSeq = list.slice(1); rebuildPerc();
     } else {
       el.style.borderColor = 'rgba(220,70,70,0.9)';
@@ -5709,7 +5765,7 @@ const stratRandBtn = document.getElementById('strat-rand');
 if (stratRandBtn) {
   stratRandBtn.addEventListener('click', () => {
     P.strat = barlowRandomStrat(12, 3);
-    document.getElementById('strat').value = P.strat.join(' ');
+    document.getElementById('strat').value = stratText(P.strat);
     rebuildState();
     randomBurst = 1;
   });

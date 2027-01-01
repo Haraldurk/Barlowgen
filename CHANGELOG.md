@@ -6,6 +6,19 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Additive metres.** "3+2+2" in a stratification field is now a bar of seven
+  with unequal groups (it used to be read as 3 × 2 × 2). `parseStrat` stores
+  the level as the list [3, 2, 2]; `sortedAdditive()` ranks the pulses by
+  Barlow's truncation (*Bus Journey to Parametron*): the metre groups × 3 with
+  the added third strokes dropped, so 3+2+2 = 6 0 3 4 1 5 2 and 2+3 = 4 0 3 1 2,
+  as printed. Works in every voice and in the percussion (also in its list).
+  Groups of 2 and 3 only; anything else is refused. Barlowgen's own: four or
+  more groups rank by their prime factors, and the level may have others above
+  and below ("3+2+2 2"). The diagram draws the unequal groups, the pick-list
+  has six additive rows, and the smoke test checks three printed orders.
+  `stratQ()`, `stratSize()`, `stratText()` replace the hand-written products
+  and joins.
+
 - Randomizers set **coordination**: `randomCoord()` gives 0 half the time, else
   0.3–1.2, from `randomizeHarmony()` (voice 1) and `randomMelodyOf()` (every
   voice). Evolve still leaves it alone.
