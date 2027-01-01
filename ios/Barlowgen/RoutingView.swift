@@ -158,11 +158,12 @@ struct AudioUnitScreen: UIViewControllerRepresentable {
 }
 
 /// A strip of keys under the plugin's screen, to hear a sound before choosing
-/// it. Plays the slot's MIDI channel; slide across the keys to play a run.
+/// it. Plays the slot's MIDI channel; slide across the keys to play a run,
+/// or hold several keys for a chord.
 struct AuditionKeyboard: View {
     let channel: Int
     @State private var octave = 4          // octave of the lowest key (C4 = MIDI 60)
-    @State private var sounding: Int?
+    @State private var sounding = Set<Int>()
 
     private let whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
     private let blackAfter: [Int: Int] = [0: 1, 1: 3, 3: 6, 4: 8, 5: 10, 7: 13, 8: 15, 10: 18, 11: 20, 12: 22]
@@ -183,27 +184,26 @@ struct AuditionKeyboard: View {
                     HStack(spacing: 0) {
                         ForEach(whites.indices, id: \.self) { i in
                             Rectangle()
-                                .fill(sounding == note(whites[i]) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.white)
+                                .fill(sounding.contains(note(whites[i])) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.white)
                                 .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
                         }
                     }
                     ForEach(Array(blackAfter.keys), id: \.self) { i in
                         Rectangle()
-                            .fill(sounding == note(blackAfter[i]!) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.black)
+                            .fill(sounding.contains(note(blackAfter[i]!)) ? Color(red: 0.91, green: 0.78, blue: 0.25) : Color.black)
                             .frame(width: w * 0.6, height: geo.size.height * 0.6)
                             .offset(x: w * CGFloat(i + 1) - w * 0.3)
                     }
                 }
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { g in play(key(at: g.location, width: w, height: geo.size.height)) }
-                    .onEnded { _ in play(nil) })
+                .overlay(MultiTouchPad { points in
+                    play(Set(points.compactMap { key(at: $0, width: w, height: geo.size.height) }))
+                })
             }
         }
         .padding(8)
         .frame(height: 110)
         .background(Color(white: 0.1))
-        .onDisappear { play(nil) }
+        .onDisappear { play([]) }
     }
 
     private func note(_ offset: Int) -> Int { 12 * (octave + 1) + offset }
@@ -219,20 +219,55 @@ struct AuditionKeyboard: View {
         return whites.indices.contains(i) ? note(whites[i]) : nil
     }
 
-    private func play(_ next: Int?) {
+    /// The keys under the fingers now: stops those released, starts those new.
+    private func play(_ next: Set<Int>) {
         guard next != sounding else { return }
         let status = UInt8(channel - 1) & 0x0F
-        if let old = sounding, (0...127).contains(old) {
+        for old in sounding.subtracting(next) where (0...127).contains(old) {
             MIDIEngine.shared.send([0x80 | status, UInt8(old), 0], afterMs: 0)
         }
-        if let new = next, (0...127).contains(new) {
+        for new in next.subtracting(sounding) where (0...127).contains(new) {
             MIDIEngine.shared.send([0x90 | status, UInt8(new), 100], afterMs: 0)
         }
         sounding = next
     }
 
     private func shift(_ by: Int) {
-        play(nil)
+        play([])
         octave = min(7, max(0, octave + by))
+    }
+}
+
+/// Reports where every finger on it is. SwiftUI's DragGesture follows one
+/// finger only, which is why the keys could not play a chord.
+struct MultiTouchPad: UIViewRepresentable {
+    var onChange: ([CGPoint]) -> Void
+
+    func makeUIView(context: Context) -> TouchView {
+        let view = TouchView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ view: TouchView, context: Context) { view.onChange = onChange }
+
+    final class TouchView: UIView {
+        var onChange: (([CGPoint]) -> Void)?
+        private var fingers = Set<UITouch>()
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isMultipleTouchEnabled = true
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) { fatalError("not used") }
+
+        private func report() { onChange?(fingers.map { $0.location(in: self) }) }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { fingers.formUnion(touches); report() }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { report() }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { fingers.subtract(touches); report() }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { fingers.subtract(touches); report() }
     }
 }

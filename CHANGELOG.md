@@ -8,6 +8,10 @@ are kept on purpose — they are the quickest way back into the code.
 
 - Fix: synnefism was ignored in voice 1 while its phrase loop was on (the loop's picks read
   `state.synnefism`, which voice 1 does not have; they now fall back to `P.synnefism`).
+- iPad app: the audition keys under a plugin's screen follow every finger, so several keys
+  held together play a chord (`MultiTouchPad`, a UIView with multiple touch, in
+  `RoutingView.swift`; `AuditionKeyboard.sounding` is now a set). Builds and runs in the
+  simulator; chords not yet tried on a device.
 
 - Evolve walks every playing voice, not only voice 1: in `evolveTick()` the parameters of
   `EVO_WALK` that a voice has (all but droneLevel) wander around that voice's own settings;
