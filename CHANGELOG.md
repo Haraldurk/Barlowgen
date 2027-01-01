@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Barlow skill** (documentation only, the instrument is unchanged):
+  `.claude/skills/barlow/` collects Clarence Barlow's methods from 16 of his
+  texts on clarlow.org, with page references: harmony, metre, Autobusk, other
+  techniques, works and sources. `references/barlowgen-map.md` lists what
+  Barlowgen does the same way, differently or not at all. One finding there:
+  `singleOrder()` ranks the pulses of 5, 7 and 11 otherwise than Barlow does.
+
 - **Percussion stratification** (Master tab) gets the diagram and the pick-list
   the voices have: `perc-strat-viz`, `perc-strat-viz-txt`, `perc-strat-pick`,
   `perc-strat-list`; `stratId('perc', 'strat')` = the existing `percStrat` field.
