@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app: the switch "Keep playing in the background" takes effect at once. It reloads the
+  page with the setting (`WebView.reloadWithSettings()`, scripts rebuilt by `WebView.addScripts`)
+  where it used to wait for the next start of the app; a try on the iPad had run with it off
+  (`bg=off` in the diagnostics).
+
 - Metric coherence: the line "Coherence with voice 1" is always there under the diagrams of
   voices 2–4 and the percussion's own metre; where it cannot be computed it says so with a dash
   (it used to vanish, which happened whenever voice 1 played a fission metre). Against a fission
