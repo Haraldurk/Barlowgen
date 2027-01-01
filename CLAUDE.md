@@ -21,9 +21,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   alike); chord notes get level 0.55 / √n
 - Hold (not Barlow's): P.hold / params.hold 0–1 = chance a note lasts 1–4 more pulses;
   S.holdLeft counts the covered pulses down in firePulse() (no new note, not a rest)
-- Coordination (Barlow's inter-temporal coordination): P.coord / params.coord 0–1; in
+- Coordination (Barlow's inter-temporal coordination): P.coord / params.coord 0–2; in
   firePulse() ton *= 1 − coord · (1 − nr), so strong pulses keep the tonality and weak
-  ones lose it (1 = his c' = c · nr)
+  ones lose it (1 = his c' = c · nr); above 1, not Barlow's: ton *= (1+4x) · nr^(1+2x),
+  x = coord − 1
 - Stepwise (not Barlow's): P.stepwise / params.stepwise 0–1; weightedPick(…, last, step)
   scales each note's weight by exp(−d · step · 0.8), d = semitones from S.lastNote
 - barlowRandomStrat(): prime-weighted strat generator, P(p) ∝ 1/ξ(p)

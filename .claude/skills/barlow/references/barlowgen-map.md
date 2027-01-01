@@ -12,7 +12,7 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Two fields of variable strength, 0 = all equal | `P.metricity`, `P.tonality` | see curves below |
 | Density apart from metric strength | `P.density` | see curves below |
 | Loudness follows indispensability | velocity in `firePulse` | his *attenuation* |
-| Inter-temporal coordination, c' = c · (n − r)/(n − 1) | `P.coord` in `firePulse`: ton · (1 − coord·(1 − nr)) | at coord 1 his example (c = 0.4 in 6/8) comes out as printed: 0.40 0.00 0.16 0.32 0.08 0.24. The strength it scales feeds Barlowgen's own pitch curve (see Pitch probability), and coord between 0 and 1 is an adaptation |
+| Inter-temporal coordination, c' = c · (n − r)/(n − 1) | `P.coord` in `firePulse`: ton · (1 − coord·(1 − nr)) | at coord 1 his example (c = 0.4 in 6/8) comes out as printed: 0.40 0.00 0.16 0.32 0.08 0.24. The strength it scales feeds Barlowgen's own pitch curve (see Pitch probability), and coord between 0 and 1 is an adaptation. Above 1 (up to 2) the slider exaggerates the contrast, ton · (1+4x) · nr^(1+2x): Barlowgen's, not his |
 | Scale, strat, tonic and timing per voice | `voiceExts` | he has 3 streams, Barlowgen 4 voices |
 
 ## Different
