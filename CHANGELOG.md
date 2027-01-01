@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- New slider **⚄ coherence** (GLOBAL, `P.randCoherence` −1…1, default 0 = free): the randomizers
+  of voices 2–4 pick a metre by its metric coherence with voice 1's (`cohereStrat(make)`: 12
+  candidates ranked by `metricCoherence()`, drawn with weight exp(bias · 6 · (place − ½))).
+  Right = alike, left = apart. Barlowgen's own use of Barlow's measure. Saved in presets and
+  sessions; older ones load 0. Not in the morph.
+
 - New slider **cycles per metre** (GLOBAL, `P.metreCycles` 1–4, default 1): each metre of a list
   plays that many cycles before the next takes over, in every voice and the percussion
   (`S.turns` in `metreTick()`, `perc.turns` in the percussion clock, `metreCycles()` rounds the
