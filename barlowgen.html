@@ -81,6 +81,9 @@ canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
 #sc-lanes canvas.active { touch-action: none; cursor: crosshair; background: rgba(255,255,255,0.05); }
 #sc-text-toggle { padding: 3px 8px; background: none; border: 0.5px solid rgba(160,165,190,0.3); border-radius: 3px; color: rgba(160,165,190,0.7); font-family: var(--mono); font-size: 10px; cursor: pointer; }
 #body-score.sc-text #sc-text-toggle { color: #e8c840; border-color: rgba(232,200,64,0.5); }
+#sc-voices { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 10px; color: rgba(160,165,190,0.6); }
+.sc-vbtn { min-width: 24px; padding: 3px 6px; background: none; border: 0.5px solid rgba(160,165,190,0.3); border-radius: 3px; color: rgba(160,165,190,0.7); font-family: var(--mono); font-size: 10px; cursor: pointer; }
+.sc-vbtn.on { color: #e8c840; border-color: rgba(232,200,64,0.5); }
 .strat-pick { flex-shrink: 0; padding: 2px 7px; background: rgba(120,150,230,0.08); border: 1px solid rgba(120,150,230,0.3); color: rgba(150,175,240,0.8); font-family: var(--mono); font-size: 12px; border-radius: 3px; cursor: pointer; }
 .strat-pick.on { background: rgba(120,150,230,0.25); }
 .strat-list { margin-top: 8px; max-height: 264px; overflow-y: auto; border: 0.5px solid rgba(120,150,230,0.25); border-radius: 4px; }
@@ -250,6 +253,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
 
 /* Touch screens (iPad, phones): a taller state bar with finger-sized preset slots */
 @media (pointer: coarse) {
+  .sc-vbtn { min-width: 36px; min-height: 36px; font-size: 12px; }
   :root { --state-h: 46px; }
   .pslot { width: 40px; height: 40px; font-size: 16px; border-radius: 5px; }
   #pslots-wrap { gap: 6px !important; }
@@ -1044,6 +1048,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <span>s</span>
       <button id="sc-text-toggle" data-tip="Show the lanes as text (time:value pairs), as they are stored in a session.">text</button>
     </div>
+    <div id="sc-voices" data-tip="The voices the score drives. Metricity, tonality, density, tonic shift, swing, rest cluster and drift rate go to every voice lit here; tempo and morph belong to the whole piece; gate min, gate max and velocity max are voice 1's."><span>drives voice</span></div>
     <div id="sc-lanes"></div>
     <div class="row">
       <div class="lbl"><span>metricity</span></div>
@@ -3915,6 +3920,7 @@ function stopDrag() {
 
 const scoreAuto = {
   running: false,
+  voices: [true],   // which voices the score drives: [0] = voice 1, then voiceExts; missing = off
   startTime: 0,
   params: {
     metricity:[], tonality:[], density:[],
@@ -3975,23 +3981,32 @@ function tickScore() {
     const v = scoreInterp(scoreAuto.params[k], t);
     if (v !== null) setter(v);
   };
-  ap('metricity', v => { P.metricity = v; state.metricity = v; });
-  ap('tonality',  v => { P.tonality  = v; state.tonality  = v; });
-  ap('density',   v => { P.density   = v; state.density   = v; });
+  const v1 = scoreAuto.voices[0] !== false;
+  // The other voices the score drives (scoreAuto.voices): the same lane sets the same parameter
+  const others = voiceExts.filter((ve, i) => scoreAuto.voices[i + 1] && ve.params.enabled);
+  const toVoices = (k, v) => others.forEach(ve => { ve.params[k] = v; ve.state[k] = v; });
+  ap('metricity', v => { if (v1) { P.metricity = v; state.metricity = v; } toVoices('metricity', v); });
+  ap('tonality',  v => { if (v1) { P.tonality  = v; state.tonality  = v; } toVoices('tonality', v); });
+  ap('density',   v => { if (v1) { P.density   = v; state.density   = v; } toVoices('density', v); });
   ap('bpm', v => {
     P.bpm = v;
     const iQ = stratQ((state.strat || P.strat).slice(1)) || 1;
     state.pulseDur = 60 / (v * iQ);
     for (const ve of voiceExts) if (ve.params.enabled) rebuildVoiceState(ve);
   });
-  ap('tonicShift', v => { P.tonicShift = v; state.notes = buildNotes(P.scale, P.tonic, P.octave, P.ambitus, v); state.tonicMult = 1; });
+  ap('tonicShift', v => {
+    if (v1) { P.tonicShift = v; state.notes = buildNotes(P.scale, P.tonic, P.octave, P.ambitus, v); state.tonicMult = 1; }
+    others.forEach(ve => { if (Math.abs((ve.params.tonicShift || 0) - v) > 1e-6) { ve.params.tonicShift = v; rebuildVoiceState(ve); } });
+  });
   ap('morph', v => { if (morphBIdx >= 0) applyMorph(v); });
-  ap('swing',       v => { P.swing = v; state.swing = v; });
-  ap('restCluster', v => { P.restCluster = v; state.restCluster = v; });
-  ap('driftRate',   v => { P.driftRate = v; state.driftRate = v; });
-  ap('gateMin',     v => { P.gateMin = v; state.gateMin = v; });
-  ap('gateMax',     v => { P.gateMax = v; state.gateMax = v; });
-  ap('velocityMax', v => { P.velocityMax = v; });
+  ap('swing',       v => { if (v1) { P.swing = v; state.swing = v; } toVoices('swing', v); });
+  ap('restCluster', v => { if (v1) { P.restCluster = v; state.restCluster = v; } toVoices('restCluster', v); });
+  ap('driftRate',   v => { if (v1) { P.driftRate = v; state.driftRate = v; } others.forEach(ve => { ve.params.driftRate = v; }); });   // read by tickModulators()
+  if (v1) {
+    ap('gateMin',     v => { P.gateMin = v; state.gateMin = v; });
+    ap('gateMax',     v => { P.gateMax = v; state.gateMax = v; });
+    ap('velocityMax', v => { P.velocityMax = v; });
+  }
 }
 
 function rebuildState() {
@@ -5539,7 +5554,22 @@ function scLaneWrite(name, pts, dec) {
   document.getElementById('sc-' + name).value = pts.map(([t, v]) => +t.toFixed(1) + ':' + +v.toFixed(dec)).join(' ');
   if (scoreAuto.running) scoreAuto.params[name] = parseBreakpoints(document.getElementById('sc-' + name).value);   // heard at once while the score runs
 }
+// The row of voice buttons above the lanes: which voices the score drives (scoreAuto.voices)
+function syncScoreVoices() {
+  document.querySelectorAll('.sc-vbtn').forEach(b => b.classList.toggle('on', +b.dataset.v === 0 ? scoreAuto.voices[0] !== false : !!scoreAuto.voices[+b.dataset.v]));
+}
+function initScoreVoices() {
+  const row = document.getElementById('sc-voices');
+  for (let i = 0; i <= voiceExts.length; i++) {
+    const b = document.createElement('button');
+    b.className = 'sc-vbtn'; b.dataset.v = i; b.textContent = i + 1;
+    b.addEventListener('click', () => { scoreAuto.voices[i] = !(i === 0 ? scoreAuto.voices[0] !== false : scoreAuto.voices[i]); syncScoreVoices(); });
+    row.appendChild(b);
+  }
+  syncScoreVoices();
+}
 function initScoreLanes() {
+  initScoreVoices();
   const box = document.getElementById('sc-lanes');
   SC_LANES.forEach(([name, label, min, max, dec], li) => {
     const cv = document.createElement('canvas');
@@ -5988,6 +6018,7 @@ function saveSession() {
     ...Object.fromEntries(voiceExts.map((ve, i) => [voiceKey(i), Object.assign({}, ve.params)])),
     presets: presets.map(p => Object.assign({}, p)),
     score: scoreData,
+    scoreVoices: scoreAuto.voices.map(x => !!x),
     scaleLock: scaleLock,
     toneEnv: toneEnv.bps,
     lfo: lfoCapture()
@@ -6028,6 +6059,8 @@ function loadSession(file) {
       data.presets.forEach(p => presets.push(p));
       savePresets();
     }
+    scoreAuto.voices = Array.isArray(data.scoreVoices) ? data.scoreVoices.map(x => !!x) : [true];   // older sessions: voice 1 only
+    syncScoreVoices();
     if (data.score) {
       Object.entries(data.score).forEach(([id, val]) => {
         const el = document.getElementById(id);

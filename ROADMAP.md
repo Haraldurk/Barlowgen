@@ -51,5 +51,6 @@ Read from `src/state/Preset.js` in imweb-project/ImWeb; the state fade is done.
 
 - IBM Plex Mono is loaded from Google Fonts via `@import`; offline the
   instrument falls back to a default monospace font. Consider bundling it.
-- Voices: the score acts on voice 1 only (evolve walks every voice that is on). The `L` key and the loop
+- Voices: the score drives the voices chosen above its lanes with the same lanes (no lanes of
+  their own per voice); evolve walks every voice that is on. The `L` key and the loop
   mark in the status bar toggle voice 1's phrase loop only.
