@@ -11,7 +11,7 @@ None known. Add new ones here as they are found.
 
 - Native iPad app (`ios/`): runs on an iPad; AUv3 instruments play inside it,
   other apps receive its MIDI, and it keeps sending MIDI in the background.
-  It also sends to MIDI devices connected by USB (not yet tried with a device).
+  It also sends to MIDI devices connected by USB (confirmed with a digital piano).
   Next: chords on the audition keys; MIDI in from a connected keyboard; a screen for
   pairing Bluetooth MIDI devices (one paired in another app is listed already).
 - Tuning over MIDI, next steps: in MPE mode all voices share one zone

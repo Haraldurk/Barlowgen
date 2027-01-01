@@ -14,8 +14,8 @@ are kept on purpose — they are the quickest way back into the code.
   `setDevice(id, enabled:)` switches one and sends all-notes-off when it goes
   off; the choice is kept by CoreMIDI unique id (`barlowgen.midi.devices`). A
   connected device is on when first seen, another app's input off. The virtual
-  output and the AUv3 instruments work as before. Built for the simulator and
-  launched there; not yet tried with a device.
+  output and the AUv3 instruments work as before. Confirmed on an iPad with a
+  digital piano connected by USB.
 
 - **Coordination** now runs 0–2 (it was 0–1; at 1 the difference was found too
   small by ear). 0–1 is unchanged: at 1 Barlow's c' = c · nr. Above 1
