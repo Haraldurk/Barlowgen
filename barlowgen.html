@@ -426,7 +426,13 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
     </div>
     <div class="row">
       <div class="lbl"><span>stratification</span></div>
-      <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
+<div style="display:flex;gap:6px;align-items:center">
+        <input type="text" id="percStrat" autocomplete="off" autocorrect="off" autocapitalize="off" value="" placeholder="same as rhythm" style="flex:1;min-width:0" spellcheck="false" data-tip="The percussion's own metre, e.g. 5 2 against a melody in 3 2 2. The first number is the count of beats in its cycle, the rest subdivide each beat, so both parts share the beat but their cycles differ in length. Leave empty to follow the rhythm section.">
+        <button id="perc-strat-pick" class="strat-pick" title="Choose a common stratification" onclick="stratListToggle('perc')">&#9662;</button>
+      </div>
+      <div id="perc-strat-list" class="strat-list" style="display:none"></div>
+      <canvas id="perc-strat-viz" style="position:static;display:block;width:100%;height:60px;margin-top:8px"></canvas>
+      <div id="perc-strat-viz-txt" style="font-size:10px;line-height:1.45;color:rgba(160,165,190,0.6);margin-top:4px"></div>
     </div>
     <div class="row">
       <div class="lbl"><span>metricity</span><span id="percMetricity-v">0.30</span></div>
@@ -4120,7 +4126,8 @@ const STRAT_LIST = [
 ];
 // One diagram and pick-list per voice. v = '' (voice 1) or the voice's key (voiceKey: 'v2',
 // 'v3'); element ids are strat… for voice 1 and v2-strat… / v3-strat… for the others
-const stratId = (v, name) => (v ? v + '-' : '') + name;
+// v = 'perc' is the percussion's own metre on the Master tab (its field is percStrat)
+const stratId = (v, name) => (v === 'perc' && name === 'strat') ? 'percStrat' : (v ? v + '-' : '') + name;
 function stratListToggle(v) {
   v = v || '';
   const box = document.getElementById(stratId(v, 'strat-list'));
@@ -4128,10 +4135,12 @@ function stratListToggle(v) {
   box.style.display = open ? 'block' : 'none';
   document.getElementById(stratId(v, 'strat-pick')).classList.toggle('on', open);
   if (!open || box.childElementCount) return;
-  STRAT_LIST.forEach(([nums, desc]) => {   // built on first opening: the canvases need the box's width
+  // the percussion's field may be empty (it then follows voice 1): one more row for that
+  const list = v === 'perc' ? [['', 'same as the rhythm of voice 1']].concat(STRAT_LIST) : STRAT_LIST;
+  list.forEach(([nums, desc]) => {   // built on first opening: the canvases need the box's width
     const strat = parseStrat(nums), row = document.createElement('div');
     row.className = 'strat-row';
-    row.innerHTML = '<div class="strat-row-txt"><b>' + nums + '</b><span>' + strat.reduce((a, b) => a * b, 1) + ' pulses \u00b7 ' + desc + '</span></div>' +
+    row.innerHTML = '<div class="strat-row-txt"><b>' + (nums || '\u2014') + '</b><span>' + (nums ? strat.reduce((a, b) => a * b, 1) + ' pulses \u00b7 ' : '') + desc + '</span></div>' +
                     '<canvas style="position:static;display:block;width:84px;flex-shrink:0"></canvas>';
     row.addEventListener('click', () => {
       const f = document.getElementById(stratId(v, 'strat'));   // the same path as typing it and pressing Enter
@@ -4139,16 +4148,25 @@ function stratListToggle(v) {
       stratListToggle(v);
     });
     box.appendChild(row);
-    stratDraw(row.querySelector('canvas'), strat, 84, 22, -1);
+    if (strat.length) stratDraw(row.querySelector('canvas'), strat, 84, 22, -1);
   });
 }
 
 // What each diagram shows: the voice's strat, and head() = the pulse playing now (-1 = none)
+function stratHeadV1(Q) {
+  if (Q !== state.indis.length) return -1;
+  const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
+  return (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
+}
 const STRAT_VIEWS = [
-  { v: '', strat: () => P.strat, head: Q => {
-      if (Q !== state.indis.length) return -1;
-      const off = Math.round(P.rotation * Q) % Q;   // state.indis is the row rotated by off
-      return (Math.floor((lfoCyclePos() % 1) * Q) + off) % Q;
+  { v: '', strat: () => P.strat, head: stratHeadV1 },
+  // Percussion: its own metre and clock when percStrat is set, else voice 1's (pre() says so)
+  { v: 'perc', strat: () => percOwn() ? P.percStrat : P.strat, pre: () => percOwn() ? '' : 'same as voice 1: ', head: Q => {
+      if (!(P.percLevel > 0)) return -1;
+      if (!percOwn()) return stratHeadV1(Q);
+      if (perc.pTime === null || Q !== perc.indis.length) return -1;
+      const pos = perc.pIdx - (perc.pTime - clockNow()) / perc.pulseDur;   // as for the voices below
+      return ((Math.floor(pos) % Q) + Q) % Q;
     } },
   ...voiceExts.map((ve, i) => ({ v: voiceKey(i), strat: () => ve.params.strat, head: Q => {
       if (!ve.params.enabled || ve.pTime === null || Q !== ve.state.indis.length) return -1;
@@ -4171,7 +4189,8 @@ function stratVizTick() {
     }
     const Q = strat.reduce((a, b) => a * b, 1);
     const head = (playing && !preview) ? view.head(Q) : -1;
-    const key = strat.join(' ') + '|' + head + '|' + w + '|' + preview;
+    const pre = preview ? 'preview: ' : (view.pre ? view.pre() : '');
+    const key = strat.join(' ') + '|' + head + '|' + w + '|' + pre;
     if (key === view.key) return;
     view.key = key;
     const tiers = strat.length - 1;
@@ -4179,7 +4198,7 @@ function stratVizTick() {
     const txt = (tiers ? strat.join(' \u00d7 ') + ' = ' : '') + Q + ' pulses' +
       (tiers ? ' \u2014 ' + strat[0] + ' groups' + strat.slice(1).map((n, k) => (k ? ', then in ' : ', each split in ') + n).join('') : '') +
       '. Tall bar = strong pulse.';
-    document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = (preview ? 'preview: ' : '') + txt;
+    document.getElementById(stratId(view.v, 'strat-viz-txt')).textContent = pre + txt;
   });
 }
 
