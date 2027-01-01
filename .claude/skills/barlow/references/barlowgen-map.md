@@ -42,9 +42,9 @@ or below it. For metric coherence only, its pulses are split further in 2 or 3 (
 | Ostinato | frozen random numbers, repeated by the bar; rhythm alone or with pitch | `phraseLoop`: notes kept, repeated by count (80 %), independent of the bar |
 | Tonality over time | follows each pulse's indispensability | `toneEnv`: a drawn curve over the loop, voice 1 only |
 | Stations and interpolation | parameter scores | Score lanes (`scoreAuto`, `tickScore`), morph, preset fade: related, not the same |
-| Changing metre | modulation: each pulse's probability is interpolated from the old metre to the new over a common pulse speed, P = P₁ + (P₂ − P₁)·t/F; or insertion: 1 bar of the new metre, then 2, then 3 (`metre.md` 7) | metre glide (`P.metreGlide`, `glideNr`): the normalized rank of each pulse, which drives probability, velocity and length together, is interpolated the same way over at most one cycle of the new metre; the pulse speed may change at the switch (no helper tempo); at 0 the new metre takes over whole. Insertion is not built |
+| Changing metre | modulation: each pulse's probability is interpolated from the old metre to the new over a common pulse speed, P = P₁ + (P₂ − P₁)·t/F; or insertion: 1 bar of the new metre, then 2, then 3 (`metre.md` 7) | metre glide (`P.metreGlide`, `glideNr`): the normalized rank of each pulse, which drives probability, velocity and length together, is interpolated the same way over at most one cycle of the new metre; the pulse speed may change at the switch (no helper tempo); at 0 the new metre takes over whole. Insertion is built for lists of metres (`P.metreInsert`, `cycleDone`): with N cycles per metre, old × N, new × 1, old × N−1, new × 2 … new × N; the counts are Barlowgen's reading of his one line |
 | Several metres in succession | multimetre: the grouping changes constantly, to weaken the metre (`metre.md` 7) | percussion only: a list of metres (`P.percStrat` + `P.percSeq`), one cycle each in turn, or picked by the metre slider (`P.percPick`), which an LFO or the step sequencer can drive. Related in effect; the list and the slider are Barlowgen's Since then every voice takes such a list too (`stratSeq`, `metreTick`), with its own metre slider |
-| Two metres at once | measured by metric coherence M (`metre.md` 8) | the percussion's metre runs against voice 1's on a shared beat (bpm = the beat, inner factors subdivide it), and each voice has its own metre; M against voice 1's metre is computed (`metricCoherence`) and shown under each diagram, but nothing is steered by it |
+| Two metres at once | measured by metric coherence M (`metre.md` 8) | the percussion's metre runs against voice 1's on a shared beat (bpm = the beat, inner factors subdivide it), and each voice has its own metre; M against voice 1's metre is computed (`metricCoherence`) and shown under each diagram; it steers only the randomizers' choice of metre for voices 2–4 (slider ⚄ coherence, `cohereStrat`; Barlowgen's own use) |
 | Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
@@ -54,8 +54,7 @@ or below it. For metric coherence only, its pulses are split further in 2 or 3 (
   Barlowgen's voices already have; rotation is left out, and below the formula's range it shows 0. Not used to choose
   or change metres: `metre.md` 8.
 - Harmonic modulation by crossfading probabilities: `harmony.md` 7. Metric modulation is built as the metre glide
-  (see Different). His crossing over by insertion can be imitated by hand with the step sequencer on the metre
-  slider, but nothing builds it.
+  (see Different). His crossing over by insertion is built for lists of metres (see Different).
 - Rubber band to the tonic, and consonance from partials: `harmony.md` 5–6.
 - Markov chains, multidimensional scaling, chorale rules, synthrumentation, spectastics, sound wave surfing, ISIS, text
   and image sources: `techniques.md`.

@@ -6,6 +6,12 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- New checkbox **insert next metre** (GLOBAL, `P.metreInsert`): a list of metres crosses to its
+  next metre by insertion, after Barlow: with cycles per metre at 3, old old old, new, old old,
+  new new, old, new new new; that last block is the old one of the next crossing. Needs cycles
+  per metre at 2 or more. `cycleDone(G, n)` now decides the next metre for voices (`metreTick`)
+  and the percussion alike (G.ins holds the crossing). Saved in presets and sessions.
+
 - New slider **⚄ coherence** (GLOBAL, `P.randCoherence` −1…1, default 0 = free): the randomizers
   of voices 2–4 pick a metre by its metric coherence with voice 1's (`cohereStrat(make)`: 12
   candidates ranked by `metricCoherence()`, drawn with weight exp(bias · 6 · (place − ½))).

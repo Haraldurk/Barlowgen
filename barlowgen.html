@@ -410,6 +410,10 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>cycles per metre</span><span id="metreCycles-v">1</span></div>
       <input type="range" id="metreCycles" data-param="metreCycles" min="1" max="4" step="1" value="1" data-tip="How many cycles each metre of a list plays before the next takes over, in every voice and the percussion. 1 = one cycle each, as before. More cycles give a metre time to settle, which helps when metre glide is high. No effect while a metre slider holds one metre.">
     </div>
+    <div class="row" style="display:flex;align-items:center;justify-content:space-between">
+      <label for="metreInsert" style="font-size:11px;color:rgba(160,165,190,0.8)" data-tip="Crossing over by insertion, after Barlow: a list does not jump to its next metre but lets it in a little at a time. With cycles per metre at 3: old old old, new, old old, new new, old, new new new. Needs cycles per metre at 2 or more.">insert next metre</label>
+      <input type="checkbox" id="metreInsert">
+    </div>
     <div class="row">
       <div class="lbl"><span>&#9860; coherence</span><span id="randCoherence-v">free</span></div>
       <input type="range" id="randCoherence" data-param="randCoherence" min="-1" max="1" step="0.05" value="0" data-tip="Steers the metres the randomizers give voices 2–4, by Barlow's metric coherence with voice 1's metre. Right = metres that stress the same moments as voice 1 (alike); left = metres that pull against it (apart); middle = free, as before. It acts only when a randomizer picks a metre.">
@@ -2092,18 +2096,36 @@ function glideNr(G, nr) {
   return out;
 }
 const metreCycles = () => Math.max(1, Math.round(P.metreCycles || 1));
+// A cycle of a list's metre is done: which metre plays next? G = a voice's state or perc (li = the
+// metre in play, turns, ins), n = metres in the list. Plain: P.metreCycles cycles each. With
+// P.metreInsert (after Barlow's crossing over by insertion; the counts are Barlowgen's): N = cycles,
+// old × N, new × 1, old × N−1, new × 2 … new × N, and that last block is the old one of the next crossing
+function cycleDone(G, n) {
+  const N = metreCycles(), li = G.li || 0;
+  if (!P.metreInsert || N < 2) {
+    G.ins = null;
+    if ((G.turns = (G.turns || 0) + 1) < N) return li;
+    G.turns = 0; return (li + 1) % n;
+  }
+  let x = G.ins;
+  if (!x || x.N !== N || x.a >= n || x.b >= n || (li !== x.a && li !== x.b)) x = G.ins = { N: N, a: li, b: (li + 1) % n, k: 1, onB: false, left: N };
+  if (--x.left > 0) return li;
+  if (!x.onB) { x.onB = true; x.left = x.k; return x.b; }
+  if (x.k >= N) { x.a = x.b; x.b = (x.b + 1) % n; x.k = 1; x.left = 1; return x.b; }   // crossed: on to the next metre
+  x.k++; x.onB = false; x.left = N + 1 - x.k; return x.a;
+}
 function metreTick(o, S, idx, rebuild) {
   const n = 1 + (Array.isArray(o.stratSeq) ? o.stratSeq.length : 0);
-  if (n < 2) { if (S.li) { S.li = 0; rebuild(); } S.turn = false; S.turns = 0; return idx; }
+  if (n < 2) { if (S.li) { S.li = 0; rebuild(); } S.turn = false; S.turns = 0; S.ins = null; return idx; }
   const pick = Math.min(Math.round(o.stratPick || 0), n);
   if (pick > 0) {
-    S.turn = false; S.turns = 0;
+    S.turn = false; S.turns = 0; S.ins = null;
     const inner = stratQ((S.strat || o.strat).slice(1)) || 1;
     if (pick - 1 !== (S.li || 0) && idx % inner === 0) { const was = S.indis; S.li = pick - 1; rebuild(); glideStart(S, was, idx, S.indis.length); return 0; }
     return idx;
   }
   // a cycle is done: after P.metreCycles of them the next metre takes over
-  if (idx === 0 && S.turn && (S.turns = (S.turns || 0) + 1) >= metreCycles()) { const was = S.indis; S.turns = 0; S.li = ((S.li || 0) + 1) % n; rebuild(); glideStart(S, was, 0, S.indis.length); }
+  if (idx === 0 && S.turn) { const to = cycleDone(S, n); if (to !== (S.li || 0)) { const was = S.indis; S.li = to; rebuild(); glideStart(S, was, 0, S.indis.length); } }
   S.turn = false;
   return idx;
 }
@@ -2805,7 +2827,7 @@ function scheduler() {
     }
     while (perc.pTime < now + look) {
       if (perc.pend && perc.pIdx % perc.inner === 0) {   // beat boundary: the waiting metre takes over
-        perc.list = perc.pend; perc.pend = null; percSet(0);
+        perc.list = perc.pend; perc.pend = null; perc.ins = null; percSet(0);
       }
       // P.percPick: 0 = the metres in turn, n = stay on metre n (taken up on a beat)
       const pick = Math.min(Math.round(P.percPick || 0), perc.list.length);
@@ -2815,7 +2837,8 @@ function scheduler() {
       percHit(glideNr(perc, Qp > 1 ? rank / (Qp - 1) : 1), rank === Qp - 1, perc.pTime + sw);
       perc.pIdx = (perc.pIdx + 1) % Qp;
       perc.pTime += perc.pulseDur;
-      if (perc.pIdx === 0 && perc.list.length > 1 && !pick && (perc.turns = (perc.turns || 0) + 1) >= metreCycles()) percSet((perc.li + 1) % perc.list.length);   // P.metreCycles cycles done: next metre
+      if (perc.pIdx === 0 && perc.list.length > 1 && !pick) { const to = cycleDone(perc, perc.list.length); if (to !== perc.li) percSet(to); }   // a cycle is done
+      else if (pick) perc.ins = null;
     }
   } else if (perc.pTime !== null) perc.pTime = null;
   for (const ve of voiceExts) {
@@ -2921,13 +2944,13 @@ document.addEventListener('pointerdown', wakeAudio, true);
 function startEngine() {
   if (!AC) initAudio();
   wakeAudio();
-  state.li = 0; state.turn = false; state.turns = 0; state.glide = null; perc.glide = null; perc.turns = 0;   // a list of metres starts with its first
+  state.li = 0; state.turn = false; state.turns = 0; state.ins = null; state.glide = null; perc.glide = null; perc.turns = 0; perc.ins = null;   // a list of metres starts with its first
   rebuildState();
-  for (const ve of voiceExts) { ve.state.li = 0; ve.state.turn = false; ve.state.turns = 0; ve.state.glide = null; if (ve.params.enabled) rebuildVoiceState(ve); }
+  for (const ve of voiceExts) { ve.state.li = 0; ve.state.turn = false; ve.state.turns = 0; ve.state.ins = null; ve.state.glide = null; if (ve.params.enabled) rebuildVoiceState(ve); }
   if (window.BARLOW_DEBUG) logVoiceSummary(); // set window.BARLOW_DEBUG = true in the console
   pTime = clockNow() + 0.06; pIdx = 0; cycleN = 0;
   perc.pTime = null;
-  if (perc.pend) { perc.list = perc.pend; perc.pend = null; percSet(0); }   // a metre typed while stopped: no glide into it
+  if (perc.pend) { perc.list = perc.pend; perc.pend = null; perc.ins = null; percSet(0); }   // a metre typed while stopped: no glide into it
   for (const ve of voiceExts) { ve.pTime = clockNow() + 0.06; ve.pIdx = 0; }
   scheduler();
   schedTick = setInterval(scheduler, 48);
@@ -2971,6 +2994,7 @@ const P = {
   stereoWidth: 0,
   metreGlide: 0,
   randCoherence: 0,   // randomizers: −1 = metres least coherent with voice 1, 0 = free, 1 = most coherent
+  metreInsert: false,   // a list crosses to its next metre by insertion (needs metreCycles >= 2)
   metreCycles: 1,   // cycles each metre of a list plays before the next (1–4)
   evolve: 0,
   percLevel: 0, percKit: 'basic', percStrat: [], percSeq: [], percPick: 0, percMetricity: 0.3, percDensity: 1,
@@ -3178,6 +3202,7 @@ function applyState(snap) {
   if (v1.percPick === undefined) P.percPick = 0;
   if (v1.metreGlide === undefined) P.metreGlide = 0;
   if (v1.metreCycles === undefined) P.metreCycles = 1;
+  if (v1.metreInsert === undefined) P.metreInsert = false;
   if (v1.randCoherence === undefined) P.randCoherence = 0;
   if (v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; }   // saved before a voice could take a list of metres
   evoHome = null; // evolve wanders around the newly loaded values, not the old ones
@@ -3291,6 +3316,7 @@ function syncUI() {
     document.getElementById(k + '-v').textContent = (P[k] ?? def).toFixed(dp) + unit;
   });
   syncRandCoherence();
+  { const el = document.getElementById('metreInsert'); if (el) el.checked = !!P.metreInsert; }
   { const el = document.getElementById('metreCycles'); if (el) { el.value = metreCycles(); document.getElementById('metreCycles-v').textContent = metreCycles(); } }
   syncDroneUI();
   const dlEl = document.getElementById('droneLevel');
@@ -5270,6 +5296,7 @@ function syncRandCoherence() {
   document.getElementById('randCoherence-v').textContent = Math.abs(v) < 0.025 ? 'free' : (v > 0 ? 'alike ' : 'apart ') + Math.abs(v).toFixed(2);
 }
 document.getElementById('randCoherence').addEventListener('input', e => { P.randCoherence = +e.target.value; syncRandCoherence(); });
+document.getElementById('metreInsert').addEventListener('change', e => { P.metreInsert = e.target.checked; });
 document.getElementById('metreCycles').addEventListener('input', e => {
   P.metreCycles = Math.round(+e.target.value);
   document.getElementById('metreCycles-v').textContent = P.metreCycles;
@@ -6164,7 +6191,7 @@ function loadSession(file) {
       if (st) st.textContent = 'Error: not a Barlowgen session';
       return;
     }
-    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.metreCycles === undefined) P.metreCycles = 1; if (data.v1.randCoherence === undefined) P.randCoherence = 0; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
+    if (data.v1) { Object.assign(P, data.v1); if (data.v1.percSeq === undefined) P.percSeq = []; if (data.v1.percPick === undefined) P.percPick = 0; if (data.v1.metreGlide === undefined) P.metreGlide = 0; if (data.v1.metreCycles === undefined) P.metreCycles = 1; if (data.v1.metreInsert === undefined) P.metreInsert = false; if (data.v1.randCoherence === undefined) P.randCoherence = 0; if (data.v1.stratSeq === undefined) { P.stratSeq = []; P.stratPick = 0; } }
     voiceExts.forEach((ve, i) => {
       const dv = data[voiceKey(i)];
       if (dv) { Object.assign(ve.params, dv); voiceFill(ve.params, dv); }

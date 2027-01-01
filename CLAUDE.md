@@ -18,8 +18,10 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
   percussion clock returns old + (new − old) · t / n for the first n pulses
 - ⚄ coherence: P.randCoherence −1…1 (slider `randCoherence`, GLOBAL); cohereStrat(make) in randomizeVoice()
   and randomizeVoices() draws a voice's metre by metricCoherence() with P.strat; 0 = make() once
-- Cycles per metre: P.metreCycles 1–4 (slider `metreCycles`, GLOBAL), read through metreCycles(); a list
-  moves on after that many cycles (S.turns in metreTick(), perc.turns in the percussion clock)
+- Cycles per metre: P.metreCycles 1–4 (slider `metreCycles`, GLOBAL), read through metreCycles().
+  cycleDone(G, n) (G = a voice's state or perc) says which metre of a list plays after each cycle:
+  plain = that many cycles each (G.turns); with P.metreInsert (checkbox, Barlow's crossing over by
+  insertion) old × N, new × 1, old × N−1 … new × N (G.ins = { N, a, b, k, onB, left })
 - A list of metres per voice: o.strat = the first metre, o.stratSeq = further ones, o.stratPick
   (slider `stratPick` / `{v}-stratPick`): 0 = in turn, n = stay on metre n; o = P or a voice's
   params. metreTick(o, S, idx, rebuild) runs before each pulse in scheduler(); S.li / S.strat =
