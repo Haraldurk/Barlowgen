@@ -1316,14 +1316,16 @@ function stratText(strat, sep) {
 // the second 1; a part that is split no further carries its label on. Level 1, 2, 3 … count 1, 2,
 // 4 …; the sums, with the last moved to the front, are the pulses' values. Most indispensable first.
 // Printed for 2+(3+2): 15 0 14 1 9 13 3.
-function sortedFission(tree) {
+// sub (metric coherence only, Barlowgen's own): each pulse split further, in 2 or in 3 (as 2+1), per factor
+function sortedFission(tree, sub) {
   const node = x => Array.isArray(x) ? x.map(node) : x === 3 ? [[1, 1], 1] : x === 2 ? [1, 1] : 1;
+  const split = (n, f) => n === 1 ? (f === 3 ? [[1, 1], 1] : [1, 1]) : n.map(c => split(c, f));
   const leaves = [];
   const walk = (n, depth, sum, last) => {
     if (n === 1) { leaves.push({ sum, last, depth }); return; }
     n.forEach((c, i) => walk(c, depth + 1, sum + i * 2 ** depth, i));
   };
-  walk(node(tree), 0, 0, 0);
+  walk((sub || []).reduce(split, node(tree)), 0, 0, 0);
   const D = Math.max(...leaves.map(l => l.depth)), Q = leaves.length;
   const sums = leaves.map(l => l.sum + l.last * (2 ** D - 2 ** l.depth));   // the label carried on to the last level
   const vals = sums.map((_, i) => sums[(i - 1 + Q) % Q]);                  // the last figure moved to the front
@@ -1796,13 +1798,14 @@ function initAudio() {
   // the sound leaves through an <audio> element fed by a MediaStream. iOS stops a page's own audio
   // output in the background but may let a playing media element go on
   let sink = AC.destination;
+  if (window.BARLOWGEN_BG_AUDIO && !AC.createMediaStreamDestination) window.bgAudioNote = 'no createMediaStreamDestination';
   if (window.BARLOWGEN_BG_AUDIO && AC.createMediaStreamDestination) {
     try {
       const ms = AC.createMediaStreamDestination(), el = new Audio();
       el.srcObject = ms.stream; el.setAttribute('playsinline', '');
-      el.play().catch(() => {});
+      el.play().catch(e => { window.bgAudioNote = 'play refused: ' + e.message; });
       bgAudioEl = el; sink = ms;
-    } catch (e) { sink = AC.destination; }
+    } catch (e) { sink = AC.destination; window.bgAudioNote = 'failed: ' + e.message; }
   }
   comp.connect(sink);
   reverbIn = d1;
@@ -2037,8 +2040,16 @@ function metricCoherence(a, b) {
   const ina = stratQ(a.slice(1)) || 1, inb = stratQ(b.slice(1)) || 1, common = ina * inb / gcd(ina, inb);
   const factors = n => { const out = []; for (let p = 2; n > 1;) { if (n % p === 0) { out.push(p); n /= p; } else p++; } return out.reverse(); };
   if (common > 96) return null;
-  if ((common > ina && a.some(isFission)) || (common > inb && b.some(isFission))) return null;   // fission has no lower levels
-  const ia = barlowIndis(a.concat(factors(common / ina))), ib = barlowIndis(b.concat(factors(common / inb)));
+  // a metre subdivided to the common pulse; a fission metre splits its pulses in 2 or 3 (2+1), not in 5 or 7
+  const indis = (st, f) => {
+    if (!st.some(isFission) || !f.length) return barlowIndis(st.concat(f));
+    if (st.length > 1 || f.some(x => x > 3)) return null;
+    const order = sortedFission(st[0], f), arr = new Array(order.length);
+    order.forEach((pos, i) => { arr[pos] = order.length - 1 - i; });
+    return arr;
+  };
+  const ia = indis(a, factors(common / ina)), ib = indis(b, factors(common / inb));
+  if (!ia || !ib) return null;
   const Qa = ia.length, Qb = ib.length, O0 = Qa * Qb / gcd(Qa, Qb);
   if (Qa < 2 || Qb < 2 || O0 > 20000) return null;
   let sum = 0;
@@ -4538,7 +4549,7 @@ function stratVizTick() {
     let co = '';
     if (view.v && !(view.v === 'perc' && !percOwn())) {
       const m = metricCoherence(strat, STRAT_VIEWS[0].strat());
-      if (m !== null) co = ' Coherence with voice 1: ' + (m === Infinity ? '\u221e' : m.toFixed(3)) + '.';
+      co = ' Coherence with voice 1: ' + (m === null ? '\u2014 (not computed for this pair)' : m === Infinity ? '\u221e' : m.toFixed(3)) + '.';
     }
     const key = stratText(strat) + '|' + head + '|' + w + '|' + pre + co;
     if (key === view.key) return;

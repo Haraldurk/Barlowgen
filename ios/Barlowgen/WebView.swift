@@ -126,7 +126,7 @@ enum WebMIDIBridge {
       var check = function () {
         var s;
         try {
-          s = 'audio=' + (AC ? AC.state : 'none') + (typeof bgAudioEl !== 'undefined' && bgAudioEl ? (bgAudioEl.paused ? ' element=paused' : ' element=playing') : '') + (typeof acStalled !== 'undefined' && acStalled ? ' (clock stalled)' : '') + ' hidden=' + document.hidden + ' playing=' + playing;
+          s = 'audio=' + (AC ? AC.state : 'none') + (window.BARLOWGEN_BG_AUDIO ? ' bg=' + (typeof bgAudioEl !== 'undefined' && bgAudioEl ? (bgAudioEl.paused ? 'paused' : 'playing') : 'no element') + (window.bgAudioNote ? ' (' + window.bgAudioNote + ')' : '') : ' bg=off') + (typeof acStalled !== 'undefined' && acStalled ? ' (clock stalled)' : '') + ' hidden=' + document.hidden + ' playing=' + playing;
         } catch (e) { s = 'not ready'; }
         if (s !== last) { last = s; log(s); }
       };
