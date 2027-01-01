@@ -6,6 +6,9 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app: "Keep playing in the background" is on by default and its section is called
+  "Built-in sounds" (no longer an experiment). A choice already made on a device is kept.
+
 - iPad app: with the switch "Keep playing in the background" on, the built-in sounds were heard
   in the background on an iPad (media element plus the resume every second). Off by default.
 

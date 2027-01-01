@@ -103,7 +103,8 @@ and the native side fires it after that delay.
   playing (switch "Keep playing in the background" in the Instruments panel; switching it
   reloads the page) sends them through a media element. On a device the element plays on, but
   iOS interrupts the audio context that feeds it; the page asks for it back every second.
-  With that the built-in sounds were heard in the background on an iPad (the switch is off by default). After each stay in the
+  With that the built-in sounds were heard in the background on an iPad. The switch is on by default;
+  someone who had switched it keeps their choice. After each stay in the
   background the Instruments panel shows a line
   `background N s: app ticks …, MIDI messages …`. LFOs and step sequences
   go on in the background too (not yet tried on a device), in coarser steps.

@@ -46,9 +46,9 @@ struct RoutingView: View {
                 Section {
                     Toggle("Keep playing in the background", isOn: $engine.backgroundAudio)
                 } header: {
-                    Text("Built-in sounds (experiment)")
+                    Text("Built-in sounds")
                 } footer: {
-                    Text("Barlowgen's own sounds stop when the app is in the background; AUv3 instruments and MIDI go on. With this on, the sounds are sent another way that iOS may keep playing. Switching it reloads the instrument: playing stops, and settings not saved in a preset or session are lost. Switch it off if the sound lags or crackles.")
+                    Text("Barlowgen's own sounds go on while the app is in the background, as AUv3 instruments and MIDI do. Switch it off if the sound lags or crackles; they then stop in the background. Switching it reloads the instrument: playing stops, and settings not saved in a preset or session are lost.")
                 }
 
                 Section {
