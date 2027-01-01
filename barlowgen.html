@@ -627,6 +627,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="tv">0.70</span></div>
       <input type="range" id="tonality" data-param="tonality" min="0" max="1" step="0.01" value="0.70">
     </div>
+    <div class="row"><div class="lbl"><span>coordination</span><span id="coord-v">0.00</span></div><input type="range" id="coord" data-param="coord" min="0" max="1" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Needs tonality above 0 to be heard."></div>
     <div class="row"><div class="lbl"><span>tonic shift</span><span id="tsv">0.0</span></div><input type="range" id="tonicShift" data-param="tonicShift" min="-12" max="12" step="0.1" value="0"></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="syv">0.00</span></div><input type="range" id="synnefism" data-param="synnefism" min="0" max="1" step="0.01" value="0"></div>
     <div class="row"><div class="lbl"><span>stepwise</span><span id="stepwise-v">0.00</span></div><input type="range" id="stepwise" data-param="stepwise" min="0" max="1" step="0.01" value="0" data-tip="How much the melody moves by step. 0 = every note is chosen without regard to the last one. Towards 1 the next note is drawn to the neighbours of the last note and leaps become rare."></div>
@@ -773,6 +774,7 @@ select optgroup { background: #0e0e1a; color: rgba(160,165,190,0.6);
       <div class="lbl"><span>tonality</span><span id="{v}tv">0.65</span></div>
       <input type="range" id="{v}-tonality" min="0" max="1" step="0.01" value="0.65">
     </div>
+    <div class="row"><div class="lbl"><span>coordination</span><span id="{v}-coord-v">0.00</span></div><input type="range" id="{v}-coord" min="0" max="1" step="0.01" value="0" data-tip="Barlow's inter-temporal coordination: strong pulses get the notes most harmonic with the tonic, weak pulses freer ones, which leaves room for passing notes. 0 = tonality is the same on every pulse. 1 = full tonality on the strongest pulse, none on the weakest (his formula, c' = c × the pulse's strength). Needs tonality above 0 to be heard."></div>
     <div class="row"><div class="lbl"><span>complexity</span><span id="{v}-complexity-v">1.00</span></div><input type="range" id="{v}-complexity" min="0" max="1" step="0.01" value="1" data-tip="Which notes of the scale this voice may use. 1 = all of them; lower leaves out the least harmonic ones."></div>
     <div class="row"><div class="lbl"><span>synnefism</span><span id="{v}-synnefism-v">0.00</span></div><input type="range" id="{v}-synnefism" min="0" max="1" step="0.01" value="0" data-tip="Evens out the choice of notes. 0 = weighted by harmonicity, 1 = every note equally likely."></div>
     <div class="row">
@@ -2322,6 +2324,9 @@ function firePulse(idx, t, S, voiceIdx) {
     // slider, randomizer, morph, score, LFO and evolve keep working.
     ton = Math.max(0, Math.min(1, S.tonality * scoreInterp(toneEnv.bps, loopPos) * 2));
   }
+  // Inter-temporal coordination (Barlow): strong pulses keep the tonal strength, weak ones lose
+  // it. coord 1 = his c' = c · nr, none left on the weakest pulse; 0 = every pulse alike
+  if (S.coord > 0) ton *= 1 - S.coord * (1 - nr);
 
   // Metricity gates probability — power curve for more natural hierarchy
   const rc = S.restCluster !== undefined ? S.restCluster : (P.restCluster || 0);
@@ -2708,7 +2713,7 @@ const P = {
   tonicShift: 0,
   rotation: 0,
   synnefism: 0,
-  stepwise: 0,
+  stepwise: 0, coord: 0,
   hold: 0,
   chord: 0, chordSize: 2, chordType: 'open', strum: 0,
   jitter: 0,
@@ -2745,7 +2750,7 @@ function makeVoiceParams(strat, chan) {
   return {
     enabled: false, strat: strat, metricity: 0.5, tonality: 0.65,
     density: 1.0, scale: 'major', tonic: 'A', octave: 3, ambitus: 2,
-    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
+    wave: 'triangle', gate: 0.8, midiChan: chan, level: 1, stepwise: 0, coord: 0, hold: 0, chord: 0, chordSize: 2, chordType: 'open', strum: 0,
     gateMin: 0.12, gateMax: 0.92, velocityMin: 40, velocityMax: 127,
     karplusDecay: 0.98, karplusBrightness: 0.5, karplusPluck: 0.5,
     jitter: 0, swing: 0, driftRate: 0, driftDepth: 0.5,
@@ -2792,6 +2797,7 @@ function rebuildVoiceState(ve) {
   vs.tonality = vp.tonality;
   vs.density = vp.density;
   vs.stepwise = vp.stepwise || 0;
+  vs.coord = vp.coord || 0;
   vs.hold = vp.hold || 0;
   vs.chord = vp.chord || 0; vs.chordSize = vp.chordSize || 2; vs.chordType = vp.chordType || 'open'; vs.strum = vp.strum || 0;
   vs.wave = vp.wave;
@@ -2892,7 +2898,7 @@ function lfoSig(map) {
   return JSON.stringify(Object.keys(map).sort().map(k => [k, LFO_KEEP.slice(0, 8).map(f => map[k][f]), map[k].steps]));
 }
 
-const VOICE_OWN = ['echoProbability', 'rotation', 'tonicShift'];
+const VOICE_OWN = ['echoProbability', 'rotation', 'tonicShift', 'coord'];
 const VOICE_SHARED = ['restCluster', 'complexity', 'synnefism', 'velocityDepth'];
 // Controls voice 2 and 3 got later. A preset or session saved before them loads the values
 // that give the sound it had: no swing or drift, and voice 1's jitter, which used to be shared
@@ -2910,6 +2916,7 @@ function applyState(snap) {
   const v1 = snap.v1 || snap;
   Object.assign(P, v1);
   if (v1.stepwise === undefined) P.stepwise = 0;   // presets saved before the slider existed
+  if (v1.coord === undefined) P.coord = 0;
   if (v1.hold === undefined) P.hold = 0;
   if (v1.chord === undefined) { P.chord = 0; P.chordSize = 2; }
   if (v1.chordType === undefined) P.chordType = 'open';
@@ -3042,6 +3049,7 @@ function syncUI() {
   if (hld) { hld.value = P.hold||0; document.getElementById('hold-v').textContent = (P.hold||0).toFixed(2); }
   const stw = document.getElementById('stepwise');
   if (stw) { stw.value = P.stepwise||0; document.getElementById('stepwise-v').textContent = (P.stepwise||0).toFixed(2); }
+  { const ce = document.getElementById('coord'); if (ce) { ce.value = P.coord||0; document.getElementById('coord-v').textContent = (P.coord||0).toFixed(2); } }
   const ro = document.getElementById('rotation');
   if (ro) { ro.value = P.rotation||0; const rv=document.getElementById('rv'); if(rv) rv.textContent=(P.rotation||0).toFixed(2); }
   const cxEl = document.getElementById('complexity');
@@ -3063,7 +3071,7 @@ function syncUI() {
 // Timing controls of voice 2 and 3: name and default
 const VOICE_TIMING = [['gate', 0.8], ['jitter', 0], ['swing', 0], ['driftRate', 0], ['driftDepth', 0.5],
   ['restCluster', 0], ['complexity', 1], ['synnefism', 0], ['velocityDepth', 0.7],
-  ['echoProbability', 0], ['rotation', 0]];
+  ['echoProbability', 0], ['rotation', 0], ['coord', 0]];
 function syncVoiceUI() {
   voiceExts.forEach((ve, vi) => {
     const pfx = voiceKey(vi), vp = ve.params;
@@ -3245,6 +3253,7 @@ function applyMorphBetween(a, b, t) {
   if (t > 0.5) DISCRETE.forEach(k => { if (bv1[k] !== undefined) P[k] = bv1[k]; });
   if (t > 0.5 && bv1.percStrat !== undefined) { P.percSeq = bv1.percSeq || []; P.percPick = bv1.percPick || 0; }   // go with percStrat
   P.stepwise = (av1.stepwise || 0) + ((bv1.stepwise || 0) - (av1.stepwise || 0)) * t;   // absent in older presets = 0
+  P.coord = (av1.coord || 0) + ((bv1.coord || 0) - (av1.coord || 0)) * t;
   P.hold = (av1.hold || 0) + ((bv1.hold || 0) - (av1.hold || 0)) * t;
   P.chord = (av1.chord || 0) + ((bv1.chord || 0) - (av1.chord || 0)) * t;
   P.strum = (av1.strum || 0) + ((bv1.strum || 0) - (av1.strum || 0)) * t;
@@ -3817,6 +3826,7 @@ function rebuildState() {
   state.restCluster = P.restCluster;
   state.echoProbability = P.echoProbability;
   state.stepwise = P.stepwise || 0;
+  state.coord = P.coord || 0;
   state.hold = P.hold || 0;
   state.chord = P.chord || 0; state.chordSize = P.chordSize || 2; state.chordType = P.chordType || 'open'; state.strum = P.strum || 0;
   state.complexity = P.complexity;
@@ -5028,6 +5038,10 @@ if (scStopBtn) scStopBtn.addEventListener('click', () => {
   document.getElementById('hold')?.addEventListener('input', e => {
     P.hold = +e.target.value; state.hold = P.hold;
     document.getElementById('hold-v').textContent = P.hold.toFixed(2);
+  });
+  document.getElementById('coord')?.addEventListener('input', e => {
+    P.coord = +e.target.value; state.coord = P.coord;
+    document.getElementById('coord-v').textContent = P.coord.toFixed(2);
   });
   document.getElementById('stepwise')?.addEventListener('input', e => {
     P.stepwise = +e.target.value; state.stepwise = P.stepwise;

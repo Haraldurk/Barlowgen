@@ -12,6 +12,7 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Two fields of variable strength, 0 = all equal | `P.metricity`, `P.tonality` | see curves below |
 | Density apart from metric strength | `P.density` | see curves below |
 | Loudness follows indispensability | velocity in `firePulse` | his *attenuation* |
+| Inter-temporal coordination, c' = c · (n − r)/(n − 1) | `P.coord` in `firePulse`: ton · (1 − coord·(1 − nr)) | at coord 1 his example (c = 0.4 in 6/8) comes out as printed: 0.40 0.00 0.16 0.32 0.08 0.24. The strength it scales feeds Barlowgen's own pitch curve (see Pitch probability), and coord between 0 and 1 is an adaptation |
 | Scale, strat, tonic and timing per voice | `voiceExts` | he has 3 streams, Barlowgen 4 voices |
 
 ## Different
@@ -36,9 +37,6 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
-- **Inter-temporal coordination** (strong pulse → more harmonic pitch). `weightedPick` receives the pulse's rank as
-  `normRank` but does not use it. Formula in `metre.md` 5. His c and the tonality slider are different scales (see pitch
-  probability above), so the idea carries over but not the exact numbers.
 - Additive metres (3+3+2), by truncation or fission: `metre.md` 3. The percussion's list "3, 2, 2" plays groups of
   3, 2 and 2 pulses, but every group head gets the top rank (2 0 1, 1 0, 1 0); in his 3+2+2 the heads differ
   (6 0 3 4 1 5 2). A look-alike, not his additive metre.
