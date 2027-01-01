@@ -8,7 +8,8 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 ## Barlow mathematics
 - Indigestibility ξ(N) = Σ e·2(p−1)²/p
 - Harmonicity H(P:Q) = 1/(ξ(P)+ξ(Q))
-- Indispensability: recursive stratification ranking
+- Indispensability: recursive stratification ranking; primes from 5 up follow Barlow's own series
+  (`singleOrder()`), 4, 6, 8 … as one number have none
 - nr = normalized rank 0–1. Strong beats nr≈1, weak nr≈0
 - Velocity: 64 + velocityDepth * (127-64) * pow(nr, 0.5) − velocityDepth * 24 * (1−nr)
 - Duration: pulseDur * gate * (1.4 + 1.2 * nr); gate 0.05–3 (randomizers and evolve stay at 1 or below)
