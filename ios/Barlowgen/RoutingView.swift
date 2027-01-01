@@ -67,6 +67,11 @@ struct RoutingView: View {
                         Toggle(device.name, isOn: Binding(get: { device.enabled },
                                                           set: { engine.setDevice(device.id, enabled: $0) }))
                     }
+                    NavigationLink("Bluetooth MIDI devices…") {
+                        BluetoothMIDIView()
+                            .navigationTitle("Bluetooth MIDI")
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
                 } header: {
                     Text("MIDI devices")
                 } footer: {
@@ -278,4 +283,14 @@ struct MultiTouchPad: UIViewRepresentable {
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { fingers.subtract(touches); report() }
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { fingers.subtract(touches); report() }
     }
+}
+
+/// iOS's own screen for finding and pairing Bluetooth MIDI devices. A device
+/// paired here shows up in the list of MIDI devices like one on a cable.
+struct BluetoothMIDIView: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> CABTMIDICentralViewController {
+        CABTMIDICentralViewController()
+    }
+
+    func updateUIViewController(_ controller: CABTMIDICentralViewController, context: Context) {}
 }

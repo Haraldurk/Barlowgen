@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app: "Bluetooth MIDI devices…" under MIDI devices in the Instruments panel opens iOS's
+  own pairing screen (`BluetoothMIDIView`, a `CABTMIDICentralViewController`). A paired device
+  joins the list of MIDI devices. `NSBluetoothAlwaysUsageDescription` added in `project.yml`:
+  run `xcodegen` after pulling. Opens in the simulator; pairing not yet tried on a device.
+
 - iPad app, experiment: a switch "Keep playing in the background" under "Built-in sounds" in the
   Instruments panel (`MIDIEngine.backgroundAudio`, read when the app starts). With it on the app
   sets `window.BARLOWGEN_BG_AUDIO` and `initAudio()` sends the sound through an `<audio>` element
