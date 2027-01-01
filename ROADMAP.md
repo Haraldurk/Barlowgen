@@ -28,9 +28,7 @@ None known. Add new ones here as they are found.
   control for how fast the brightness decays.
 - Echo: per-voice echo send (it is one shared echo for all voices), and
   tempo-synced echo time.
-- The slider menu (MIDI learn, LFO) covers the 27 primary-voice sliders that
-  carry `data-param` and all sliders of voice 2 to 4. Not yet: evolve, the
-  percussion sliders, primary octave / ambitus / level / FM depth, drone jivari.
+- The slider menu (MIDI learn, LFO) covers every slider of the Master tab and the voices.
   CC mappings are kept between launches (localStorage) but are not part of presets or
   sessions (LFOs and step sequencers are).
 - Step sequencer: skipped steps, direction and evolve (as in ImWeb) are not

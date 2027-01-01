@@ -6,6 +6,13 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- Metric coherence: the text under the strat diagram of voices 2–4, and of the percussion when
+  it has a metre of its own, ends with "Coherence with voice 1: 0.246" — Barlow's measure of how
+  alike two metres feel when they run together (`metricCoherence(a, b)`; the two metres in play,
+  subdivided to their common pulse on the shared beat). ∞ for two pulses against the same two;
+  0 where his formula has no value; nothing shown when the common period is too long. Rotation
+  is not counted. The smoke test checks his printed 0.46382 and 0.24638.
+
 - Fix: synnefism was ignored in voice 1 while its phrase loop was on (the loop's picks read
   `state.synnefism`, which voice 1 does not have; they now fall back to `P.synnefism`).
 - iPad app: the audition keys under a plugin's screen follow every finger, so several keys
