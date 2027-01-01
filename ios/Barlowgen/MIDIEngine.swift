@@ -40,9 +40,9 @@ final class MIDIEngine: ObservableObject {
     }
 
     @Published var devices: [Device] = []
-    /// Experiment: the page's built-in sounds leave through a media element, which iOS may keep
+    /// On unless switched off: the page's built-in sounds leave through a media element, which iOS may keep
     /// playing in the background. WebView hands it to the page at load and reloads the page on a change.
-    @Published var backgroundAudio = UserDefaults.standard.bool(forKey: "barlowgen.audio.background") {
+    @Published var backgroundAudio = UserDefaults.standard.object(forKey: "barlowgen.audio.background") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(backgroundAudio, forKey: "barlowgen.audio.background")
             if backgroundAudio != oldValue { WebView.reloadWithSettings() }   // the page reads it at load
