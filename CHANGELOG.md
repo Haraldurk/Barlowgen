@@ -6,6 +6,11 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- iPad app: the audition keys under a plugin's screen follow every finger, so several keys
+  held together play a chord (`MultiTouchPad`, a UIView with multiple touch, in
+  `RoutingView.swift`; `AuditionKeyboard.sounding` is now a set). Builds and runs in the
+  simulator; chords not yet tried on a device.
+
 - Evolve walks every playing voice, not only voice 1: in `evolveTick()` the parameters of
   `EVO_WALK` that a voice has (all but droneLevel) wander around that voice's own settings;
   the home of each is `evoHome['v2-gate']` …, keyed by the slider's id, so a slider moved by
