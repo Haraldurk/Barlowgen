@@ -52,7 +52,9 @@ IBM Plex Mono font. Dark aesthetic (#03030a background, #e8c840 gold).
 - phraseLoop: { active, len:8, buf, pos } — records/replays with 80% fidelity. firePulse() reads it
   as S.loop: state.loop = phraseLoop (voice 1), ve.state.loop for the others (checkbox v2-loop …);
   not saved in presets
-- Stratification diagram, one per voice: canvas strat-viz + strat-viz-txt under the strat
+- Stratification diagram, one per voice and one for the percussion (v = 'perc': field
+  percStrat, ids perc-strat-viz …; empty field = voice 1's strat, view.pre() says so; its
+  pick-list has a first row that empties the field): canvas strat-viz + strat-viz-txt under the strat
   field (voice 2 / 3: v2-strat-viz …; stratId(v, name) builds the ids, v = '' | 'v2' | 'v3'),
   drawn by stratVizTick() from frame() for each entry of STRAT_VIEWS ({ v, strat(), head(Q),
   key }; bars = barlowIndis, lines = grouping, lit pulse from lfoCyclePos() for voice 1 and

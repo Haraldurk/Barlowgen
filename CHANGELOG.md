@@ -6,6 +6,16 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Percussion stratification** (Master tab) gets the diagram and the pick-list
+  the voices have: `perc-strat-viz`, `perc-strat-viz-txt`, `perc-strat-pick`,
+  `perc-strat-list`; `stratId('perc', 'strat')` = the existing `percStrat` field.
+  New entry in `STRAT_VIEWS` (`v: 'perc'`): shows `P.percStrat`, or voice 1's
+  strat with the prefix "same as voice 1:" (`view.pre()`) while the field is
+  empty; the lit pulse follows the percussion's own clock (`perc.pIdx` /
+  `perc.pTime`) or voice 1's (`stratHeadV1`), and is off while `percLevel` is 0.
+  The list has one more row at the top, "same as the rhythm of voice 1", which
+  empties the field.
+
 - Randomizers set the new controls of voices 2 to 4: `randomMelodyOf()` gives
   **rotation** (30% of the time, in steps of 0.05, else 0) and **tonic shift**
   (20% of the time, −3 to +3 semitones, else 0), as voice 1's randomizers do;
