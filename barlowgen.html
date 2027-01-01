@@ -4545,6 +4545,10 @@ function randomChordsOf(o) {
   o.chordType = Math.random() < 0.5 ? 'open' : 'triad';
   o.strum = Math.random() < 0.5 ? Math.random() * 0.6 : 0;
 }
+// Coordination for the randomizers: off half the time, else 0.3–1.2 (1 = Barlow's own,
+// a little of the exaggerated range above it)
+function randomCoord() { return Math.random() < 0.5 ? Math.round((0.3 + Math.random() * 0.9) * 100) / 100 : 0; }
+
 function randomMelodyOf(o) {
   if (o !== P) {   // voice 2 and 3; voice 1's are set by the harmony and expression randomizers
     o.complexity = 0.4 + Math.random() * 0.6;
@@ -4554,6 +4558,7 @@ function randomMelodyOf(o) {
     o.tonicShift = Math.random() < 0.2 ? (Math.floor(Math.random() * 7) - 3) : 0;
   }
   o.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
+  o.coord = randomCoord();
   o.hold = Math.random() < 0.5 ? Math.random() * 0.5 : 0;
 }
 function randomTimingOf(vp) {   // voice 2 and 3
@@ -4593,6 +4598,7 @@ function randomizeHarmony() {
   P.complexity = 0.4 + Math.random() * 0.6;
   P.tonicShift = Math.random() < 0.2 ? (Math.floor(Math.random() * 7) - 3) : 0;
   P.stepwise = Math.random() < 0.7 ? 0.2 + Math.random() * 0.7 : 0;
+  P.coord = randomCoord();
   syncUI(); rebuildState(); randomBurst = 1;
 }
 
