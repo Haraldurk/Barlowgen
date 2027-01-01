@@ -409,3 +409,9 @@ loop; the join clears what a change would start (`perc.glide = null`).
 sequences stood still. Rule: what changes the sound must also be reachable from `scheduler()`
 (`tickScore()` always was; `tickModulators()` is called there when `frame()` has been quiet
 for 250 ms). Drawing belongs in `frame()` only.
+
+### Voice 1's state does not hold every parameter
+`firePulse()` reads a parameter as `S.x`, but for voice 1 some (synnefism, complexity) live
+only in `P`; the main note choice falls back to `P.x`, the phrase loop's two picks did not
+and got 0, so synnefism did nothing while the loop was on. Rule: a read of `S.x` that voice 1
+may lack takes the fallback `S.x !== undefined ? S.x : P.x`, in every branch that picks a note.
