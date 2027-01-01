@@ -6,6 +6,18 @@ are kept on purpose — they are the quickest way back into the code.
 
 ## Unreleased (after v1.2-working)
 
+- **Coordination** slider in every voice, under tonality (`coord`, `v2-coord` …;
+  `P.coord` / `params.coord`, 0–1, in `VOICE_OWN` and `VOICE_TIMING`). Barlow's
+  inter-temporal coordination: strong pulses get the notes most harmonic with
+  the tonic, weak pulses freer ones. In `firePulse()`:
+  `ton *= 1 − coord · (1 − nr)`, so coord 1 is his c' = c · (n − r)/(n − 1)
+  [Bus Journey to Parametron, p. 80 of the PDF] and 0 changes nothing (older
+  presets load as 0). Checked against his printed example, c = 0.4 in 6/8:
+  0.40 0.00 0.16 0.32 0.08 0.24. His part is the scaling of the tonal strength by
+  the pulse; the pitch curve it scales is Barlowgen's (`weightedPick`), and the
+  amount slider between 0 and 1 is an adaptation. Randomizers and evolve leave
+  it alone.
+
 - Docs: `.claude/skills/barlow/references/barlowgen-map.md` covers the
   percussion's change of metre, its list of metres and the metre slider: four
   new rows under "Different", notes under "Not implemented" (additive metres,
