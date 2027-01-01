@@ -30,21 +30,30 @@ Function names are in `barlowgen.html`; find them with `grep -n "function name"`
 | Ostinato | frozen random numbers, repeated by the bar; rhythm alone or with pitch | `phraseLoop`: notes kept, repeated by count (80 %), independent of the bar |
 | Tonality over time | follows each pulse's indispensability | `toneEnv`: a drawn curve over the loop, voice 1 only |
 | Stations and interpolation | parameter scores | Score lanes (`scoreAuto`, `tickScore`), morph, preset fade: related, not the same |
+| Changing metre | modulation: each pulse's probability is interpolated from the old metre to the new over a common pulse; or insertion: 1 bar of the new metre, then 2, then 3 (`metre.md` 7) | percussion only: the new metre takes over whole on the next beat (`rebuildPerc`, `perc.pend`), no interpolation |
+| Several metres in succession | multimetre: the grouping changes constantly, to weaken the metre (`metre.md` 7) | percussion only: a list of metres (`P.percStrat` + `P.percSeq`), one cycle each in turn, or picked by the metre slider (`P.percPick`), which an LFO or the step sequencer can drive. Related in effect; the list and the slider are Barlowgen's |
+| Two metres at once | measured by metric coherence M (`metre.md` 8) | the percussion's metre runs against voice 1's on a shared beat (bpm = the beat, inner factors subdivide it), and each voice has its own metre; M is not computed |
+| Percussion strokes | no percussion part in the texts read | `percHit`: the attack curve of the voices, (1 − metricity·(1−nr))^1.5, and density drops pulses from the weakest upward; the drum falls on the most indispensable pulse, so the ranking is his, the part is not |
 
 ## Not implemented
 - **Inter-temporal coordination** (strong pulse → more harmonic pitch). `weightedPick` receives the pulse's rank as
   `normRank` but does not use it. Formula in `metre.md` 5. His c and the tonality slider are different scales (see pitch
   probability above), so the idea carries over but not the exact numbers.
-- Additive metres (3+3+2), by truncation or fission: `metre.md` 3.
+- Additive metres (3+3+2), by truncation or fission: `metre.md` 3. The percussion's list "3, 2, 2" plays groups of
+  3, 2 and 2 pulses, but every group head gets the top rank (2 0 1, 1 0, 1 0); in his 3+2+2 the heads differ
+  (6 0 3 4 1 5 2). A look-alike, not his additive metre.
 - Metric coherence between voices: `metre.md` 8.
-- Metric and harmonic modulation by crossfading probabilities: `metre.md` 7, `harmony.md` 7.
+- Metric and harmonic modulation by crossfading probabilities: `metre.md` 7, `harmony.md` 7. The percussion's change
+  of metre is a cut on the beat (see Different). His crossing over by insertion can be imitated by hand with the step
+  sequencer on the metre slider, but nothing builds it.
 - Rubber band to the tonic, and consonance from partials: `harmony.md` 5–6.
 - Markov chains, multidimensional scaling, chorale rules, synthrumentation, spectastics, sound wave surfing, ISIS, text
   and image sources: `techniques.md`.
 
 ## Barlowgen's own, not Barlow's
 Not found in the texts read; do not credit them to him: Hold, Stepwise as a penalty, strum, echo probability, rest
-cluster, synnefism, drift, swing, jitter, evolve, drone, percussion, tonality envelope, LFOs, the instruments, Duration
+cluster, synnefism, drift, swing, jitter, evolve, drone, percussion (its kits, its list of metres and the metre
+slider), tonality envelope, LFOs, the instruments, Duration
 as 1.4 + 1.2·nr, and `barlowRandomStrat` (it draws primes with a chance of 1/ξ: his function, but not his use of it).
 
 ## Turning a method into a feature
