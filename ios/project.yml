@@ -30,6 +30,8 @@ targets:
         CFBundleDisplayName: Barlowgen
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        # asked for the first time the Bluetooth MIDI screen is opened
+        NSBluetoothAlwaysUsageDescription: Barlowgen connects to Bluetooth MIDI keyboards and synths.
         UIRequiresFullScreen: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

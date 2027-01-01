@@ -13,8 +13,8 @@ None known. Add new ones here as they are found.
   other apps receive its MIDI, and it keeps sending MIDI in the background.
   It also sends to MIDI devices connected by USB (confirmed with a digital piano).
   A connected keyboard plays the AUv3 instrument of one voice (not yet tried with a keyboard).
-  The audition keys take several fingers (chords; not yet tried on a device). Next: a screen for pairing Bluetooth MIDI devices (one
-  paired in another app is listed already).
+  The audition keys take several fingers (chords; not yet tried on a device). A screen for pairing Bluetooth MIDI devices is in the Instruments panel
+  (pairing not yet tried on a device).
 - Tuning over MIDI, next steps: in MPE mode all voices share one zone
   and so one instrument; in pitch-bend mode the bass is not tuned.
 - Voices: there are four. A fifth is one more line in `VOICE_DEFS`, but the tab strip and
